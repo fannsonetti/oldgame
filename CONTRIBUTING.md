@@ -15,6 +15,16 @@
 Using AI tools with the Unity MCP? Create your own `.mcp.json` (not committed, it holds a local path).
 Project rules for agents are in `AGENTS.md` and `.claude/rules/`.
 
+## Making a change
+
+1. `git switch main`, then `git pull`
+2. `git switch -c yourname/what-it-is`
+3. Make **one** change, then commit it.
+4. `git push -u origin HEAD`, then `gh pr create` (or use the button on GitHub).
+
+Keep pull requests small. Two unrelated things are two pull requests, never one big one.
+The description **always says what changed**, as a short list. A title alone is not enough.
+
 ## Merging rules
 
 1. **Never commit straight to `main`.** Work on a short branch (`yourname/what-it-is`), open a pull request, and the other person looks at it before it is merged. Keep branches to a day or two.
