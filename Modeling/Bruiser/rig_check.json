@@ -1,0 +1,1 @@
+[{"pose": "step", "foot_target_error_m": {"L": 4.557923234449185e-05, "R": 1.0016280377942323e-05}, "weapon_socket_error_m": 4.0011768287711e-07, "max_edge_stretch": 1.838765651148366}, {"pose": "brace", "foot_target_error_m": {"L": 4.753933446615195e-05, "R": 4.754828629380498e-05}, "weapon_socket_error_m": 3.625608998714816e-07, "max_edge_stretch": 1.5550966389845786}]

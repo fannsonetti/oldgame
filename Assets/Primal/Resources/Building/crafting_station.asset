@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: crafting_station
+  m_EditorClassIdentifier: 
+  id: crafting_station
+  displayName: Primitive workbench
+  description: A work surface with an anvil stone for knapping flint, shaping tools
+    and dressing hides.
+  category: 6
+  order: 4
+  parts:
+  - shape: 0
+    center: {x: -0.6, y: 0.37, z: -0.3}
+    size: {x: 0.13, y: 0.75, z: 0.14}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.6, y: 0.37, z: -0.3}
+    size: {x: 0.13, y: 0.75, z: 0.14}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.6, y: 0.37, z: 0.3}
+    size: {x: 0.13, y: 0.75, z: 0.14}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.6, y: 0.37, z: 0.3}
+    size: {x: 0.13, y: 0.75, z: 0.14}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.79, z: 0}
+    size: {x: 1.42, y: 0.13, z: 0.8}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 1
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.3, y: 0.92, z: 0}
+    size: {x: 0.45, y: 0.13, z: 0.4}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.62, b: 0.6, a: 1}
+    item: 3
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 150
+  sockets: []
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 15
+  maxGap: 0.2
+  groundContact: 1
+  supportCost: 0.2
+  research: workbench
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  model: Camp/crafting_station_PS1
+  modelTexture: Camp/camp_tex
+  fuelled: 0

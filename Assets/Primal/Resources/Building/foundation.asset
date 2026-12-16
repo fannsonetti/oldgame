@@ -1,0 +1,174 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: foundation
+  m_EditorClassIdentifier: 
+  id: foundation
+  displayName: Log foundation
+  description: Heavy sill logs on two courses of dry stone, decked with split half-logs.
+    Levels uneven ground and carries walls.
+  category: 0
+  order: 0
+  parts:
+  - shape: 0
+    center: {x: 0, y: -0.35, z: 0}
+    size: {x: 2.9, y: 0.9, z: 2.9}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.62, b: 0.6, a: 1}
+    item: 3
+    count: 6
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.25, z: 1.35}
+    size: {x: 3, y: 0.3, z: 0.3}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.25, z: -1.35}
+    size: {x: 3, y: 0.3, z: 0.3}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.35, y: 0.25, z: 0}
+    size: {x: 0.3, y: 0.3, z: 2.4}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -1.35, y: 0.25, z: 0}
+    size: {x: 0.3, y: 0.3, z: 2.4}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.39, z: 0}
+    size: {x: 3, y: 0.12, z: 3}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 1
+    count: 8
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 500
+  sockets:
+  - kind: 1
+    mates: 1
+    position: {x: 0, y: 0.45, z: 1.5}
+    euler: {x: 0, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 1
+    mates: 1
+    position: {x: 0, y: 0.45, z: -1.5}
+    euler: {x: 0, y: 180, z: 0}
+    anyYaw: 0
+  - kind: 1
+    mates: 1
+    position: {x: 1.5, y: 0.45, z: 0}
+    euler: {x: 0, y: 90, z: 0}
+    anyYaw: 0
+  - kind: 1
+    mates: 1
+    position: {x: -1.5, y: 0.45, z: 0}
+    euler: {x: 0, y: -90, z: 0}
+    anyYaw: 0
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0.45, z: 1.5}
+    euler: {x: -90, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0.45, z: -1.5}
+    euler: {x: -90, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 2
+    mates: 2
+    position: {x: 1.5, y: 0.45, z: 0}
+    euler: {x: -90, y: 90, z: 0}
+    anyYaw: 0
+  - kind: 2
+    mates: 2
+    position: {x: -1.5, y: 0.45, z: 0}
+    euler: {x: -90, y: 90, z: 0}
+    anyYaw: 0
+  - kind: 4
+    mates: 4
+    position: {x: -1.5, y: 0.45, z: -1.5}
+    euler: {x: -90, y: 0, z: 0}
+    anyYaw: 1
+  - kind: 4
+    mates: 4
+    position: {x: 1.5, y: 0.45, z: -1.5}
+    euler: {x: -90, y: 0, z: 0}
+    anyYaw: 1
+  - kind: 4
+    mates: 4
+    position: {x: -1.5, y: 0.45, z: 1.5}
+    euler: {x: -90, y: 0, z: 0}
+    anyYaw: 1
+  - kind: 4
+    mates: 4
+    position: {x: 1.5, y: 0.45, z: 1.5}
+    euler: {x: -90, y: 0, z: 0}
+    anyYaw: 1
+  allowTerrain: 1
+  allowOnFloors: 0
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 35
+  maxGap: 0.8
+  groundContact: 1
+  supportCost: 0.1
+  research: timber_framing
+  insulation: 0.2
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: Camp/foundation_PS1
+  modelKey: 
+  modelTexture: Camp/building_tex
+  fuelled: 0

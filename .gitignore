@@ -1,0 +1,42 @@
+# Unity generated
+/Library/
+/Temp/
+/Obj/
+/obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Build/
+/build/
+/Builds/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+
+# Local backups, review captures and tool output
+/Backups/
+/Modeling/Backups/
+/Captures/
+/Assets/Screenshots/
+/Assets/Screenshots.meta
+/graphify-out/
+/.impeccable/review/
+
+# Temporary files
+*.tmp
+.tmp
+*.blend[0-9]
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

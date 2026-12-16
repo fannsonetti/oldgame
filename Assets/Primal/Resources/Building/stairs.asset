@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: stairs
+  m_EditorClassIdentifier: 
+  id: stairs
+  displayName: Stairs
+  description: 'A stacked-log stair rising 2.4 m: from the ground or a floor to a
+    floor above.'
+  category: 4
+  order: 0
+  parts:
+  - shape: 0
+    center: {x: 0, y: 0.120000005, z: 0.14}
+    size: {x: 1.4, y: 0.24000001, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.24000001, z: 0.42000002}
+    size: {x: 1.4, y: 0.48000002, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.36, z: 0.7}
+    size: {x: 1.4, y: 0.72, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.48000002, z: 0.98}
+    size: {x: 1.4, y: 0.96000004, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.6, z: 1.26}
+    size: {x: 1.4, y: 1.2, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.72, z: 1.54}
+    size: {x: 1.4, y: 1.44, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.84000003, z: 1.82}
+    size: {x: 1.4, y: 1.6800001, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.96000004, z: 2.1}
+    size: {x: 1.4, y: 1.9200001, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 1.08, z: 2.38}
+    size: {x: 1.4, y: 2.16, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 1.2, z: 2.66}
+    size: {x: 1.4, y: 2.4, z: 0.28}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 250
+  sockets:
+  - kind: 1
+    mates: 1
+    position: {x: 0, y: 2.4, z: 2.8}
+    euler: {x: 0, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0, z: 0}
+    euler: {x: 90, y: 0, z: 0}
+    anyYaw: 0
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 30
+  maxGap: 0.3
+  groundContact: 1
+  supportCost: 0.2
+  research: stairs
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: Camp/stairs_PS1
+  modelKey: 
+  modelTexture: Camp/camp_tex
+  fuelled: 0

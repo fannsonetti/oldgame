@@ -1,0 +1,40 @@
+PASS The horse is a species with its own network id
+PASS Horses appear by themselves (6 of 6, saved ones included)
+FAIL They live in grassland: Temperate Woodland
+PASS Four horses in a row wear the four coats
+PASS They face forward
+PASS Every hurtbox is on (18)
+PASS They stand on the ground (lowest skin 0.000 .. 0.000 m)
+PASS It walks (4.5 m in 3 s)
+PASS Walking hooves keep pace (1.50 of 1.50 m/s)
+PASS The Eat clip plays
+PASS The Rest clip plays
+PASS A person standing farther off makes it watchful (Alert)
+PASS A person four metres away sends it running (Flee)
+PASS It gallops (top 10.0 m/s, 16.6 m in 2 s)
+PASS Galloping hooves keep pace (10.00 of 10.00 m/s)
+PASS It runs from a wolf (Flee)
+PASS A blow to Forearm.L hurts only ForelegL (ForelegL)
+PASS A blow to Forearm.R hurts only ForelegR (ForelegR)
+PASS A blow to Shin.L hurts only HindLegL (HindLegL)
+PASS A blow to Shin.R hurts only HindLegR (HindLegR)
+PASS It stands on three legs (head 100 neck 100 torso 100 forelegl 0(broken) forelegr 100 hindlegl 100 hindlegr 100  limping)
+PASS It limps away (2.5 m in 2 s, injury blend 1.00)
+PASS Limping hooves keep pace (1.26 of 1.26 m/s)
+PASS Two ruined legs bring it down alive (Downed)
+PASS A guest sees the same horse, down
+PASS A guest sees the same coat
+PASS A living horse is saved with every pool
+PASS It goes limp mid-fall
+PASS The body settles whole on the ground (trunk 0.30 m up, farthest part 1.9 m, slid 4.3 m)
+PASS Its body can be taken
+PASS A horse is carried on the shoulder
+PASS A skinning frame and a butchering table can be built
+PASS It hangs on the skinning frame
+FAIL Hung, it stays out of the ground (lowest -0.67 m)
+PASS Skinning gives the hide, with an icon
+PASS It lies on the butchering table
+PASS Butchering gives all the meat as cuts (76.0 of 76.0 kg)
+PASS Every cut saves and has an icon: Horse leg, Horse meat chunk, Horse shoulder, Horse neck, Horse ribs, Horse organs, Horse loin
+PASS No errors while checking (0)
+DONE

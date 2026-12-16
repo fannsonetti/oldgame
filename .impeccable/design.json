@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T00:15:06.0454289Z",
+  "title": "Design System: PRIMAL",
+  "extensions": {
+    "platform": "Unity 2022.3 native uGUI; reference canvas units",
+    "source": "Assets/Primal/Scripts/UI/UIKit.cs",
+    "colorMeta": {
+      "text": {
+        "role": "neutral",
+        "displayName": "Warm bone text"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Mineral muted"
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Mineral dim"
+      },
+      "disabled": {
+        "role": "neutral",
+        "displayName": "Disabled bone"
+      },
+      "ochre": {
+        "role": "primary",
+        "displayName": "Ochre"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Mineral line"
+      },
+      "shade": {
+        "role": "neutral",
+        "displayName": "Deep shade"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Workspace panel"
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control"
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "purpose": "Creation group headings"
+      },
+      "navigation": {
+        "purpose": "Five main menu choices"
+      },
+      "body": {
+        "purpose": "Descriptions and captions"
+      },
+      "value": {
+        "purpose": "Field and option values"
+      },
+      "headline": {
+        "purpose": "Uppercase page titles"
+      },
+      "label": {
+        "purpose": "Field labels and tabs"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "purpose": "Selection color and three-unit label shift",
+        "value": "1 - exp(-unscaledDeltaTime * 14)",
+        "name": "row-response"
+      },
+      {
+        "purpose": "Page entry fade and slide",
+        "value": "0.45 s; cubic ease-out; x 18 to 0 canvas units",
+        "name": "page-enter"
+      },
+      {
+        "purpose": "Page exit fade and slide",
+        "value": "0.2 s; cubic ease-out; x 0 to -12 canvas units",
+        "name": "page-exit"
+      },
+      {
+        "purpose": "Entry sequencing",
+        "value": "0.045 s per registered row; 0.3 s fade",
+        "name": "row-stagger"
+      },
+      {
+        "purpose": "Membership repositioning",
+        "value": "1 - exp(-unscaledDeltaTime * 12)",
+        "name": "party-position"
+      },
+      {
+        "purpose": "Tile arrival",
+        "value": "alpha + 6 * unscaledDeltaTime",
+        "name": "party-enter"
+      },
+      {
+        "purpose": "Tile removal",
+        "value": "t - 7 * unscaledDeltaTime; scale lerp(0.85, 1, t)",
+        "name": "party-exit"
+      }
+    ],
+    "breakpoints": [],
+    "nativeLayout": {
+      "valueColumnX": 330,
+      "workspaceOrigin": [
+        40,
+        -40
+      ],
+      "matchWidthOrHeight": 0.5,
+      "margin": 104,
+      "partyMargin": [
+        48,
+        38
+      ],
+      "uiScaleClamp": [
+        0.75,
+        1.5
+      ],
+      "referenceResolution": [
+        1920,
+        1080
+      ],
+      "valueColumnWidth": 230,
+      "pageFit": "min(1, height / 1020, width / 1340)",
+      "partyGap": 10
+    },
+    "nativeImplementation": {
+      "renderer": "ScreenSpaceOverlay Canvas",
+      "previewPolicy": "Native component descriptions only. HTML/CSS previews and synthetic tonal ramps omitted because neither is shipped implementation.",
+      "icons": "MenuGlyph and LobbyCrown native mesh graphics",
+      "fonts": "Assets/Resources/Fonts; OFL bundled Barlow families"
+    },
+    "limitations": [
+      "Local lobby testing only; Steam SDK and shared-world transport are not configured.",
+      "Credit attribution remains pending.",
+      "Existing environment props include placeholders."
+    ],
+    "evidence": [
+      "Assets/Primal/Scripts/UI/UIKit.cs",
+      "Assets/Primal/Scripts/Menu/MenuPage.cs",
+      "Assets/Primal/Scripts/Menu/MenuController.cs",
+      "Assets/Primal/Scripts/Menu/LobbyPanel.cs",
+      "Assets/Primal/Scripts/Menu/Pages/MainMenuPage.cs",
+      "Assets/Primal/Scripts/Menu/Pages/NewGamePage.cs",
+      "Assets/Primal/Scripts/Menu/Pages/LoadGamePage.cs",
+      "Assets/Primal/Scripts/Menu/Pages/SettingsPage.cs",
+      "Assets/Primal/Scripts/Menu/Pages/CreditsPage.cs",
+      ".impeccable/review/widescreen.png",
+      ".impeccable/review/creation-wide.png"
+    ]
+  },
+  "components": [
+    {
+      "description": "Native MenuButton; hover and keyboard focus fill ochre and shift label three units.",
+      "refersTo": "button",
+      "name": "Filled Button",
+      "kind": "button"
+    },
+    {
+      "description": "Native action retains ochre and dark label at rest.",
+      "refersTo": "button-primary",
+      "name": "Primary Button",
+      "kind": "button"
+    },
+    {
+      "description": "Native InputField with value column, underline, ochre caret and selection.",
+      "refersTo": "field",
+      "name": "Text Field",
+      "kind": "input"
+    },
+    {
+      "description": "Five square rows sharing pointer and keyboard selection.",
+      "refersTo": "navigation-row",
+      "name": "Main Navigation",
+      "kind": "nav"
+    },
+    {
+      "description": "Mineral panel with one-unit right edge and no drop shadow.",
+      "refersTo": "workspace",
+      "name": "Workspace",
+      "kind": "card"
+    },
+    {
+      "description": "Left/right cycling and native mesh chevrons around centered values.",
+      "refersTo": "option",
+      "name": "Option Selector",
+      "kind": "custom"
+    },
+    {
+      "description": "Framed profile or local test identity, native leader crown and invitation plus.",
+      "refersTo": "party-tile",
+      "name": "Party Tile",
+      "kind": "custom"
+    }
+  ],
+  "narrative": {
+    "keyCharacteristics": [
+      "Mineral-dark workspaces with square filled controls.",
+      "Barlow Condensed hierarchy with Barlow body and values.",
+      "Ochre selection shared by pointer and keyboard navigation.",
+      "A living campsite with firelight against a cold dusk forest."
+    ],
+    "northStar": "Ochre Monolith",
+    "donts": [
+      "**Don't** add a subtitle to the supplied PRIMAL identity.",
+      "**Don't** replace the square mineral controls with rounded glass surfaces.",
+      "**Don't** invent Steam identities, unused avatar slots or working online transport.",
+      "**Don't** promote pending credit attribution or environment placeholders into finished content standards."
+    ],
+    "overview": "Mineral-dark workspaces and strong condensed typography give the prehistoric world a clear, deliberate interface. Warm bone lettering and solid ochre selection sit against charcoal-blue controls. The stone PRIMAL artwork, red hunting pictographs and primitive underline retain the established identity; the interface has no subtitle.\n\nThe real-time campsite remains the spatial backdrop and reflects party membership. Existing character geometry, textures, animations and world rendering remain in use. Crisp screen-space uGUI keeps text, logo and profile images separate from the low-resolution PS1 scene. This document records the shipped code-led menu system; it is not a finish-review verdict.",
+    "dos": [
+      "**Do** preserve the existing logo, character assets, campsite and warm-fire/cold-dusk contrast.",
+      "**Do** keep interface text, logo and profile images outside PS1 scene processing.",
+      "**Do** use the bundled Barlow families and shared native widgets.",
+      "**Do** retain visible focus, chosen-world state and host permission behavior.",
+      "**Do** identify local testing and unavailable online invitations explicitly."
+    ],
+    "rules": [
+      {
+        "section": "colors",
+        "body": "A focused filled button becomes ochre with dark lettering. Primary actions retain this pairing at rest; the selected world retains its own ochre-tinted state after focus moves to an action.",
+        "name": "The Ochre Selection Rule"
+      },
+      {
+        "section": "typography",
+        "body": "Use the bundled condensed face for page titles, navigation and group headings; use Barlow Regular for data entry, values and explanatory copy. Keep the textured logo as artwork rather than recreating it with type.",
+        "name": "The Condensed Hierarchy Rule"
+      }
+    ]
+  }
+}

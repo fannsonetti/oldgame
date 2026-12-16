@@ -1,0 +1,7 @@
+{
+  "mushrooms": {"correlationStrains": 8, "familyStrains": 2, "observeReach": 15, "experiencesKept": 6, "nameLength": 24},
+  "experiments": [
+    {"id": "mushroom_examine", "name": "Examine exterior", "sample": "Mushroom", "lore": "examine", "seconds": 4, "outcome": "preserve", "about": "Turn the mushroom over and note its cap, gills, stem, colour and markings. There is more to see once you know what to look for."},
+    {"id": "mushroom_compare", "name": "Compare specimens", "sample": "Mushroom", "lore": "compare", "seconds": 8, "outcome": "preserve", "about": "Set this mushroom beside the others you have examined and note what sets it apart. After several strains, patterns between shape, colour and effect begin to show."}
+  ]
+}

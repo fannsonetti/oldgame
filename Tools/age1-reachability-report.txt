@@ -1,0 +1,254 @@
+Age I static optimistic reachability; run node Tools/age1-reachability.js
+Assumptions: renewable by-hand grassland resources, wild crops and wildlife can be reached; resources and item counts are sufficient; farming needs hoe; construction support/timber geometry and multiplayer not simulated. Placed artifacts are not assumed. Event sources are explicitly modeled.
+
+DISCOVERIES
+REACHABLE stone.heavy | starting knowledge
+REACHABLE fiber.twists | starting knowledge
+REACHABLE wood.burns | starting knowledge
+REACHABLE stick.rigid | starting knowledge
+REACHABLE meat.chars | starting knowledge
+REACHABLE pelt.rots | starting knowledge
+REACHABLE flint.glassy | experiment flint_inspect
+REACHABLE flint.fracture | experiment flint_strike
+REACHABLE flint.edge | experiment flint_edge
+REACHABLE wood.grain | experiment wood_split
+REACHABLE wood.stiff | experiment wood_load
+REACHABLE stick.springs | experiment stick_bend
+REACHABLE stick.limit | experiment stick_break
+REACHABLE stick.tension | experiment stick_string
+REACHABLE thatch.sheds | experiment thatch_layer
+REACHABLE bone.hard | experiment bone_inspect
+REACHABLE bone.splits | experiment bone_break
+REACHABLE bone.point | experiment bone_grind
+REACHABLE pelt.dries | experiment pelt_stretch
+REACHABLE driedpelt.scrapes | experiment driedpelt_scrape
+REACHABLE leather.tough | experiment leather_cut
+REACHABLE wool.clings | experiment wool_tease
+REACHABLE wool.warm | experiment wool_press
+REACHABLE wool.damp | experiment wool_damp
+REACHABLE leather.windproof | experiment leather_wind
+REACHABLE fiber.breathes | experiment fiber_air
+REACHABLE driedpelt.warm | experiment driedpelt_warm
+REACHABLE technique.firestarting | starting knowledge
+REACHABLE technique.cordage | starting knowledge
+REACHABLE technique.binding | starting knowledge
+REACHABLE technique.cutting | starting knowledge
+REACHABLE technique.cooking | starting knowledge
+REACHABLE technique.knapping | experiment flint_strike
+REACHABLE technique.hafting | experiment flint_haft
+REACHABLE technique.boneworking | experiment bone_grind
+REACHABLE technique.drying | experiment pelt_stretch
+REACHABLE technique.hideworking | experiment driedpelt_scrape
+REACHABLE technique.stitching | experiment offcut_lace
+REACHABLE technique.weaving | experiment stick_weave
+REACHABLE technique.joinery | experiment joint_examine
+REACHABLE technique.thatching | experiment thatch_tie
+REACHABLE concept.fire | starting knowledge
+REACHABLE concept.basic_shelter | starting knowledge
+REACHABLE concept.hand_tools | starting knowledge
+REACHABLE concept.food | starting knowledge
+REACHABLE concept.basic_barriers | starting knowledge
+REACHABLE concept.carrying | starting knowledge
+REACHABLE concept.clothing | experiment leather_impact
+REACHABLE concept.projectiles | gameplay event: thrown animal hit
+REACHABLE concept.archery | experiment stick_launch
+REACHABLE concept.barbs | experiment bone_barb
+REACHABLE concept.shelter | experiment joint_examine
+REACHABLE concept.barriers | experiment palisade_examine
+REACHABLE concept.storage | experiment boxjoint_examine
+REACHABLE wheat.ears | experiment wheat_thresh
+REACHABLE wheatseeds.grain | experiment wheatseeds_examine
+REACHABLE carrot.bolts | experiment carrot_examine
+REACHABLE carrotseeds.small | experiment carrotseeds_examine
+REACHABLE potato.eyes | experiment potato_examine
+REACHABLE onion.layers | experiment onion_examine
+REACHABLE onionseeds.black | experiment onionseeds_examine
+REACHABLE poisonouspotato.bitter | experiment poisonouspotato_taste
+REACHABLE technique.sowing | experiment wheatseeds_sprout
+REACHABLE concept.agriculture | experiment wheatseeds_tend
+
+ENGRAMS
+REACHABLE research_table | starting engram; requires [concept.hand_tools, technique.binding]; after []
+REACHABLE cord | starting engram; requires [fiber.twists, technique.cordage]; after []
+REACHABLE club | starting engram; requires [concept.hand_tools]; after []
+REACHABLE bandage | starting engram; requires [technique.binding]; after []
+REACHABLE wooden_hammer | starting engram; requires [concept.hand_tools, technique.binding]; after []
+REACHABLE measuring_cord | starting engram; requires [concept.hand_tools, technique.cordage]; after []
+REACHABLE headband | starting engram; requires [technique.binding]; after []
+REACHABLE hand_wraps | starting engram; requires [technique.binding]; after []
+REACHABLE campfire | starting engram; requires [concept.fire, technique.firestarting, wood.burns]; after []
+REACHABLE torch | starting engram; requires [concept.fire, technique.binding]; after []
+REACHABLE spit_roasting | starting engram; requires [concept.food, technique.cooking, meat.chars]; after []
+REACHABLE bedding | starting engram; requires [concept.basic_shelter]; after []
+REACHABLE lean_to | starting engram; requires [concept.basic_shelter, technique.binding]; after []
+REACHABLE fencing | starting engram; requires [concept.basic_barriers, technique.binding]; after []
+REACHABLE flint_knife | learn engram; requires [technique.cutting, flint.fracture, technique.knapping]; after []
+REACHABLE hand_axe | learn engram; requires [flint.fracture, technique.knapping]; after []
+REACHABLE spear | learn engram; requires [technique.knapping, technique.hafting]; after []
+REACHABLE workbench | learn engram; requires [wood.grain]; after []
+REACHABLE stone_axe | learn engram; requires [technique.hafting, technique.knapping, wood.stiff]; after []
+REACHABLE stone_maul | learn engram; requires [technique.hafting, stone.heavy]; after []
+REACHABLE spiked_club | learn engram; requires [technique.hafting, flint.edge]; after [club]
+REACHABLE shears | learn engram; requires [technique.hafting, flint.edge, stick.springs]; after []
+REACHABLE bone_knife | learn engram; requires [bone.splits]; after []
+REACHABLE jawbone_club | learn engram; requires [bone.hard, technique.hafting]; after []
+REACHABLE antler_pick | learn engram; requires [bone.point, technique.boneworking, technique.hafting]; after []
+REACHABLE butchery | learn engram; requires [flint.edge]; after []
+REACHABLE slingshot | learn engram; requires [concept.projectiles, stick.springs, technique.binding, stone.heavy]; after []
+REACHABLE bow | learn engram; requires [concept.archery, stick.limit, stick.tension]; after [slingshot]
+REACHABLE arrows | learn engram; requires [concept.archery, technique.hafting, flint.edge]; after [bow]
+REACHABLE harpoon | learn engram; requires [concept.barbs, technique.boneworking, technique.hafting]; after []
+REACHABLE storage_chest | build storage_chest; requires [concept.storage, technique.joinery, wood.grain]; after []
+REACHABLE hide_curing | learn engram; requires [pelt.dries, technique.drying]; after []
+REACHABLE storage_rack | build storage_rack; requires [concept.carrying, technique.joinery]; after []
+REACHABLE log_holder | build log_holder; requires [concept.carrying, technique.joinery, wood.stiff]; after [storage_rack]
+REACHABLE dress_hide | learn engram; requires [driedpelt.scrapes, technique.hideworking]; after [hide_curing]
+REACHABLE loincloth | learn engram; requires [technique.binding, technique.hideworking]; after []
+REACHABLE hide_shirt | learn engram; requires [concept.clothing, technique.stitching, leather.tough]; after []
+REACHABLE hide_dress | learn engram; requires [concept.clothing, technique.stitching, leather.tough]; after []
+REACHABLE waterskin | learn engram; requires [technique.stitching, leather.windproof]; after []
+REACHABLE leggings | learn engram; requires [concept.clothing, technique.stitching, leather.tough]; after []
+REACHABLE hide_boots | learn engram; requires [concept.clothing, technique.stitching, leather.tough]; after []
+REACHABLE wool_tunic | learn engram; requires [concept.clothing, technique.stitching, technique.weaving, wool.warm]; after []
+REACHABLE woven_top | learn engram; requires [technique.weaving, fiber.breathes]; after []
+REACHABLE thatch_skirt | learn engram; requires [technique.weaving, thatch.sheds]; after []
+REACHABLE cord_sandals | learn engram; requires [technique.weaving, fiber.twists]; after []
+REACHABLE hide_arm_wraps | learn engram; requires [concept.clothing, technique.stitching, leather.tough]; after []
+REACHABLE hide_cap | learn engram; requires [concept.clothing, technique.stitching, leather.tough]; after []
+REACHABLE wood_chest | learn engram; requires [concept.clothing, wood.grain, wood.stiff, technique.weaving]; after []
+REACHABLE wood_shoulders | learn engram; requires [concept.clothing, wood.grain, wood.stiff, technique.weaving]; after [wood_chest]
+REACHABLE wood_bracers | learn engram; requires [concept.clothing, wood.grain, wood.stiff, technique.weaving]; after [wood_chest]
+REACHABLE wood_leg_guards | learn engram; requires [concept.clothing, wood.grain, wood.stiff, technique.weaving]; after [wood_chest]
+REACHABLE wood_helmet | learn engram; requires [concept.clothing, wood.grain, wood.stiff, technique.weaving]; after [wood_chest]
+REACHABLE fur_jacket | learn engram; requires [concept.clothing, technique.stitching, driedpelt.warm]; after []
+REACHABLE fur_leggings | learn engram; requires [concept.clothing, technique.stitching, driedpelt.warm]; after []
+REACHABLE fur_boots | learn engram; requires [concept.clothing, technique.stitching, driedpelt.warm]; after []
+REACHABLE fur_mitts | learn engram; requires [concept.clothing, technique.stitching, driedpelt.warm]; after []
+REACHABLE fur_cap | learn engram; requires [concept.clothing, technique.stitching, driedpelt.warm]; after []
+REACHABLE spin_wool | learn engram; requires [technique.cordage, wool.clings]; after []
+REACHABLE timber_framing | learn engram; requires [technique.joinery, wood.stiff]; after []
+REACHABLE stairs | build stairs; requires [technique.joinery, wood.stiff]; after [timber_framing]
+REACHABLE wattle_walls | learn engram; requires [concept.shelter, technique.weaving, stick.springs]; after []
+REACHABLE doorways | learn engram; requires [concept.shelter, technique.weaving, technique.joinery]; after []
+REACHABLE windows | learn engram; requires [concept.shelter, technique.weaving, technique.joinery]; after [wattle_walls]
+REACHABLE roofing | learn engram; requires [concept.shelter, technique.thatching, technique.joinery]; after []
+REACHABLE palisade | build palisade; requires [concept.barriers, wood.grain, wood.stiff]; after []
+REACHABLE stone_hoe | learn engram; requires [concept.agriculture, technique.hafting, stone.heavy]; after []
+REACHABLE stone_sickle | learn engram; requires [concept.agriculture, wheat.ears, flint.edge, technique.hafting]; after [stone_hoe]
+REACHABLE watering_vessel | learn engram; requires [concept.agriculture, wood.grain, technique.binding]; after [stone_hoe]
+
+EXPERIMENTS (potentially runnable before their results are already known)
+REACHABLE flint_inspect | 
+REACHABLE flint_strike | 
+REACHABLE flint_edge | 
+REACHABLE flint_haft | 
+REACHABLE wood_split | 
+REACHABLE wood_load | 
+REACHABLE wood_notch | 
+REACHABLE wood_frame | 
+REACHABLE wood_box | 
+REACHABLE wood_stakes | 
+REACHABLE stick_bend | 
+REACHABLE stick_break | 
+REACHABLE stick_string | 
+REACHABLE stick_launch | 
+REACHABLE stick_weave | 
+REACHABLE thatch_layer | 
+REACHABLE thatch_tie | 
+REACHABLE bone_inspect | 
+REACHABLE bone_break | 
+REACHABLE bone_grind | 
+REACHABLE bone_barb | 
+REACHABLE pelt_stretch | 
+REACHABLE driedpelt_scrape | 
+REACHABLE offcut_lace | 
+REACHABLE leather_cut | 
+REACHABLE leather_impact | 
+REACHABLE wool_tease | 
+REACHABLE wool_press | 
+REACHABLE wool_damp | 
+REACHABLE leather_wind | 
+REACHABLE fiber_air | 
+REACHABLE driedpelt_warm | 
+UNRESOLVED furvest_examine | sample OldFurVest
+UNRESOLVED furvest_stress | sample OldFurVest
+UNRESOLVED tornvest_examine | sample TornFurVest
+UNRESOLVED tornvest_unpick | sample TornFurVest
+UNRESOLVED hidescrap_examine | sample HideScrap
+UNRESOLVED oldaxe_examine | sample OldHaftedAxe
+UNRESOLVED oldaxe_strip | sample OldHaftedAxe
+UNRESOLVED lashedhead_examine | sample LashedHead
+UNRESOLVED oldbow_examine | sample WeatheredBow
+UNRESOLVED oldbow_strip | sample WeatheredBow
+UNRESOLVED shaft_examine | sample ArrowShaft
+UNRESOLVED shaft_unbind | sample ArrowShaft
+UNRESOLVED barb_examine | sample BarbedPoint
+UNRESOLVED barb_strip | sample BarbedPoint
+REACHABLE joint_examine | 
+REACHABLE joint_unbind | 
+REACHABLE wattle_examine | 
+REACHABLE wattle_pull | 
+REACHABLE thatchsection_examine | 
+REACHABLE thatchsection_wet | 
+REACHABLE palisade_examine | 
+REACHABLE palisade_unbind | 
+REACHABLE boxjoint_examine | 
+REACHABLE boxjoint_split | 
+REACHABLE wheat_thresh | 
+REACHABLE wheatseeds_examine | 
+REACHABLE carrot_examine | 
+REACHABLE carrotseeds_examine | 
+REACHABLE potato_examine | 
+REACHABLE onion_examine | 
+REACHABLE onionseeds_examine | 
+REACHABLE poisonouspotato_taste | 
+REACHABLE wheatseeds_sprout | 
+REACHABLE wheatseeds_tend | 
+REACHABLE carrotseeds_sprout | 
+REACHABLE carrotseeds_tend | 
+REACHABLE potato_sprout | 
+REACHABLE potato_tend | 
+REACHABLE onionseeds_sprout | 
+REACHABLE onionseeds_tend | 
+REACHABLE mushroom_examine | 
+REACHABLE mushroom_compare | 
+
+BUILDINGS
+REACHABLE beam | 
+REACHABLE bed | 
+REACHABLE butchering_table | 
+REACHABLE campfire | 
+REACHABLE cooking_spit_1 | 
+REACHABLE cooking_spit_2 | 
+REACHABLE crafting_station | 
+REACHABLE door | 
+REACHABLE doorway | 
+REACHABLE drying_rack | 
+REACHABLE fence | 
+REACHABLE floor | 
+REACHABLE foundation | 
+REACHABLE gable | 
+REACHABLE gate | 
+REACHABLE half_wall | 
+REACHABLE lean_to | 
+REACHABLE log_holder | 
+REACHABLE log_steps | 
+REACHABLE palisade | 
+REACHABLE palisade_gate | 
+REACHABLE post | 
+REACHABLE research_table | 
+REACHABLE roof_corner | 
+REACHABLE roof_flat | 
+REACHABLE roof_slope | 
+REACHABLE skinning_frame | 
+REACHABLE stairs | 
+REACHABLE storage_chest | 
+REACHABLE storage_rack | 
+REACHABLE wall | 
+REACHABLE window_frame | 
+
+POTENTIAL UNRESOLVED CYCLES (alternative edges require manual review)
+None found
+
+TOTAL discoveries 64/64, Age I engrams 68/68, experiments 60/74, buildings 32/32
+UNRESOLVED entries are not proof of impossibility: they can include artifacts whose placement has not been verified, alternative routes, unsupported mechanics or incomplete source rules. Reachable is conditional on the assumptions above, not runtime verification.

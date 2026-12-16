@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: gable
+  m_EditorClassIdentifier: 
+  id: gable
+  displayName: Gable
+  description: A wattle triangle that closes the open side under a sloped roof. Stands
+    on the side wall's top; turn it so its tall end meets the ridge.
+  category: 3
+  order: 3
+  parts:
+  - shape: 0
+    center: {x: 1.37, y: 0.82, z: 0}
+    size: {x: 0.22, y: 1.64, z: 0.22}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 1
+    center: {x: 0, y: 0.85, z: 0}
+    size: {x: 0.16, y: 1.7, z: 3}
+    euler: {x: 0, y: 90, z: 0}
+    color: {r: 0.7, g: 0.62, b: 0.44, a: 1}
+    item: 2
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.37, y: 1.56, z: 0}
+    size: {x: 0.2, y: 0.2, z: 0.2}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.7, g: 0.62, b: 0.4, a: 1}
+    item: 8
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.37, y: 0.6, z: 0}
+    size: {x: 0.2, y: 0.1, z: 0.2}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.7, g: 0.62, b: 0.4, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 200
+  sockets:
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0, z: 0}
+    euler: {x: 90, y: 0, z: 0}
+    anyYaw: 0
+  allowTerrain: 0
+  allowOnFloors: 0
+  requireSnap: 1
+  alignToSurface: 0
+  maxSlope: 30
+  maxGap: 0.25
+  groundContact: 0
+  supportCost: 0.15
+  research: roofing
+  insulation: 0.5
+  shelter: 1
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: Camp/gable_PS1
+  modelKey: 
+  modelTexture: Camp/building_tex
+  fuelled: 0

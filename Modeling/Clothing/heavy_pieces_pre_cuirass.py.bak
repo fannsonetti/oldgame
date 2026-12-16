@@ -1,0 +1,756 @@
+"""Age V Heavy Assault armour (developer-only set): thick new steel plate, riveted and strapped over an olive quilted
+gambeson. Six pieces, one game slot each:
+  Helmet -> Head, Chestplate -> Torso, Pauldrons -> Neck, Gauntlets -> Hands, Leggings -> Legs, Boots -> Feet.
+Every piece is built from the body's own bind-pose joints and surface, so the same recipe fits all six bodies.
+Soft layers (gambeson, trousers, gloves, boot uppers) are shells cut from the body's own faces and keep the body's
+own weights, so they move exactly with the skin. Plates are rigid per loose part (wood_pieces.skin_rigid).
+Run in Blender, one piece per step:  import heavy_tex; heavy_tex.paint(); import heavy_pieces as HA; HA.chest(body)"""
+import math, random
+import bpy, bmesh
+from mathutils import Vector
+import hide_lib as H
+import hide_test as HT
+import wood_pieces as W
+from hide_pieces import _key, _torso_rows, _limb_rows
+
+COL = 'HeavyAssault'
+TILE = {'steel': (0, 0), 'red': (1, 0), 'pad': (0, 1), 'strap': (1, 1)}
+ALIAS = {'steel': 'wood', 'red': 'wood2', 'pad': 'cord', 'strap': 'weave'}   # same cells in wood_pieces' emit()
+SLOT = {'Helmet': 'Head', 'Chestplate': 'Torso', 'Pauldrons': 'Neck', 'Gauntlets': 'Hands', 'Leggings': 'Legs', 'Boots': 'Feet'}
+HT.ALLOW.update({'HTorso': ('Spine', 'Chest'), 'HLow': ('Hips', 'Spine'), 'HShoulder': ('Shoulder', 'UpperArm'),
+                 'HUpper': ('UpperArm',), 'HFore': ('LowerArm', 'LowerArmTwist'), 'HHand': ('Hand',),
+                 'HThigh': ('UpperLeg',), 'HShin': ('LowerLeg',), 'HFoot': ('Foot',), 'HToe': ('Toes',), 'HHead': ('Head',)})
+UP = Vector((0, 0, 1))
+
+
+def mat():
+    """The atlas times the baked vertex shade (as the game's clothing shader draws it)."""
+    m = H.material('Heavy_MAT', 'heavy_tex'); nt = m.node_tree
+    if not any(n.type == 'VERTEX_COLOR' for n in nt.nodes):
+        tex = next(n for n in nt.nodes if n.type == 'TEX_IMAGE'); bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+        mix.inputs['Factor'].default_value = 1
+        nt.links.new(tex.outputs['Color'], mix.inputs['A']); nt.links.new(vc.outputs['Color'], mix.inputs['B'])
+        nt.links.new(mix.outputs['Result'], bsdf.inputs['Base Color'])
+    return m
+
+
+def make(name, body, build): return H.make(name, body, build, COL, mat())
+
+
+def finish(ob, piece):
+    ob['set'] = 'HeavyAssault'; ob['piece'] = piece; ob['slot'] = SLOT[piece]
+    return ob
+
+
+def plates(name, body, Ps, key, rnd, tile='steel'):
+    """Solid plates from prepped grids (wood_pieces.prep), rigid."""
+    tiles = tile if isinstance(tile, (list, tuple)) else [tile] * len(Ps)
+
+    def build(bm):
+        for P, t in zip(Ps, tiles): W.emit(bm, P, ALIAS[t], rnd)
+    return W.skin_rigid(make(name, body, build), body, key)
+
+
+def rivet(bm, p, n, r=.0075, h=.005):
+    """A domed rivet head: a low four-sided stud on the plate."""
+    n = n.normalized(); a = n.orthogonal().normalized(); b = n.cross(a)
+    ring = [bm.verts.new(p + (a * math.cos(i * math.pi / 2) + b * math.sin(i * math.pi / 2)) * r - n * .001) for i in range(4)]
+    top = bm.verts.new(p + n * h)
+    for i in range(4): bm.faces.new((ring[i], ring[(i + 1) % 4], top))
+    bm.faces.new(ring[::-1])
+
+
+def rivets(name, body, spots, key):
+    """spots: (point, normal) pairs. One object, rigid per stud, steel tile."""
+    def build(bm):
+        for p, n in spots: rivet(bm, p, n)
+    ob = make(name, body, build); H.uv(ob, TILE['steel'])
+    return W.skin_rigid(ob, body, key)
+
+
+def edge_rivets(P, n, rows=(None,), inset=.6, lift=.0):
+    """n rivets along a plate's top/bottom edges (rows: fractional row indices; None = both edges)."""
+    R, C = len(P['g']), len(P['g'][0]); out = []
+    for rf in ((inset, R - 1 - inset) if rows == (None,) else rows):
+        for j in range(n):
+            cf = .7 + (C - 2.4) * j / max(n - 1, 1)
+            out.append(W.pt(P, rf, cf, lift))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------- shells
+def _smooth_normals(body):
+    acc = {}
+    for v in body.data.vertices:
+        k = tuple(round(c, 4) for c in v.co); acc[k] = acc.get(k, Vector()) + v.normal
+    return [acc[tuple(round(c, 4) for c in v.co)].normalized() for v in body.data.vertices]
+
+
+def dominant(body):
+    names = {g.index: g.name for g in body.vertex_groups}
+    return [names[max(v.groups, key=lambda g: g.weight).group] if v.groups else '' for v in body.data.vertices]
+
+
+def shell(name, body, keep, cuts=(), off=.01, tile='pad', rim=.006, offf=None, fill=None, floor=None):
+    """The body's own faces where keep(face_centre, dominant bones of its verts) holds, cut by planes
+    (point, normal: the side the normal points to is kept), pushed out `off` (or offf(co)) along the smoothed
+    skin normal. Weights are the body's own (bisected edges interpolate them), so the shell moves with the skin."""
+    me = body.data; nrm = _smooth_normals(body); dom = dominant(body)
+    bm = bmesh.new(); bm.from_mesh(me); dl = bm.verts.layers.deform.verify()
+    bm.verts.ensure_lookup_table()
+    nl = bm.verts.layers.float_vector.new('n')
+    for v in bm.verts: v[nl] = nrm[v.index]
+    main = _main_island(bm)        # the small separate body details (tucked away in game) get no cloth
+    drop = [f for f in bm.faces if f.verts[0].index not in main or not _keep(keep, f, dom)]
+    bmesh.ops.delete(bm, geom=drop, context='FACES')
+    for co, no in cuts:
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no, clear_inner=True)
+        for v in bm.verts:
+            if v[nl].length < .5:        # new vertex on a cut: average its edge neighbours' normals
+                ns = [e.other_vert(v)[nl] for e in v.link_edges if e.other_vert(v)[nl].length > .5]
+                v[nl] = sum(ns, Vector()).normalized() if ns else Vector((0, 0, 1))
+    if fill:                       # close holes the body leaves under its details (boundary loops near the middle)
+        loops = _boundary_loops(bm)
+        for lp in loops:
+            c = sum((v.co for v in lp), Vector()) / len(lp)
+            if fill(c, lp): bmesh.ops.holes_fill(bm, edges=list({e for v in lp for e in v.link_edges if e.is_boundary}), sides=0)
+    for v in bm.verts:
+        if v[nl].length < .5: v[nl] = Vector((0, -1, 0))
+        v.co = v.co + v[nl].normalized() * (offf(v.co) if offf else off)
+        if floor is not None: v.co.z = max(v.co.z, floor)
+    bm.verts.layers.float_vector.remove(nl)
+    nob = bpy.data.meshes.new(name); bm.to_mesh(nob); bm.free()
+    old = bpy.data.objects.get(name)
+    if old: bpy.data.objects.remove(old)
+    ob = bpy.data.objects.new(name, nob); ob.parent = body.parent
+    col = bpy.data.collections.get(COL) or bpy.data.collections.new(COL)
+    if col.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(col)
+    col.objects.link(ob)
+    for g in body.vertex_groups: ob.vertex_groups.new(name=g.name)
+    nob.materials.clear(); nob.materials.append(mat())
+    for p in nob.polygons: p.use_smooth = False
+    if rim:
+        bm = bmesh.new(); bm.from_mesh(nob); H.rim(bm, body, rim); bm.to_mesh(nob); bm.free()
+    uv_tiled(ob, TILE[tile])
+    mod = ob.modifiers.new('Armature', 'ARMATURE'); mod.object = body.parent
+    return ob
+
+
+def uv_tiled(ob, tile, period=6, ppm=H.PX_PER_M):
+    """Per-face dominant-axis projection at 64 px/m, each face shifted by whole pattern periods into the tile:
+    a texture that repeats every `period` px (the quilting) runs on unbroken over a garment of any size."""
+    me = ob.data
+    if not me.uv_layers: me.uv_layers.new(name='UVMap')
+    data = me.uv_layers.active.data; col, row = tile
+    for p in me.polygons:
+        ax = max(range(3), key=lambda i: abs(p.normal[i])); ui, vi = [(1, 2), (0, 2), (0, 1)][ax]
+        cs = [me.vertices[me.loops[l].vertex_index].co for l in p.loop_indices]
+        us = [c[ui] * ppm for c in cs]; vs = [c[vi] * ppm for c in cs]
+        du = period * math.floor(min(us) / period); dv = period * math.floor(min(vs) / period)
+        ext = max(max(us) - du, max(vs) - dv, 1e-4); k = min(1, 62 / ext)
+        for l, u, v in zip(p.loop_indices, us, vs):
+            data[l].uv = ((col * 64 + 1 + (u - du) * k) / 128, 1 - (row * 64 + 63 - (v - dv) * k) / 128)
+
+
+def shade(ob, body, side=.55, back=.42):
+    """Baked PS1 shading in the vertex colours the game's clothing shader multiplies in: faces turned edge-on to
+    the body (plate edges) are dark, faces toward it darker."""
+    me = ob.data
+    ca = me.color_attributes.get('Col') or me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    dark = me.attributes.get('dark')
+    for p in me.polygons:
+        sk = H.bvh(body).find_nearest(p.center)[0]; out = p.center - sk
+        d = p.normal.dot(out.normalized()) if out.length > 1e-5 else 1
+        f = 1 if d > .5 else side if d > -.3 else back
+        if dark and dark.data[p.index].value: f *= .42 if dark.data[p.index].value == 1 else .15
+        for l in p.loop_indices: ca.data[l].color = (f, f, f, 1)
+    me.color_attributes.active_color = ca
+    return ob
+
+
+def darken(ob, level=1):
+    """Marks every face for the dark leather shade (1) or near black (2); shade() reads it after the join."""
+    a = ob.data.attributes.get('dark') or ob.data.attributes.new('dark', 'INT', 'FACE')
+    for d in a.data: d.value = level
+    return ob
+
+
+def _keep(keep, f, dom):
+    try: return keep(f.calc_center_median(), [dom[v.index] for v in f.verts], f.index)
+    except TypeError: return keep(f.calc_center_median(), [dom[v.index] for v in f.verts])
+
+
+def _boundary_loops(bm):
+    bv = {v for e in bm.edges if e.is_boundary for v in e.verts}; out = []
+    while bv:
+        v = bv.pop(); lp = [v]; st = [v]
+        while st:
+            x = st.pop()
+            for e in x.link_edges:
+                if not e.is_boundary: continue
+                o = e.other_vert(x)
+                if o in bv: bv.discard(o); lp.append(o); st.append(o)
+        out.append(lp)
+    return out
+
+
+def _main_island(bm):
+    bm.verts.ensure_lookup_table(); best = set(); seen = set()
+    for v in bm.verts:
+        if v.index in seen: continue
+        comp = {v.index}; st = [v]; seen.add(v.index)
+        while st:
+            x = st.pop()
+            for e in x.link_edges:
+                o = e.other_vert(x)
+                if o.index not in seen: seen.add(o.index); comp.add(o.index); st.append(o)
+        if len(comp) > len(best): best = comp
+    return best
+
+
+def side_of(bone): return bone.split('.')[-1] if '.' in bone else ''
+
+
+def _axis_cut(body, a_bone, b_bone, t, keep_toward_a=True):
+    """A plane across the limb a->b at fraction t, keeping the a side (or the b side)."""
+    a = H.J(body, a_bone); b = H.J(body, b_bone); ax = (b - a).normalized(); p = a + (b - a) * t
+    return (p, -ax if keep_toward_a else ax)
+
+
+# ------------------------------------------------------------------------------------------------------- gambeson
+def gambeson(body, sleeve=.55):
+    """Quilted olive jacket: torso from just above the hips to a stand collar, sleeves to mid-forearm."""
+    k = _key(body); allow = ('Hips', 'Spine', 'Chest', 'Neck', 'Shoulder', 'UpperArm', 'LowerArm')
+    hairs = hair_faces(body)
+    cuts = [((0, 0, k['neck'] + .035), Vector((0, 0, -1))), ((0, 0, k['waist'] - .07 * k['h']), Vector((0, 0, 1)))]
+    for s in ('.L', '.R'): cuts.append(_axis_cut(body, 'LowerArm' + s, 'Hand' + s, sleeve))
+
+    def keep(c, doms, f=None):
+        if any(d.startswith(('UpperLeg', 'Head', 'Hand', 'Fingers', 'Thumb')) for d in doms): return False
+        if f is not None and f in hairs and not any(d.startswith(('UpperArm', 'LowerArm', 'Hand')) for d in doms):
+            return False                                     # long hair lies over the jacket (never on the arms)
+        return all(d.startswith(allow) for d in doms)
+    return shell(body.name + '_HAGambeson', body, keep, cuts, off=.011)
+
+
+LAYERS = r'D:\Vibecoded\OldGame\Assets\Resources\Characters\Layers'
+_hair = {}
+
+
+def hair_faces(body):
+    """Indices of the faces that draw long hair, found as the game finds them (ClothingArt.Hair): the face's UV
+    centre in the first face map points at a palette entry that changes with the hair colour."""
+    if not body.name.startswith('Female'): return set()
+    if body.name in _hair: return _hair[body.name]
+    import numpy as np, os
+    def load(name):
+        im = bpy.data.images.load(os.path.join(LAYERS, name), check_existing=True)
+        a = np.array(im.pixels[:]).reshape(im.size[1], im.size[0], 4); return np.round(a * 255).astype(int), im.size
+    idx, (w, h) = load('F_face1_index.png'); pal, (pw, ph) = load('F_palette.png'); rows = ph // 20
+    me = body.data; uv = me.uv_layers.active.data; out = set()
+    for p in me.polygons:
+        c = sum((uv[l].uv for l in p.loop_indices), Vector((0, 0))) / p.loop_total
+        e = idx[min(max(int(c.y * h), 0), h - 1), min(max(int(c.x * w), 0), w - 1)]
+        at = lambda k: tuple(pal[ph - 1 - e[1] - k * rows, e[0], :3]) if 0 <= ph - 1 - e[1] - k * rows < ph else None
+        if at(0) != at(5): out.add(p.index)
+    _hair[body.name] = out
+    return out
+
+
+def hair_tree(body):
+    from mathutils.bvhtree import BVHTree
+    fs = hair_faces(body)
+    if not fs: return None
+    vs = [v.co.copy() for v in body.data.vertices]
+    return BVHTree.FromPolygons(vs, [tuple(body.data.polygons[i].vertices) for i in fs])
+
+
+def over_hair(grid, body, k, gap=.008):
+    """Grid points pushed out (along the ray from the torso axis) to lie `gap` outside every long-hair vertex in
+    their patch (half a column either side, 4 cm up and down), so the flat faces between them clear it too."""
+    fs = hair_faces(body)
+    if not fs: return grid
+    hv = {i for f in fs for i in body.data.polygons[f].vertices}
+    hp = [(math.atan2(q.x, -(q.y - k['cy'])), q.z, math.hypot(q.x, q.y - k['cy'])) for q in (body.data.vertices[i].co for i in hv)]
+    out = []
+    for row in grid:
+        r_ = []; C = len(row)
+        for i, p in enumerate(row):
+            c = Vector((0, k['cy'], p.z)); d = p - c; L = d.length; d.normalize()
+            a = math.atan2(p.x, -(p.y - k['cy']))
+            wa = abs(math.atan2(row[min(i + 1, C - 1)].x, -(row[min(i + 1, C - 1)].y - k['cy'])) -
+                     math.atan2(row[max(i - 1, 0)].x, -(row[max(i - 1, 0)].y - k['cy'])))
+            wa = (wa + 2 * math.pi) % (2 * math.pi); wa = min(wa, 2 * math.pi - wa) * .5 + .05
+            far = [rh * math.cos(da) for ah, zh, rh in hp
+                   if abs(da := (ah - a + math.pi) % (2 * math.pi) - math.pi) < wa and abs(zh - p.z) < .04]
+            r_.append(c + d * max(L, max(far) + gap) if far else p)
+        out.append(r_)
+    for _ in range(2):                    # a plate bends smoothly over the hair, never dents round it
+        for r_ in out:
+            for i in range(1, len(r_) - 1):
+                c = Vector((0, k['cy'], r_[i].z)); m = ((r_[i - 1] - c).length + (r_[i + 1] - c).length) / 2
+                if (r_[i] - c).length < m: r_[i] = c + (r_[i] - c).normalized() * m
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------ chestplate
+def _row(body, k, a0, a1, n, ztop, zbot, rows, gap, under, T):
+    angs = [a0 + (a1 - a0) * i / (n - 1) for i in range(n)]
+    zs = [[ztop(a) + (zbot(a) - ztop(a)) * j / (rows - 1) for a in angs] for j in range(rows)]
+    return W.prep(over_hair(_torso_rows(body, k, angs, zs, [[gap] * n] * rows, hang=.02, under=under, gap=gap), body, k, gap + T),
+                  body, T)
+
+
+def chest(body, seed=101):
+    """Gambeson, a breastplate with a red band, two abdomen lames each lapped by the plate above, a backplate over
+    two back lames, buckled side straps, shoulder straps, a belt, and rivets along every plate edge."""
+    rnd = random.Random(seed); k = _key(body); s = k['h']; T = .012
+    gb = gambeson(body)
+    sz = H.J(body, 'UpperArm.L').z
+    pect = [v.co for v in body.data.vertices if abs(v.co.x) < .15 and k['arm'] - .1 < v.co.z < k['arm'] + .2]
+    zmid = min(pect, key=lambda c: c.y).z - .06 * s
+    under = W._bvh([gb])
+    # lowest first, so each plate above can lie over the one below
+    lame2 = _row(body, k, -1.05, 1.05, 9, lambda a: zmid - .075 * s, lambda a: k['waist'] - .01 * s, 3, .006, under, T)
+    lame1 = _row(body, k, -1.1, 1.1, 9, lambda a: zmid + .0, lambda a: zmid - .095 * s, 3, .006, W._bvh([gb], [lame2]), T)
+    bl2 = _row(body, k, math.pi - 1.05, math.pi + 1.05, 9, lambda a: k['arm'] - .13 * s, lambda a: k['waist'] - .01 * s, 3, .006, under, T)
+    bl1 = _row(body, k, math.pi - 1.1, math.pi + 1.1, 9, lambda a: k['arm'] - .01 * s, lambda a: k['arm'] - .15 * s, 3, .006, W._bvh([gb], [bl2]), T)
+    u2 = W._bvh([gb], [lame1, bl1])
+    breast = _row(body, k, -1.15, 1.15, 11, lambda a: k['neck'] - .035 * s - .1 * s * (a / 1.15) ** 2,
+                  lambda a: zmid - .02 * s, 5, .006, u2, T)
+    back = _row(body, k, math.pi - 1.15, math.pi + 1.15, 11, lambda a: k['neck'] - .03 * s - .08 * s * ((a - math.pi) / 1.15) ** 2,
+                lambda a: k['arm'] - .03 * s, 5, .006, u2, T)
+    band = W.prep([[W.pt(breast, rf, c, .002)[0] for c in range(11)] for rf in (2.15, 2.65, 3.15)], body, .004, cham=0)
+    parts = [gb, plates('tmp_low', body, [lame2, lame1, bl2, bl1], 'HLow', rnd),
+             plates('tmp_up', body, [breast, back], 'HTorso', rnd), plates('tmp_band', body, [band], 'HTorso', rnd, 'red')]
+    spots = []
+    for P, n in ((breast, 7), (back, 7), (lame1, 5), (lame2, 5), (bl1, 5), (bl2, 5)):
+        spots += edge_rivets(P, n, rows=(len(P['g']) - 1.5,))
+    for P in (breast, back): spots += edge_rivets(P, 5, rows=(.6,))
+    parts.append(rivets('tmp_riv', body, spots, 'HTorso'))
+    allp = W._bvh([gb], [breast, back, band, lame1, lame2, bl1, bl2])
+
+    def straps(bm):
+        for sx in (1, -1):
+            # side straps: from the breastplate's edge round under the arm to the backplate's, two heights
+            for z in (zmid + .02 * s, k['waist'] + .05 * s):
+                pts = [_on(body, k, a, z, allp, .006) for a in [sx * (1.0 + .165 * i) for i in range(8)]]
+                H.strip(bm, pts, [H.surf(body, p)[1] for p in pts], .03 * s, .005)
+            # shoulder strap: breastplate top to backplate top over the shoulder
+            f = W.pt(breast, 0, 2.2 if sx > 0 else 7.8)[0]; bk = W.pt(back, 0, 7.8 if sx > 0 else 2.2)[0]
+            top = H.surf(body, Vector(((f.x + bk.x) / 2, k['cy'], sz + .09)), .02)[0]
+            pts = [_lift(q, allp, body, .006) for q in _fpath(body, [f, top, bk], 5, .02)]
+            H.strip(bm, pts, [H.surf(body, p)[1] for p in pts], .04 * s, .005)
+        # belt round the waist over the lowest lames
+        pts = [_on(body, k, 2 * math.pi * i / 24, k['waist'] + .005 * s, allp, .007) for i in range(24)]
+        H.strip(bm, pts + pts[:1], [H.surf(body, p)[1] for p in pts + pts[:1]], .045 * s, .006)
+    st = make('tmp_straps', body, straps); H.uv(st, TILE['strap']); HT.skin(st, body, 'WVest')
+    parts.append(st)
+
+    def buckles(bm):
+        for sx in (1, -1):
+            for z in (zmid + .02 * s, k['waist'] + .05 * s):
+                p = _on(body, k, sx * 1.6, z, allp, .011); n = H.surf(body, p)[1]
+                _box(bm, p, n, .028 * s, .036 * s, .006)
+        p = _on(body, k, 0, k['waist'] + .005 * s, allp, .013); _box(bm, p, H.surf(body, p)[1], .05 * s, .055 * s, .007)
+    bk_ = make('tmp_buckles', body, buckles); H.uv(bk_, TILE['steel'])
+    parts.append(W.skin_rigid(bk_, body, 'HTorso'))
+    return finish(shade(H.join(body.name + '_HAChestplate', parts), body), 'Chestplate')
+
+
+def _on(body, k, a, z, tree, gap):
+    """Torso point at angle a, height z, lying `gap` outside whatever `tree` holds there."""
+    c = Vector((0, k['cy'], z)); d = Vector((math.sin(a), -math.cos(a), 0))
+    hit = tree.ray_cast(c, d, 1.0)[0] or H.bvh(body).ray_cast(c, d, 1.0)[0]
+    return (hit if hit else c + d * .12) + d * gap
+
+
+def _lift(p, tree, body, gap):
+    """p moved out along its skin normal until it is `gap` outside `tree` (rays from inside the body)."""
+    sk = H.bvh(body).find_nearest(p)[0]; d = (p - sk).normalized() if (p - sk).length > 1e-5 else UP
+    o = sk - d * .05; hit = tree.ray_cast(o, d, .4)[0]
+    return hit + d * gap if hit and (hit - sk).dot(d) + gap > (p - sk).dot(d) else p
+
+
+def _fpath(body, ctrl, steps, off):
+    import fiber_pieces as F
+    return F._path(body, ctrl, steps, off)
+
+
+def _toe_cap(tree, x0, x1, y0, tip, gap=.006):
+    """A smooth rounded cap over the toes: a half-round across, sloping down to the tip, then lifted wherever
+    the boot under it stands higher."""
+    xm = (x0 + x1) / 2; top = max(_drop(tree, Vector((xm, y0 + (tip - y0) * f, .085)), gap).z for f in (0, .3, .6))
+    grid = []
+    for f in (0, .35, .7, 1):
+        y = y0 + (tip + .006 - y0) * f; crown = .018 + (top - .018) * (1 - .55 * f * f)
+        row = []
+        for u in (0, .25, .5, .75, 1):
+            x = x0 + (x1 - x0) * u; arc = math.sqrt(max(0, 1 - (2 * u - 1) ** 2)) ** .6
+            row.append(Vector((x, y, .018 + (crown - .018) * arc)))
+        grid.append(row)
+    for row in grid:
+        for q in row: q.z = max(q.z, _drop(tree, Vector((q.x, q.y, .085)), gap).z)
+    return grid
+
+
+def _drop(tree, p, gap):
+    """p dropped straight down onto `tree`, `gap` above it, sliding down the front once past the top."""
+    hit = tree.ray_cast(p, Vector((0, 0, -1)), 1.0)[0]
+    if hit: return hit + UP * gap
+    hit = tree.ray_cast(Vector((p.x, p.y - .2, .02)), Vector((0, 1, 0)), .5)[0]
+    return hit + Vector((0, -gap, 0)) if hit else Vector((p.x, p.y, .03))
+
+
+def _box(bm, p, n, w, h, t):
+    """A flat square plate (buckle frame, boss) w x h, t thick, facing n."""
+    n = n.normalized(); a = UP.cross(n); a = a.normalized() if a.length > 1e-4 else n.orthogonal().normalized(); b = n.cross(a)
+    vs = [bm.verts.new(p + a * x * w / 2 + b * y * h / 2 + n * z) for z in (-t / 2, t / 2) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        bm.faces.new([vs[i] for i in f])
+
+
+# ------------------------------------------------------------------------------------------------------- pauldrons
+def pauldrons(body, seed=103):
+    """Three heavy lames shingled over each shoulder (the middle one painted red), riveted down two lines, a
+    rerebrace plate round the outer upper arm, and a strap round the arm holding it."""
+    rnd = random.Random(seed); s = _key(body)['h']; parts = []; spots = []
+    chest_ob = bpy.data.objects.get(body.name + '_HAChestplate')
+    for side, sx in (('.L', 1), ('.R', -1)):
+        a = H.J(body, 'UpperArm' + side); b = H.J(body, 'UpperArm' + side, tail=True)
+        ax = (b - a).normalized(); o = Vector((sx, 0, 1.3)); outer = (o - ax * o.dot(ax)).normalized()
+        n = 12; ref = _limb_rows(body, a, b, [.15], n, [0], front=(0, -1, 0))[0]; c15 = a + (b - a) * .15
+        ic = max(range(n), key=lambda i: (ref[i] - c15).normalized().dot(outer))
+        cols = [(ic + j) % n for j in range(-3, 4)]
+        lames = []
+        for (t0, t1), off in (((-.05, .2), .058), ((.13, .38), .046), ((.3, .55), .034)):
+            rows = _limb_rows(body, a, b, [t0, (t0 + t1) / 2, t1], n, [off] * 3, front=(0, -1, 0))
+            lames.append(W.prep([[r[i] for i in cols] for r in rows], body, .011))
+        parts.append(plates('tmp_lames' + side, body, lames, 'HShoulder', rnd, ['steel', 'red', 'steel']))
+        cols2 = [(ic + j) % n for j in range(-3, 4)]
+        rows = _limb_rows(body, a, b, [.56, .7, .86], n, [.027] * 3, front=(0, -1, 0))
+        rb = W.prep([[r[i] for i in cols2] for r in rows], body, .01)
+        parts.append(plates('tmp_rere' + side, body, [rb], 'HUpper', rnd))
+        for P in lames:
+            spots += [W.pt(P, .55, cf) for cf in (1, 3, 5)]
+        spots += [W.pt(rb, r_, cf) for r_ in (.5, 1.5) for cf in (.8, 5.2)]
+
+        def strap(bm, a=a, b=b, rb=rb):
+            ring = _limb_rows(body, a, b, [.78], 12, [.03], front=(0, -1, 0))[0]
+            tree = W._bvh([], [rb]); ax_ = (b - a).normalized(); out = []
+            for p in ring:
+                c0 = a + ax_ * (p - a).dot(ax_); d = (p - c0).normalized(); hit = tree.ray_cast(c0, d, .3)[0]
+                out.append(hit + d * .004 if hit else c0 + d * max((p - c0).length, .0))
+            H.strip(bm, out + out[:1], [(q - (a + ax_ * (q - a).dot(ax_))).normalized() for q in out + out[:1]], .028 * s, .004)
+        st = make('tmp_pstrap' + side, body, strap); H.uv(st, TILE['strap']); parts.append(W.skin_rigid(st, body, 'HUpper'))
+    parts.append(rivets('tmp_priv', body, spots, 'HShoulder'))
+    return finish(shade(H.join(body.name + '_HAPauldrons', parts), body), 'Pauldrons')
+
+
+# ------------------------------------------------------------------------------------------------------- gauntlets
+def _band(body, a, b, ts, n, off, cdir, half, t, under=None, gap=.004, outermost=False):
+    """A plate curved round the `cdir` side of segment a->b (2*half+1 columns of n), lying over `under` (its first
+    surface out from the bone, or with `outermost` the last, for plates over two layers such as glove and sleeve)."""
+    ax = (b - a).normalized(); cd = (cdir - ax * cdir.dot(ax)).normalized(); mid = (ts[0] + ts[-1]) / 2
+    ref = _limb_rows(body, a, b, [mid], n, [0], front=(0, -1, 0))[0]; cm = a + (b - a) * mid
+    ic = max(range(n), key=lambda i: (ref[i] - cm).normalized().dot(cd))
+    cols = [(ic + j) % n for j in range(-half, half + 1)]
+    rows = _limb_rows(body, a, b, ts, n, [off] * len(ts), front=(0, -1, 0)); grid = []
+    for r in rows:
+        g = []
+        for i in cols:
+            p = r[i]; c0 = a + ax * (p - a).dot(ax); d = (p - c0).normalized()
+            hit, q = None, c0
+            while under:
+                h = under.ray_cast(q, d, .3)[0]
+                if h is None or (h - c0).length > .3: break
+                hit, q = h, h + d * .001
+                if not outermost: break
+            g.append(c0 + d * max((p - c0).length, (hit - c0).length + t + gap) if hit else p)
+        grid.append(g)
+    return W.prep(grid, body, t)
+
+
+def gauntlets(body, seed=107):
+    """Dark leather gloves (shells of the hand, so they curl with the grip bones) with a riveted plate over the
+    back of the hand and one over the knuckles; a two-plate vambrace from below the elbow to the wrist."""
+    rnd = random.Random(seed); s = _key(body)['h']; parts = []; spots = []
+    for side, sx in (('.L', 1), ('.R', -1)):
+        cuts = [_axis_cut(body, 'LowerArm' + side, 'Hand' + side, .08, keep_toward_a=False)]   # cuff under the sleeve, which can end at the first forearm ring (~.16)
+        glove = shell('tmp_glove' + side, body, lambda c, d, sd=side: all(x.endswith(sd) and x.startswith(('Hand', 'Fingers', 'Thumb', 'LowerArm', 'UpperArm')) for x in d),   # elbow-loop faces too; the cut trims them
+                      cuts, off=.005, tile='strap', rim=.003)
+        parts.append(darken(glove))
+        a = H.J(body, 'LowerArm' + side); b = H.J(body, 'Hand' + side); under = W._bvh([glove])
+        gb = bpy.data.objects.get(body.name + '_HAGambeson') or bpy.data.objects.get(body.name + '_HAChestplate')   # the sleeve, once joined
+        tree = W._bvh([glove] + ([gb] if gb else []))
+        outer = _band(body, a, b, [.1, .3, .42, .55, .78, .96], 12, .024, Vector((sx, 0, .5)), 3, .01, tree, gap=.012, outermost=True)
+        inner = _band(body, a, b, [.14, .3, .44, .58, .8, .94], 12, .02, Vector((-sx, 0, -.5)), 2, .008, tree, gap=.012, outermost=True)
+        parts.append(plates('tmp_vamb' + side, body, [inner, outer], 'HFore', rnd))
+        spots += [W.pt(outer, r_, cf) for r_ in (.5, 4.5) for cf in (.8, 3, 5.2)]
+        h0 = H.J(body, 'Hand' + side); h1 = H.J(body, 'Fingers' + side)
+        back = _band(body, h0, h1, [.1, .5, .95], 10, .012, Vector((sx, 0, .5)), 2, .006, under)
+        f0 = h1; f1 = H.J(body, 'Fingers' + side, tail=True)
+        knuck = _band(body, f0, f1, [.05, .45], 10, .01, Vector((sx, 0, .5)), 2, .005, under)
+        parts.append(W.skin_rigid(make('tmp_hb' + side, body, lambda bm, P=back: W.emit(bm, P, ALIAS['steel'], rnd)), body, 'HHand'))
+        HT.ALLOW['HFing'] = ('Fingers',)
+        parts.append(W.skin_rigid(make('tmp_kn' + side, body, lambda bm, P=knuck: W.emit(bm, P, ALIAS['steel'], rnd)), body, 'HFing'))
+    parts.append(rivets('tmp_griv', body, spots, 'HFore'))
+    return finish(shade(H.join(body.name + '_HAGauntlets', parts), body), 'Gauntlets')
+
+
+
+# -------------------------------------------------------------------------------------------------------- leggings
+def leggings(body, seed=109):
+    """Quilted trousers (waist to mid-shin, crotch and seat closed) under a riveted plate on the front and outside
+    of each thigh, an octagonal knee cop and a shin plate, each held by a strap round the leg. Worn without the
+    loincloth (same slot)."""
+    rnd = random.Random(seed); k = _key(body); s = k['h']; parts = []; spots = []
+    cuts = [((0, 0, k['waist'] + .01 * s), Vector((0, 0, -1)))]
+    for sd in ('.L', '.R'): cuts.append(_axis_cut(body, 'LowerLeg' + sd, 'Foot' + sd, .72))   # the body's calf ring (z~.31) ends it; the boot top laps over it
+    tr = shell('tmp_trousers', body, lambda c, d: all(x.startswith(('Hips', 'Spine', 'UpperLeg', 'LowerLeg')) for x in d), cuts, off=.008,
+               fill=lambda c, lp: abs(c.x) < .06 and len(lp) < 30)
+    parts.append(tr); tree = W._bvh([tr])
+    HT.ALLOW['HKnee'] = ('UpperLeg', 'LowerLeg')
+    for side, sx in (('.L', 1), ('.R', -1)):
+        a = H.J(body, 'UpperLeg' + side); b = H.J(body, 'LowerLeg' + side); c = H.J(body, 'Foot' + side)
+        thigh = _band(body, a, b, [.3, .46, .62, .78], 14, .02, Vector((sx * .9, -1, 0)), 3, .011, tree)
+        shin = _band(body, b, c, [.1, .3, .5, .66], 12, .02, Vector((sx * .2, -1, 0)), 3, .01, tree)
+        under = W._bvh([tr], [thigh, shin])
+        knee = W.prep(_octagon(body, b, Vector((sx * .12, -1, 0)).normalized(), .062 * s, under, .016), body, .012, cham=0)
+        parts += [plates('tmp_th' + side, body, [thigh], 'HThigh', rnd), plates('tmp_sh' + side, body, [shin], 'HShin', rnd),
+                  plates('tmp_kn' + side, body, [knee], 'HKnee', rnd)]
+        spots += [W.pt(thigh, r_, cf) for r_ in (.4, 2.6) for cf in (.7, 3, 5.3)]
+        spots += [W.pt(shin, r_, cf) for r_ in (.4, 2.6) for cf in (.7, 5.3)]
+        spots += [W.pt(knee, 1, 1, 0)]
+        over = W._bvh([tr], [thigh, shin, knee])
+        for (p0, p1, t, key) in ((a, b, .44, 'HThigh'), (b, c, .4, 'HShin')):
+            def strap(bm, p0=p0, p1=p1, t=t):
+                ring = _limb_rows(body, p0, p1, [t], 12, [.0], front=(0, -1, 0))[0]
+                ax_ = (p1 - p0).normalized(); out = []
+                for p in ring:
+                    c0 = p0 + ax_ * (p - p0).dot(ax_); d = (p - c0).normalized(); hit = over.ray_cast(c0, d, .3)[0]
+                    out.append((hit if hit else p) + d * .004)
+                H.strip(bm, out + out[:1], [(q - (p0 + ax_ * (q - p0).dot(ax_))).normalized() for q in out + out[:1]], .03 * s, .004)
+            st = make('tmp_ls' + side + key, body, strap); H.uv(st, TILE['strap']); parts.append(W.skin_rigid(st, body, key))
+    parts.append(rivets('tmp_lriv', body, spots, 'HKnee'))
+    return finish(shade(H.join(body.name + '_HALeggings', parts), body), 'Leggings')
+
+
+def _octagon(body, centre, front, r, tree, gap):
+    """A 3x3 grid (prep() cuts its corners into an octagon) in front of `centre`, lying `gap` over `tree`."""
+    up = UP - front * UP.dot(front); up.normalize(); rt = up.cross(front)
+    grid = []
+    for v in (1, 0, -1):
+        row = []
+        for u in (-1, 0, 1):
+            o = centre + up * v * r + rt * u * r + front * .25
+            hit = tree.ray_cast(o, -front, .5)[0] or H.bvh(body).ray_cast(o, -front, .5)[0]
+            row.append((hit if hit else centre) + front * (gap + (.008 if (u, v) == (0, 0) else 0)))
+        grid.append(row)
+    return grid
+
+
+
+# ----------------------------------------------------------------------------------------------------------- boots
+def boots(body, seed=113):
+    """Heavy leather boots to mid-shin over the trousers, a thick sole with a welt standing out round the foot,
+    a steel toe cap, a riveted shin plate and two buckled straps."""
+    rnd = random.Random(seed); s = _key(body)['h']; parts = []; spots = []
+    HT.ALLOW['HAnkle'] = ('LowerLeg', 'Foot')
+    for side, sx in (('.L', 1), ('.R', -1)):
+        cut = [_axis_cut(body, 'LowerLeg' + side, 'Foot' + side, .38, keep_toward_a=False)]   # laps over the trouser hem
+        up = shell('tmp_boot' + side, body, lambda c, d, sd=side: all(x.endswith(sd) and x.startswith(('LowerLeg', 'Foot', 'Toes')) for x in d),
+                   cut, off=.016, tile='strap', rim=.008, floor=.012)
+        parts.append(darken(up)); tree = W._bvh([up])
+        b = H.J(body, 'LowerLeg' + side); c = H.J(body, 'Foot' + side); t0 = H.J(body, 'Toes' + side)
+        # sole: the foot's outline 1.5 cm out, from the ground to 3 cm up
+        fv = [v.co for v in body.data.vertices if (v.co.x > 0) == (sx > 0) and v.co.z < .06]
+        cx = sum((v.x for v in fv)) / len(fv); cy = sum((v.y for v in fv)) / len(fv); ring = []
+        for i in range(12):
+            ang = 2 * math.pi * i / 12; d = Vector((math.sin(ang), -math.cos(ang), 0))
+            r = max((Vector((v.x - cx, v.y - cy, 0))).dot(d) for v in fv) + .016
+            ring.append(Vector((cx, cy, 0)) + d * r)
+
+        def sole(bm, ring=ring):
+            H.loft(bm, [[p + UP * .0 for p in ring], [p + UP * .032 for p in ring]])
+            bot = [bm.verts.new(p) for p in ring]; top = [bm.verts.new(p + UP * .032) for p in ring]
+            bm.faces.new(bot[::-1]); bm.faces.new(top)
+        so = make('tmp_sole' + side, body, sole); H.uv(so, TILE['strap']); parts.append(darken(W.skin_rigid(so, body, 'HFoot')))
+        bv = [Vector(q) for q in (up.matrix_local @ v.co for v in up.data.vertices)]
+        tip = min(q.y for q in bv); back_y = t0.y + .012
+        xs = [q.x for q in bv if q.y < back_y]; x0, x1 = min(xs) + .006, max(xs) - .006
+        toe = W.prep(_toe_cap(tree, x0, x1, back_y, tip), body, .007, cham=.3)
+        shin = _band(body, b, c, [.6, .75, .9], 12, .02, Vector((sx * .2, -1, 0)), 3, .009, tree)
+        parts += [plates('tmp_toe' + side, body, [toe], 'HFoot', rnd), plates('tmp_bsh' + side, body, [shin], 'HShin', rnd)]
+        spots += [W.pt(shin, r_, cf) for r_ in (.4, 1.6) for cf in (.7, 5.3)]
+        over = W._bvh([up], [shin])
+        for t, key in ((.7, 'HShin'), (.92, 'HAnkle')):
+            def strap(bm, t=t):
+                ring2 = _limb_rows(body, b, c, [t], 12, [.0], front=(0, -1, 0))[0]
+                ax_ = (c - b).normalized(); out = []
+                for p in ring2:
+                    c0 = b + ax_ * (p - b).dot(ax_); d = (p - c0).normalized(); hit = over.ray_cast(c0, d, .3)[0]
+                    out.append((hit if hit else p) + d * .004)
+                H.strip(bm, out + out[:1], [(q - (b + ax_ * (q - b).dot(ax_))).normalized() for q in out + out[:1]], .026 * s, .004)
+                q = out[3 if sx > 0 else 9]; _box(bm, q + (q - (b + ax_ * (q - b).dot(ax_))).normalized() * .004,
+                                                 (q - (b + ax_ * (q - b).dot(ax_))).normalized(), .026 * s, .03 * s, .005)
+            st = make('tmp_bs' + side + str(t), body, strap); H.uv(st, TILE['strap']); parts.append(W.skin_rigid(st, body, key))
+    parts.append(rivets('tmp_briv', body, spots, 'HShin'))
+    return finish(shade(H.join(body.name + '_HABoots', parts), body), 'Boots')
+
+
+# ---------------------------------------------------------------------------------------------------------- helmet
+def helmet(body, seed=127):
+    """A closed steel helm: a near-cylindrical shell from below the jaw to a flattened crown, a narrow visor slit at
+    eye height (dark recess behind it), breathing holes below it, a red stripe over the crown front to back, a round
+    boss over each ear and a rivet ring round the brow. Rigid on the head; flared at the bottom so the neck turns."""
+    rnd = random.Random(seed); k = _key(body); s = k['h']; tau = 2 * math.pi
+    hz = H.J(body, 'Head').z; hy = H.J(body, 'Head').y; crown = max(v.co.z for v in body.data.vertices)
+    c = Vector((0, hy, (hz + crown) / 2))
+    head = [v.co for v in body.data.vertices if v.co.z > hz - .02 and abs(v.co.x) < .14]
+
+    def fit(d, off, w=.12):
+        d = Vector(d).normalized(); h = H.bvh(body).ray_cast(c, d, .4)[0]; r0 = min((h - c).length, .16) if h else .11
+        near = [(q - c).dot(d) for q in head if (q - c).length > 1e-4 and (q - c).normalized().dot(d) > math.cos(w)]
+        return c + d * (max([r0] + [x for x in near if x < r0 + .03]) + off)
+    dirn = lambda az, el: Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+    N = 16; slit = (5, 6)                                      # the slit lies between rows 5 and 6
+    els = [-.98, -.8, -.6, -.38, -.18, -.02, .1, .35, .65, 1.0]
+    offs = [.03, .026, .022, .018, .016, .016, .016, .016, .016, .018]
+    raw = [[fit(dirn(tau * i / N, e), o) for i in range(N)] for e, o in zip(els, offs)]
+    # a cylinder sized by the widest head rings, centred front-to-back on the head; straight below the jaw
+    # (rays aimed down there would find the chest), a little flared at the bottom; flat crown
+    rx = max(abs(p.x) for r in raw[3:8] for p in r)
+    ys = [p.y for r in raw[3:8] for p in r]; yc = (max(ys) + min(ys)) / 2; ry = (max(ys) - min(ys)) / 2
+    zs = [hz - .045 * s, hz - .01 * s, hz + .025 * s] + [sum(p.z for p in r) / N for r in raw[3:-2]]
+    top = max(p.z for p in raw[-2]); zs += [top, top + .022 * s]
+    flare = [1.08, 1.04, 1.015] + [1] * (len(els) - 5) + [1, .8]
+    # the cross-section hugs the head: per direction, the farthest head point within a sector (projected), 1.6 cm
+    # clear; one section for the whole straight part, so it stays a clean cylinder
+    allh = [v.co for v in body.data.vertices if v.co.z > zs[2] and abs(v.co.x) < .2 and abs(v.co.y - yc) < .25]
+    def section(pts):
+        rs = []
+        for i in range(N):
+            th = tau * i / N; d = Vector((math.sin(th), -math.cos(th), 0)); best = 0
+            for q in pts:
+                o = Vector((q.x, q.y - yc, 0)); r = o.length
+                if r < 1e-4: continue
+                cosd = o.normalized().dot(d)
+                if cosd > math.cos(tau / N * 1.1): best = max(best, r * cosd)
+            rs.append(best / math.cos(tau / N / 2) + .016)
+        for _ in range(2): rs = [max(r, (rs[i - 1] + rs[(i + 1) % N]) / 2 - .004) for i, r in enumerate(rs)]
+        return rs
+    R = section(allh)
+    rows = [[Vector((math.sin(tau * i / N) * R[i] * f, yc - math.cos(tau * i / N) * R[i] * f, z)) for i in range(N)]
+            for z, f in zip(zs, flare)]
+    hy = yc
+    front = [i for i in range(N) if abs((tau * i / N + math.pi) % tau - math.pi) < math.radians(62)]
+
+    def shell_(bm):
+        vr = [[bm.verts.new(p) for p in r] for r in rows]
+        for j in range(len(vr) - 1):
+            for i in range(N):
+                if j == slit[0] and i in front and (i + 1) % N in front: continue
+                a, b_ = i, (i + 1) % N; bm.faces.new((vr[j][a], vr[j][b_], vr[j + 1][b_], vr[j + 1][a]))
+        bm.faces.new(vr[-1])
+        H.rim(bm, body, .012)
+    sh = make('tmp_helm', body, shell_); H.uv(sh, TILE['steel'])
+
+    def recess(bm):                                            # what shows through the slit
+        lo = [rows[slit[0]][i] for i in front]; hi = [rows[slit[1]][i] for i in front]
+        pull = lambda p: p - (p - Vector((0, hy, p.z))).normalized() * .007
+        H.loft(bm, [[pull(p) for p in lo], [pull(p) for p in hi]], closed=False)
+    rc = darken(make('tmp_recess', body, recess), 2); H.uv(rc, TILE['strap'])
+
+    def holes(bm):
+        for j, f in ((3, .35), (3, .75)):
+            for az in (-.32, -.11, .11, .32):
+                p = rows[j][0].lerp(rows[j + 1][0], f); r = (p - Vector((0, hy, p.z))).length
+                q = Vector((math.sin(az) * r, hy - math.cos(az) * r + .001, p.z)); n = (q - Vector((0, hy, p.z))).normalized()
+                _box(bm, q, n, .012 * s, .012 * s, .002)
+    ho = darken(make('tmp_holes', body, holes), 2); H.uv(ho, TILE['strap'])
+
+    def stripe(bm):
+        path = []
+        for j in range(3, len(rows) - 1): path.append(rows[j][0])
+        for j in range(len(rows) - 2, 2, -1): path.append(rows[j][N // 2])
+        mid = len(path) // 2
+        path = path[:mid] + [rows[-1][0]] + [rows[-1][0].lerp(rows[-1][N // 2], f) for f in (.33, .67)] + [rows[-1][N // 2]] + path[mid:]
+        nrm = [(p - c).normalized() for p in path]
+        H.strip(bm, [p + n * .0005 for p, n in zip(path, nrm)], nrm, .036 * s, .003)
+    stp = make('tmp_stripe', body, stripe); H.uv(stp, TILE['red'])
+
+    def bosses(bm):
+        for i in (N // 4, 3 * N // 4):
+            p = rows[4][i].lerp(rows[5][i], .5); n = (p - Vector((0, hy, p.z))).normalized()
+            a_ = UP; b_ = n.cross(a_)
+            ring = [p + (a_ * math.cos(t) + b_ * math.sin(t)) * .034 * s for t in (tau * q / 8 for q in range(8))]
+            H.loft(bm, [[q for q in ring], [q + n * .012 for q in ring]])
+            bm.faces.new([bm.verts.new(q + n * .012) for q in ring])
+            rivet(bm, p + n * .012, n, .009, .006)
+    bo = make('tmp_boss', body, bosses); H.uv(bo, TILE['steel'])
+    spots = []
+    for i in range(N):
+        if i in front: continue
+        p = rows[7][i]; spots.append((p + (p - Vector((0, hy, p.z))).normalized() * .0, (p - Vector((0, hy, p.z))).normalized()))
+    for i in front: p = rows[6][i].lerp(rows[7][i], .5); spots.append((p, (p - Vector((0, hy, p.z))).normalized()))
+    rv = rivets('tmp_hriv', body, spots, 'HHead')
+    parts = [W.skin_rigid(x, body, 'HHead') for x in (sh, rc, ho, stp, bo)] + [rv]
+    return finish(shade(H.join(body.name + '_HAHelmet', parts), body), 'Helmet')
+
+
+# ---------------------------------------------------------------------------------------------------------- checks
+def head_clearance(body, gap=.004):
+    """Head vertices that a ray from the head axis reaches before the helmet (or that lie within `gap` of it):
+    (co, azimuth deg, clearance or None for open slit)."""
+    from mathutils.bvhtree import BVHTree
+    hm = bpy.data.objects[body.name + '_HAHelmet']; bm = bmesh.new(); bm.from_mesh(hm.data)
+    t = BVHTree.FromBMesh(bm); bm.free()
+    hz = H.J(body, 'Head').z; hy = H.J(body, 'Head').y; out = []
+    for v in body.data.vertices:
+        if v.co.z < hz + .02: continue
+        ax = Vector((0, hy, v.co.z)); d = v.co - ax; hit = t.ray_cast(ax, d.normalized(), 1)[0]
+        cl = None if hit is None else (hit - ax).length - d.length
+        if cl is None or cl < gap:
+            out.append((tuple(round(x, 3) for x in v.co), round(math.degrees(math.atan2(v.co.x, -(v.co.y - hy)))), cl))
+    return out
+
+
+def inside_verts(body, ob, depth=.003):
+    """Rest-pose vertices of `ob` more than `depth` inside the body: (index, co, depth, dominant vertex group)."""
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new(); bm.from_mesh(body.data); tree = BVHTree.FromBMesh(bm); bm.free(); out = []
+    for v in ob.data.vertices:
+        if not (HT._inside(tree, v.co, Vector((1, .013, .007))) and HT._inside(tree, v.co, Vector((.011, -.017, 1)))): continue
+        d = tree.find_nearest(v.co)[3]
+        if d > depth:
+            g = max(v.groups, key=lambda g: g.weight).group if v.groups else -1
+            out.append((v.index, tuple(round(x, 3) for x in v.co), round(d, 3), ob.vertex_groups[g].name if g >= 0 else ''))
+    return out
+
+
+def posed_inside(body, ob, frame, depth=.01):
+    """At `frame` (posed): ob's vertices more than `depth` inside the posed body, counted by atlas tile and by the
+    vertex's main bone: {(tile, bone): (count, worst)}."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); bpy.context.scene.frame_set(frame); dg.update()
+    be = body.evaluated_get(dg); bm = bmesh.new(); bm.from_mesh(be.to_mesh()); be.to_mesh_clear()
+    tree = BVHTree.FromBMesh(bm); bm.free()
+    ge = ob.evaluated_get(dg); me = ge.to_mesh(); uv = ob.data.uv_layers.active.data
+    vt = {}
+    for p in ob.data.polygons:
+        for l in p.loop_indices:
+            u = uv[l].uv; vt.setdefault(ob.data.loops[l].vertex_index, (int(u.x * 2), int((1 - u.y) * 2)))
+    names = {v: k for k, v in TILE.items()}; out = {}
+    for v in me.vertices:
+        if not (HT._inside(tree, v.co, Vector((1, .013, .007))) and HT._inside(tree, v.co, Vector((.011, -.017, 1)))): continue
+        d = tree.find_nearest(v.co)[3]
+        if d <= depth: continue
+        src = ob.data.vertices[v.index]
+        g = ob.vertex_groups[max(src.groups, key=lambda g: g.weight).group].name if src.groups else ''
+        key = (names.get(vt.get(v.index), '?'), g); n, w = out.get(key, (0, 0)); out[key] = (n + 1, max(w, round(d, 3)))
+    ge.to_mesh_clear()
+    return out

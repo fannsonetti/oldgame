@@ -1,0 +1,155 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: palisade_gate
+  m_EditorClassIdentifier: 
+  id: palisade_gate
+  displayName: Palisade gate
+  description: A braced leaf of sharpened logs between two tall gate posts. Swings
+    open with Interact.
+  category: 5
+  order: 3
+  parts:
+  - shape: 0
+    center: {x: -1.43, y: 1.35, z: 0}
+    size: {x: 0.35, y: 2.8, z: 0.35}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.43, y: 1.35, z: 0}
+    size: {x: 0.35, y: 2.8, z: 0.35}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -1.0214286, y: 1.2, z: 0}
+    size: {x: 0.29, y: 2.3, z: 0.29}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 6
+    join: 0
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.6128571, y: 1.2, z: 0}
+    size: {x: 0.29, y: 2.3, z: 0.29}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.20428568, y: 1.2, z: 0}
+    size: {x: 0.29, y: 2.3, z: 0.29}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.20428574, y: 1.2, z: 0}
+    size: {x: 0.29, y: 2.3, z: 0.29}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.61285716, y: 1.2, z: 0}
+    size: {x: 0.29, y: 2.3, z: 0.29}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.0214286, y: 1.2, z: 0}
+    size: {x: 0.29, y: 2.3, z: 0.29}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0.18
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 1.1, z: 0.2}
+    size: {x: 2.24, y: 1.4, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 1
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.45, z: 0.2}
+    size: {x: 2.24, y: 0.12, z: 0.12}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 8
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 450
+  sockets:
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0, z: 0}
+    euler: {x: 90, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 32
+    mates: 32
+    position: {x: 1.5, y: 0, z: 0}
+    euler: {x: 0, y: 90, z: 0}
+    anyYaw: 0
+  - kind: 32
+    mates: 32
+    position: {x: -1.5, y: 0, z: 0}
+    euler: {x: 0, y: -90, z: 0}
+    anyYaw: 0
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 35
+  maxGap: 0.35
+  groundContact: 1
+  supportCost: 0.2
+  research: palisade
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 1
+  hinge: {x: -1.43, y: 0, z: 0}
+  model: Camp/palisade_gate_PS1
+  modelTexture: Camp/camp_tex
+  fuelled: 0

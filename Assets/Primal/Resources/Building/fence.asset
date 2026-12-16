@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: fence
+  m_EditorClassIdentifier: 
+  id: fence
+  displayName: Fence
+  description: Two rails between posts. Ends join other fences and gates.
+  category: 5
+  order: 0
+  parts:
+  - shape: 0
+    center: {x: -1.43, y: 0.6, z: 0}
+    size: {x: 0.13, y: 1.3, z: 0.14}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.43, y: 0.6, z: 0}
+    size: {x: 0.13, y: 1.3, z: 0.14}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.4, z: 0.06}
+    size: {x: 3, y: 0.1, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.91, z: 0.06}
+    size: {x: 3, y: 0.1, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 120
+  sockets:
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0, z: 0}
+    euler: {x: 90, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 32
+    mates: 32
+    position: {x: 1.5, y: 0, z: 0}
+    euler: {x: 0, y: 90, z: 0}
+    anyYaw: 0
+  - kind: 32
+    mates: 32
+    position: {x: -1.5, y: 0, z: 0}
+    euler: {x: 0, y: -90, z: 0}
+    anyYaw: 0
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 35
+  maxGap: 0.35
+  groundContact: 1
+  supportCost: 0.2
+  research: fencing
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  model: Camp/fence_PS1
+  modelTexture: Camp/camp_tex
+  fuelled: 0

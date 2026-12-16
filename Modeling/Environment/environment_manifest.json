@@ -1,0 +1,2017 @@
+{
+ "Acacia_A": {
+  "kind": "Acacia",
+  "protoHeight": 4.2,
+  "r0": 0.24,
+  "r1": 0.144,
+  "height": 2.1,
+  "base": 0.2,
+  "crownStart": 1.85,
+  "sway": 0.3,
+  "dir": [
+   0.020954,
+   -0.102407,
+   0.994522
+  ],
+  "trunkFaces": 108,
+  "bark": "bark_acacia",
+  "group": "Trees",
+  "tris": 521,
+  "size": [
+   5.01,
+   6.04,
+   5.64
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_acacia"
+   ],
+   "Tree Bark": [
+    "bark_acacia"
+   ]
+  }
+ },
+ "Acacia_B": {
+  "kind": "Acacia",
+  "protoHeight": 5.4,
+  "r0": 0.3,
+  "r1": 0.18,
+  "height": 2.7,
+  "base": 0.2,
+  "crownStart": 2.45,
+  "sway": 0.3,
+  "dir": [
+   0.098388,
+   -0.12162,
+   0.987688
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_acacia",
+  "group": "Trees",
+  "tris": 620,
+  "size": [
+   8.19,
+   7.67,
+   6.86
+  ],
+  "zmin": -0.25,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_acacia"
+   ],
+   "Tree Bark": [
+    "bark_acacia"
+   ]
+  }
+ },
+ "Acacia_C": {
+  "kind": "Acacia",
+  "protoHeight": 6.6,
+  "r0": 0.34,
+  "r1": 0.204,
+  "height": 3.3,
+  "base": 0.2,
+  "crownStart": 3.05,
+  "sway": 0.3,
+  "dir": [
+   -0.029337,
+   -0.063287,
+   0.997564
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_acacia",
+  "group": "Trees",
+  "tris": 695,
+  "size": [
+   7.62,
+   7.29,
+   8.11
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_acacia"
+   ],
+   "Tree Bark": [
+    "bark_acacia"
+   ]
+  }
+ },
+ "Baobab_A": {
+  "kind": "Acacia",
+  "protoHeight": 6.2,
+  "r0": 0.95,
+  "r1": 0.684,
+  "height": 4.092,
+  "base": 0.2,
+  "crownStart": 3.792,
+  "sway": 0.1,
+  "dir": [
+   -0.028291,
+   0.020436,
+   0.999391
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_baobab",
+  "group": "Trees",
+  "tris": 994,
+  "size": [
+   5.0,
+   5.28,
+   6.42
+  ],
+  "zmin": -0.23,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_baobab"
+   ],
+   "Tree Bark": [
+    "bark_baobab"
+   ]
+  }
+ },
+ "Baobab_B": {
+  "kind": "Acacia",
+  "protoHeight": 8.2,
+  "r0": 1.2,
+  "r1": 0.864,
+  "height": 5.412,
+  "base": 0.2,
+  "crownStart": 5.112,
+  "sway": 0.1,
+  "dir": [
+   -0.025765,
+   0.045555,
+   0.99863
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_baobab",
+  "group": "Trees",
+  "tris": 1103,
+  "size": [
+   6.38,
+   6.49,
+   8.84
+  ],
+  "zmin": -0.26,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_baobab"
+   ],
+   "Tree Bark": [
+    "bark_baobab"
+   ]
+  }
+ },
+ "BarrelCactus_A": {
+  "kind": "Cactus",
+  "radius": 0.3,
+  "top": 0.72,
+  "protoHeight": 0.72,
+  "group": "Cacti",
+  "tris": 87,
+  "size": [
+   0.59,
+   0.59,
+   0.86
+  ],
+  "zmin": -0.12,
+  "parts": {
+   "Cactus": [
+    "cactus_skin",
+    "cactus_pad"
+   ]
+  }
+ },
+ "BarrelCactus_B": {
+  "kind": "Cactus",
+  "radius": 0.27,
+  "top": 0.52,
+  "protoHeight": 0.52,
+  "group": "Cacti",
+  "tris": 348,
+  "size": [
+   0.94,
+   1.1,
+   0.67
+  ],
+  "zmin": -0.12,
+  "parts": {
+   "Cactus": [
+    "cactus_skin",
+    "cactus_pad"
+   ]
+  }
+ },
+ "Basalt_A": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 150,
+  "size": [
+   2.26,
+   2.14,
+   1.46
+  ],
+  "zmin": -0.3,
+  "parts": {
+   "Rock": [
+    "rock_basalt"
+   ]
+  }
+ },
+ "Basalt_B": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 95,
+  "size": [
+   2.71,
+   1.93,
+   1.43
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Rock": [
+    "rock_basalt"
+   ]
+  }
+ },
+ "Birch_A": {
+  "kind": "Broadleaf",
+  "protoHeight": 5.2,
+  "r0": 0.17,
+  "r1": 0.051,
+  "height": 5.2,
+  "base": 0.2,
+  "crownStart": 2.384,
+  "sway": 0.45,
+  "dir": [
+   0.047278,
+   -0.022447,
+   0.99863
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_birch",
+  "group": "Trees",
+  "tris": 524,
+  "size": [
+   3.94,
+   4.25,
+   6.76
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_birch"
+   ],
+   "Tree Bark": [
+    "bark_birch"
+   ]
+  }
+ },
+ "Birch_B": {
+  "kind": "Broadleaf",
+  "protoHeight": 7.2,
+  "r0": 0.22,
+  "r1": 0.066,
+  "height": 7.2,
+  "base": 0.2,
+  "crownStart": 3.224,
+  "sway": 0.45,
+  "dir": [
+   0.078035,
+   -0.038816,
+   0.996195
+  ],
+  "trunkFaces": 132,
+  "bark": "bark_birch",
+  "group": "Trees",
+  "tris": 608,
+  "size": [
+   3.95,
+   4.33,
+   8.67
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_birch"
+   ],
+   "Tree Bark": [
+    "bark_birch"
+   ]
+  }
+ },
+ "Birch_C": {
+  "kind": "Broadleaf",
+  "protoHeight": 6.3,
+  "r0": 0.19,
+  "r1": 0.057,
+  "height": 6.3,
+  "base": 0.2,
+  "crownStart": 2.846,
+  "sway": 0.45,
+  "dir": [
+   -0.127147,
+   0.091134,
+   0.987688
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_birch",
+  "group": "Trees",
+  "tris": 560,
+  "size": [
+   4.27,
+   3.72,
+   7.59
+  ],
+  "zmin": -0.23,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_birch"
+   ],
+   "Tree Bark": [
+    "bark_birch"
+   ]
+  }
+ },
+ "Boulder_A": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 76,
+  "size": [
+   2.51,
+   1.98,
+   1.24
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_B": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 76,
+  "size": [
+   1.83,
+   1.64,
+   1.38
+  ],
+  "zmin": -0.3,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_C": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 75,
+  "size": [
+   2.23,
+   2.35,
+   0.77
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_D": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 76,
+  "size": [
+   1.6,
+   1.7,
+   1.95
+  ],
+  "zmin": -0.31,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_E": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 95,
+  "size": [
+   2.6,
+   2.07,
+   1.48
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_Large_A": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 190,
+  "size": [
+   5.84,
+   4.05,
+   2.95
+  ],
+  "zmin": -0.55,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_Large_B": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 240,
+  "size": [
+   3.68,
+   3.48,
+   4.15
+  ],
+  "zmin": -0.55,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "Boulder_Large_C": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 189,
+  "size": [
+   3.54,
+   2.37,
+   4.93
+  ],
+  "zmin": -0.5,
+  "parts": {
+   "Rock": [
+    "rock_granite"
+   ]
+  }
+ },
+ "BrookOak": {
+  "kind": "NotableTree",
+  "r0": 1.1,
+  "r1": 0.58,
+  "height": 13.2,
+  "base": 0.7,
+  "crownStart": 5.5,
+  "sway": 0,
+  "dir": [
+   0,
+   0,
+   1
+  ],
+  "trunkTris": 426,
+  "bark": "bark_oak",
+  "lean": 12,
+  "toward": 0,
+  "group": "Notable",
+  "tris": 3971,
+  "size": [
+   17.08,
+   11.42,
+   17.42
+  ],
+  "zmin": -0.82,
+  "parts": {
+   "Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "CharredTree_A": {
+  "kind": "Dead",
+  "protoHeight": 4.4,
+  "r0": 0.3,
+  "r1": 0.186,
+  "height": 4.4,
+  "base": 0.2,
+  "crownStart": 2.62,
+  "sway": 0.15,
+  "dir": [
+   0.037096,
+   -0.059075,
+   0.997564
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_char",
+  "group": "Trees",
+  "tris": 515,
+  "size": [
+   3.61,
+   2.78,
+   5.11
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump Roots": [
+    "bark_char"
+   ],
+   "Tree Bark": [
+    "bark_char"
+   ]
+  }
+ },
+ "CharredTree_B": {
+  "kind": "Dead",
+  "protoHeight": 5.8,
+  "r0": 0.34,
+  "r1": 0.1428,
+  "height": 5.8,
+  "base": 0.2,
+  "crownStart": 3.39,
+  "sway": 0.15,
+  "dir": [
+   -0.002625,
+   -0.034801,
+   0.999391
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_char",
+  "group": "Trees",
+  "tris": 612,
+  "size": [
+   3.48,
+   3.32,
+   7.71
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Stump Roots": [
+    "bark_char"
+   ],
+   "Tree Bark": [
+    "bark_char"
+   ]
+  }
+ },
+ "Cypress_A": {
+  "kind": "Tall",
+  "protoHeight": 10,
+  "r0": 0.46,
+  "r1": 0.138,
+  "height": 10,
+  "base": 0.2,
+  "crownStart": 5.2,
+  "sway": 0.25,
+  "dir": [
+   -0.013607,
+   0.010928,
+   0.999848
+  ],
+  "trunkFaces": 138,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 769,
+  "size": [
+   4.05,
+   4.02,
+   10.54
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ },
+ "Cypress_B": {
+  "kind": "Tall",
+  "protoHeight": 13.5,
+  "r0": 0.58,
+  "r1": 0.174,
+  "height": 13.5,
+  "base": 0.2,
+  "crownStart": 6.95,
+  "sway": 0.25,
+  "dir": [
+   -0.000894,
+   0.01743,
+   0.999848
+  ],
+  "trunkFaces": 150,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 897,
+  "size": [
+   4.3,
+   4.24,
+   13.87
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ },
+ "DeadTree_A": {
+  "kind": "Dead",
+  "protoHeight": 3.8,
+  "r0": 0.28,
+  "r1": 0.1176,
+  "height": 3.8,
+  "base": 0.2,
+  "crownStart": 2.29,
+  "sway": 0.15,
+  "dir": [
+   -0.063602,
+   0.059589,
+   0.996195
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_dead",
+  "group": "Trees",
+  "tris": 585,
+  "size": [
+   3.95,
+   4.7,
+   4.99
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_dead"
+   ],
+   "Tree Bark": [
+    "bark_dead"
+   ]
+  }
+ },
+ "DeadTree_B": {
+  "kind": "Dead",
+  "protoHeight": 5.2,
+  "r0": 0.36,
+  "r1": 0.2232,
+  "height": 5.2,
+  "base": 0.2,
+  "crownStart": 3.06,
+  "sway": 0.15,
+  "dir": [
+   -0.043029,
+   0.029791,
+   0.99863
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_dead",
+  "group": "Trees",
+  "tris": 592,
+  "size": [
+   5.44,
+   6.01,
+   6.01
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_dead"
+   ],
+   "Tree Bark": [
+    "bark_dead"
+   ]
+  }
+ },
+ "DeadTree_C": {
+  "kind": "Dead",
+  "protoHeight": 2.6,
+  "r0": 0.32,
+  "r1": 0.1344,
+  "height": 2.6,
+  "base": 0.2,
+  "crownStart": 1.63,
+  "sway": 0.15,
+  "dir": [
+   -0.208354,
+   0.153544,
+   0.965926
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_dead",
+  "group": "Trees",
+  "tris": 564,
+  "size": [
+   4.81,
+   4.49,
+   3.36
+  ],
+  "zmin": -0.28,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_dead"
+   ],
+   "Tree Bark": [
+    "bark_dead"
+   ]
+  }
+ },
+ "Emergent_A": {
+  "kind": "Tall",
+  "protoHeight": 13,
+  "r0": 0.48,
+  "r1": 0.2208,
+  "height": 11.18,
+  "base": 0.2,
+  "crownStart": 7.74,
+  "sway": 0.2,
+  "dir": [
+   0.016611,
+   0.005354,
+   0.999848
+  ],
+  "trunkFaces": 144,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 999,
+  "size": [
+   6.65,
+   6.44,
+   13.94
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ },
+ "Emergent_B": {
+  "kind": "Tall",
+  "protoHeight": 17,
+  "r0": 0.58,
+  "r1": 0.2668,
+  "height": 14.62,
+  "base": 0.2,
+  "crownStart": 10.06,
+  "sway": 0.2,
+  "dir": [
+   -0.017446,
+   0.000479,
+   0.999848
+  ],
+  "trunkFaces": 150,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 1023,
+  "size": [
+   8.14,
+   7.38,
+   17.91
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ },
+ "Emergent_C": {
+  "kind": "Tall",
+  "protoHeight": 21,
+  "r0": 0.68,
+  "r1": 0.3128,
+  "height": 18.06,
+  "base": 0.2,
+  "crownStart": 12.38,
+  "sway": 0.2,
+  "dir": [
+   -0.034767,
+   -0.003044,
+   0.999391
+  ],
+  "trunkFaces": 162,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 1047,
+  "size": [
+   8.2,
+   8.68,
+   21.66
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ },
+ "Limestone_A": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 92,
+  "size": [
+   2.33,
+   2.34,
+   1.24
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Rock": [
+    "rock_limestone"
+   ]
+  }
+ },
+ "Limestone_B": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 136,
+  "size": [
+   2.19,
+   2.17,
+   1.65
+  ],
+  "zmin": -0.31,
+  "parts": {
+   "Rock": [
+    "rock_limestone"
+   ]
+  }
+ },
+ "MootOak": {
+  "kind": "NotableTree",
+  "r0": 1.5,
+  "r1": 0.95,
+  "height": 12.2,
+  "base": 0.7,
+  "crownStart": 8.7,
+  "sway": 0,
+  "dir": [
+   0,
+   0,
+   1
+  ],
+  "trunkTris": 402,
+  "bark": "bark_oak",
+  "lean": 1.5,
+  "toward": 0,
+  "group": "Notable",
+  "tris": 4906,
+  "size": [
+   23.38,
+   22.97,
+   17.25
+  ],
+  "zmin": -0.7,
+  "parts": {
+   "Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "MountainPine_A": {
+  "kind": "Pine",
+  "protoHeight": 3.4,
+  "r0": 0.24,
+  "r1": 0.1008,
+  "height": 2.108,
+  "base": 0.2,
+  "crownStart": 1.22,
+  "sway": 0.3,
+  "dir": [
+   0.173648,
+   0.0,
+   0.984808
+  ],
+  "trunkFaces": 108,
+  "bark": "bark_pine",
+  "group": "Trees",
+  "tris": 685,
+  "size": [
+   4.34,
+   5.13,
+   4.55
+  ],
+  "zmin": -0.24,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_pine"
+   ],
+   "Tree Bark": [
+    "bark_pine"
+   ]
+  }
+ },
+ "MountainPine_B": {
+  "kind": "Pine",
+  "protoHeight": 4.8,
+  "r0": 0.33,
+  "r1": 0.1386,
+  "height": 2.976,
+  "base": 0.2,
+  "crownStart": 1.64,
+  "sway": 0.3,
+  "dir": [
+   0.104528,
+   0.0,
+   0.994522
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_pine",
+  "group": "Trees",
+  "tris": 709,
+  "size": [
+   4.57,
+   4.38,
+   6.08
+  ],
+  "zmin": -0.23,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_pine"
+   ],
+   "Tree Bark": [
+    "bark_pine"
+   ]
+  }
+ },
+ "Oak_A": {
+  "kind": "Broadleaf",
+  "protoHeight": 3.4,
+  "r0": 0.34,
+  "r1": 0.1972,
+  "height": 3.4,
+  "base": 0.2,
+  "crownStart": 3.05,
+  "sway": 0.35,
+  "dir": [
+   0.003297,
+   0.069679,
+   0.997564
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_oak",
+  "group": "Trees",
+  "tris": 744,
+  "size": [
+   4.64,
+   5.37,
+   6.21
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "Oak_B": {
+  "kind": "Broadleaf",
+  "protoHeight": 4.3,
+  "r0": 0.42,
+  "r1": 0.2436,
+  "height": 4.3,
+  "base": 0.2,
+  "crownStart": 3.95,
+  "sway": 0.35,
+  "dir": [
+   -0.007272,
+   0.069376,
+   0.997564
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_oak",
+  "group": "Trees",
+  "tris": 847,
+  "size": [
+   5.6,
+   5.71,
+   7.28
+  ],
+  "zmin": -0.23,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "Oak_C": {
+  "kind": "Broadleaf",
+  "protoHeight": 5.6,
+  "r0": 0.38,
+  "r1": 0.2204,
+  "height": 5.6,
+  "base": 0.2,
+  "crownStart": 5.25,
+  "sway": 0.35,
+  "dir": [
+   -0.0917,
+   0.050174,
+   0.994522
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_oak",
+  "group": "Trees",
+  "tris": 840,
+  "size": [
+   4.8,
+   5.06,
+   8.67
+  ],
+  "zmin": -0.23,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "OldOak": {
+  "kind": "NotableTree",
+  "r0": 2.05,
+  "r1": 1.25,
+  "height": 9.3,
+  "base": 0.7,
+  "crownStart": 5.1,
+  "sway": 0,
+  "dir": [
+   0,
+   0,
+   1
+  ],
+  "trunkTris": 378,
+  "bark": "bark_oak",
+  "lean": 3,
+  "toward": 0,
+  "group": "Notable",
+  "tris": 4695,
+  "size": [
+   18.38,
+   20.49,
+   15.08
+  ],
+  "zmin": -0.7,
+  "parts": {
+   "Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "OrganPipe_A": {
+  "kind": "Cactus",
+  "radius": 0.34,
+  "top": 2.5,
+  "protoHeight": 2.5,
+  "group": "Cacti",
+  "tris": 441,
+  "size": [
+   1.05,
+   0.94,
+   2.71
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Cactus": [
+    "cactus_skin"
+   ]
+  }
+ },
+ "Palm_A": {
+  "kind": "Broadleaf",
+  "protoHeight": 4.6,
+  "r0": 0.21,
+  "r1": 0.126,
+  "height": 4.6,
+  "base": 0.2,
+  "crownStart": 4.45,
+  "sway": 0.4,
+  "dir": [
+   0.082173,
+   -0.029048,
+   0.996195
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_palm",
+  "group": "Trees",
+  "tris": 458,
+  "size": [
+   5.16,
+   4.74,
+   6.11
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_palm"
+   ],
+   "Tree Bark": [
+    "bark_palm"
+   ]
+  }
+ },
+ "Palm_B": {
+  "kind": "Broadleaf",
+  "protoHeight": 6.4,
+  "r0": 0.24,
+  "r1": 0.144,
+  "height": 6.4,
+  "base": 0.2,
+  "crownStart": 6.25,
+  "sway": 0.4,
+  "dir": [
+   0.20074,
+   -0.054138,
+   0.978148
+  ],
+  "trunkFaces": 126,
+  "bark": "bark_palm",
+  "group": "Trees",
+  "tris": 482,
+  "size": [
+   4.57,
+   4.78,
+   7.72
+  ],
+  "zmin": -0.25,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_palm"
+   ],
+   "Tree Bark": [
+    "bark_palm"
+   ]
+  }
+ },
+ "PricklyPear_A": {
+  "kind": "Cactus",
+  "radius": 0.253,
+  "top": 0.724,
+  "protoHeight": 0.724,
+  "group": "Cacti",
+  "tris": 258,
+  "size": [
+   0.86,
+   0.85,
+   0.91
+  ],
+  "zmin": -0.08,
+  "parts": {
+   "Cactus": [
+    "cactus_pad"
+   ]
+  }
+ },
+ "PricklyPear_B": {
+  "kind": "Cactus",
+  "radius": 0.297,
+  "top": 1.164,
+  "protoHeight": 1.164,
+  "group": "Cacti",
+  "tris": 586,
+  "size": [
+   1.7,
+   1.63,
+   1.35
+  ],
+  "zmin": -0.08,
+  "parts": {
+   "Cactus": [
+    "cactus_pad"
+   ]
+  }
+ },
+ "Saguaro_A": {
+  "kind": "Cactus",
+  "radius": 0.15,
+  "top": 1.6,
+  "protoHeight": 1.6,
+  "group": "Cacti",
+  "tris": 72,
+  "size": [
+   0.32,
+   0.31,
+   1.8
+  ],
+  "zmin": -0.2,
+  "parts": {
+   "Cactus": [
+    "cactus_skin"
+   ]
+  }
+ },
+ "Saguaro_B": {
+  "kind": "Cactus",
+  "radius": 0.19,
+  "top": 2.5,
+  "protoHeight": 2.5,
+  "group": "Cacti",
+  "tris": 135,
+  "size": [
+   0.75,
+   0.47,
+   2.7
+  ],
+  "zmin": -0.2,
+  "parts": {
+   "Cactus": [
+    "cactus_skin"
+   ]
+  }
+ },
+ "Saguaro_C": {
+  "kind": "Cactus",
+  "radius": 0.23,
+  "top": 3.3,
+  "protoHeight": 3.3,
+  "group": "Cacti",
+  "tris": 189,
+  "size": [
+   1.4,
+   0.53,
+   3.5
+  ],
+  "zmin": -0.2,
+  "parts": {
+   "Cactus": [
+    "cactus_skin"
+   ]
+  }
+ },
+ "Saguaro_D": {
+  "kind": "Cactus",
+  "radius": 0.28,
+  "top": 4.4,
+  "protoHeight": 4.4,
+  "group": "Cacti",
+  "tris": 297,
+  "size": [
+   1.52,
+   1.38,
+   4.61
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Cactus": [
+    "cactus_skin"
+   ]
+  }
+ },
+ "Sandstone_A": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 149,
+  "size": [
+   2.18,
+   2.17,
+   1.37
+  ],
+  "zmin": -0.31,
+  "parts": {
+   "Rock": [
+    "rock_sandstone"
+   ]
+  }
+ },
+ "Sandstone_B": {
+  "kind": "Rock",
+  "protoHeight": 1,
+  "group": "Rocks",
+  "tris": 119,
+  "size": [
+   1.98,
+   1.67,
+   1.24
+  ],
+  "zmin": -0.31,
+  "parts": {
+   "Rock": [
+    "rock_sandstone"
+   ]
+  }
+ },
+ "ScotsPine_A": {
+  "kind": "Pine",
+  "protoHeight": 7.5,
+  "r0": 0.3,
+  "r1": 0.09,
+  "height": 7.5,
+  "base": 0.2,
+  "crownStart": 3.8,
+  "sway": 0.3,
+  "dir": [
+   -0.014111,
+   0.068314,
+   0.997564
+  ],
+  "trunkFaces": 132,
+  "bark": "bark_pine",
+  "group": "Trees",
+  "tris": 631,
+  "size": [
+   4.78,
+   5.46,
+   8.89
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_pine"
+   ],
+   "Tree Bark": [
+    "bark_pine"
+   ]
+  }
+ },
+ "ScotsPine_B": {
+  "kind": "Pine",
+  "protoHeight": 10,
+  "r0": 0.36,
+  "r1": 0.108,
+  "height": 10,
+  "base": 0.2,
+  "crownStart": 6.0,
+  "sway": 0.3,
+  "dir": [
+   -0.029864,
+   0.018059,
+   0.999391
+  ],
+  "trunkFaces": 138,
+  "bark": "bark_pine",
+  "group": "Trees",
+  "tris": 693,
+  "size": [
+   4.84,
+   5.76,
+   11.53
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_pine"
+   ],
+   "Tree Bark": [
+    "bark_pine"
+   ]
+  }
+ },
+ "ScotsPine_C": {
+  "kind": "Pine",
+  "protoHeight": 12.5,
+  "r0": 0.42,
+  "r1": 0.126,
+  "height": 12.5,
+  "base": 0.2,
+  "crownStart": 7.7,
+  "sway": 0.3,
+  "dir": [
+   0.080547,
+   0.03329,
+   0.996195
+  ],
+  "trunkFaces": 144,
+  "bark": "bark_pine",
+  "group": "Trees",
+  "tris": 755,
+  "size": [
+   5.78,
+   6.19,
+   13.75
+  ],
+  "zmin": -0.23,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_pine"
+   ],
+   "Tree Bark": [
+    "bark_pine"
+   ]
+  }
+ },
+ "Spruce_A": {
+  "kind": "Pine",
+  "protoHeight": 8.5,
+  "r0": 0.3,
+  "r1": 0.05,
+  "height": 8.5,
+  "base": 0.2,
+  "crownStart": 1.985,
+  "sway": 0.3,
+  "dir": [
+   -0.0,
+   0.0,
+   1.0
+  ],
+  "trunkFaces": 132,
+  "bark": "bark_spruce",
+  "group": "Trees",
+  "tris": 698,
+  "size": [
+   4.17,
+   4.53,
+   9.09
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_spruce"
+   ],
+   "Tree Bark": [
+    "bark_spruce"
+   ]
+  }
+ },
+ "Spruce_B": {
+  "kind": "Pine",
+  "protoHeight": 11.5,
+  "r0": 0.37,
+  "r1": 0.05,
+  "height": 11.5,
+  "base": 0.2,
+  "crownStart": 2.5,
+  "sway": 0.3,
+  "dir": [
+   -0.014418,
+   0.009834,
+   0.999848
+  ],
+  "trunkFaces": 144,
+  "bark": "bark_spruce",
+  "group": "Trees",
+  "tris": 842,
+  "size": [
+   4.58,
+   4.58,
+   11.79
+  ],
+  "zmin": -0.21,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_spruce"
+   ],
+   "Tree Bark": [
+    "bark_spruce"
+   ]
+  }
+ },
+ "Spruce_C": {
+  "kind": "Pine",
+  "protoHeight": 13.5,
+  "r0": 0.36,
+  "r1": 0.05,
+  "height": 13.5,
+  "base": 0.2,
+  "crownStart": 2.225,
+  "sway": 0.3,
+  "dir": [
+   -0.0,
+   0.0,
+   1.0
+  ],
+  "trunkFaces": 150,
+  "bark": "bark_spruce",
+  "group": "Trees",
+  "tris": 906,
+  "size": [
+   3.83,
+   3.76,
+   13.67
+  ],
+  "zmin": -0.2,
+  "parts": {
+   "Pine Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_spruce"
+   ],
+   "Tree Bark": [
+    "bark_spruce"
+   ]
+  }
+ },
+ "Stump_A": {
+  "kind": "Stump",
+  "radius": 0.33,
+  "top": 0.58,
+  "group": "Stumps",
+  "tris": 212,
+  "size": [
+   1.52,
+   1.95,
+   0.99
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_oak",
+    "wood_endgrain",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_B": {
+  "kind": "Stump",
+  "radius": 0.36,
+  "top": 0.74,
+  "group": "Stumps",
+  "tris": 227,
+  "size": [
+   1.22,
+   2.14,
+   1.6
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_spruce",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_C": {
+  "kind": "Stump",
+  "radius": 0.43,
+  "top": 0.46,
+  "group": "Stumps",
+  "tris": 251,
+  "size": [
+   1.58,
+   2.58,
+   0.76
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_mossy",
+    "wood_endgrain_old",
+    "wood_split_old"
+   ]
+  }
+ },
+ "Stump_D": {
+  "kind": "Stump",
+  "radius": 0.6,
+  "top": 0.44,
+  "group": "Stumps",
+  "tris": 265,
+  "size": [
+   2.7,
+   2.92,
+   0.76
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_oak",
+    "wood_endgrain_old",
+    "wood_split_old"
+   ]
+  }
+ },
+ "Stump_E": {
+  "kind": "Stump",
+  "radius": 0.31,
+  "top": 0.3,
+  "group": "Stumps",
+  "tris": 166,
+  "size": [
+   1.16,
+   1.68,
+   0.59
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_oak",
+    "wood_endgrain",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_F": {
+  "kind": "Stump",
+  "radius": 0.2,
+  "top": 0.66,
+  "group": "Stumps",
+  "tris": 144,
+  "size": [
+   1.04,
+   0.91,
+   0.99
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_pine",
+    "wood_endgrain",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_G": {
+  "kind": "Stump",
+  "radius": 0.26,
+  "top": 0.42,
+  "group": "Stumps",
+  "tris": 214,
+  "size": [
+   1.46,
+   1.07,
+   0.83
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_spruce",
+    "wood_endgrain",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_H": {
+  "kind": "Stump",
+  "radius": 0.145,
+  "top": 0.4,
+  "group": "Stumps",
+  "tris": 111,
+  "size": [
+   0.75,
+   0.68,
+   0.71
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_birch",
+    "wood_endgrain",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_I": {
+  "kind": "Stump",
+  "radius": 0.23,
+  "top": 0.705,
+  "group": "Stumps",
+  "tris": 179,
+  "size": [
+   0.98,
+   1.5,
+   1.29
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_pine",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_J": {
+  "kind": "Stump",
+  "radius": 0.34,
+  "top": 0.4,
+  "group": "Stumps",
+  "tris": 211,
+  "size": [
+   1.15,
+   1.87,
+   0.95
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_oak",
+    "wood_split"
+   ]
+  }
+ },
+ "Stump_K": {
+  "kind": "Stump",
+  "radius": 0.3,
+  "top": 0.4,
+  "group": "Stumps",
+  "tris": 237,
+  "size": [
+   1.7,
+   1.01,
+   0.67
+  ],
+  "zmin": -0.22,
+  "parts": {
+   "Stump": [
+    "bark_dead",
+    "wood_endgrain_old",
+    "wood_split_old"
+   ]
+  }
+ },
+ "Stump_Portable": {
+  "kind": "Seat",
+  "radius": 0.21,
+  "top": 0.44,
+  "group": "Stumps",
+  "tris": 140,
+  "size": [
+   0.44,
+   0.44,
+   0.44
+  ],
+  "zmin": 0.0,
+  "parts": {
+   "Stump": [
+    "bark_oak",
+    "wood_endgrain",
+    "wood_split"
+   ]
+  }
+ },
+ "TwinOak_Scarred": {
+  "kind": "NotableTree",
+  "r0": 1.05,
+  "r1": 0.55,
+  "height": 15.2,
+  "base": 0.7,
+  "crownStart": 6.9,
+  "sway": 0,
+  "dir": [
+   0,
+   0,
+   1
+  ],
+  "trunkTris": 450,
+  "bark": "bark_oak",
+  "lean": 7,
+  "toward": 0,
+  "group": "Notable",
+  "tris": 3926,
+  "size": [
+   9.6,
+   10.68,
+   21.6
+  ],
+  "zmin": -0.71,
+  "parts": {
+   "Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "TwinOak_Tall": {
+  "kind": "NotableTree",
+  "r0": 1.2,
+  "r1": 0.62,
+  "height": 17.7,
+  "base": 0.7,
+  "crownStart": 8.2,
+  "sway": 0,
+  "dir": [
+   0,
+   0,
+   1
+  ],
+  "trunkTris": 474,
+  "bark": "bark_oak",
+  "lean": 9,
+  "toward": 0,
+  "group": "Notable",
+  "tris": 4576,
+  "size": [
+   11.65,
+   12.39,
+   23.3
+  ],
+  "zmin": -0.75,
+  "parts": {
+   "Foliage": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_oak"
+   ],
+   "Tree Bark": [
+    "bark_oak"
+   ]
+  }
+ },
+ "Willow_A": {
+  "kind": "Broadleaf",
+  "protoHeight": 2.7,
+  "r0": 0.42,
+  "r1": 0.2604,
+  "height": 2.7,
+  "base": 0.2,
+  "crownStart": 2.4,
+  "sway": 0.3,
+  "dir": [
+   -0.132993,
+   0.041011,
+   0.990268
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 857,
+  "size": [
+   5.47,
+   5.48,
+   4.99
+  ],
+  "zmin": -0.26,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ },
+ "Willow_B": {
+  "kind": "Broadleaf",
+  "protoHeight": 3.6,
+  "r0": 0.52,
+  "r1": 0.3224,
+  "height": 3.6,
+  "base": 0.2,
+  "crownStart": 3.3,
+  "sway": 0.3,
+  "dir": [
+   -0.143668,
+   0.173097,
+   0.97437
+  ],
+  "trunkFaces": 120,
+  "bark": "bark_mossy",
+  "group": "Trees",
+  "tris": 942,
+  "size": [
+   6.12,
+   5.8,
+   6.19
+  ],
+  "zmin": -0.32,
+  "parts": {
+   "Leaves": [
+    "env_foliage"
+   ],
+   "Stump Roots": [
+    "bark_mossy"
+   ],
+   "Tree Bark": [
+    "bark_mossy"
+   ]
+  }
+ }
+}

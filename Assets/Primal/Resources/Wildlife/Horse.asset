@@ -1,0 +1,482 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98186a0edb336264cace2991b79f43f1, type: 3}
+  m_Name: Horse
+  m_EditorClassIdentifier: 
+  displayName: Horse
+  networkId: 5
+  prefab: {fileID: 416999653450437892, guid: 3f50ff9cdf426b9409917be587ced3ef, type: 3}
+  population:
+    count: 6
+    maximumBodies: 2
+    respawnSeconds: 600
+    spawnMin: 45
+    spawnMax: 110
+    territory: 80
+    leftBehind: 220
+    packMin: 3
+    packMax: 5
+    loneChance: 0.1
+    packSpacing: 10
+    spawnWeight: 0
+    biomes:
+    - biome: Grassland
+      weight: 1
+      packMin: 3
+      packMax: 5
+      loneChance: 0.1
+    herdLeader: {fileID: 0}
+    leaderChance: 0
+    spread: 1
+  anatomy:
+    regions:
+    - name: Head
+      kind: 1
+      health: 150
+      resistance: 1
+      vital: 1
+      fractureDamage: 0
+    - name: Neck
+      kind: 2
+      health: 180
+      resistance: 1
+      vital: 1
+      fractureDamage: 0
+    - name: Torso
+      kind: 3
+      health: 300
+      resistance: 1.2
+      vital: 1
+      fractureDamage: 0
+    - name: ForelegL
+      kind: 5
+      health: 110
+      resistance: 1
+      vital: 0
+      fractureDamage: 35
+    - name: ForelegR
+      kind: 5
+      health: 110
+      resistance: 1
+      vital: 0
+      fractureDamage: 35
+    - name: HindLegL
+      kind: 5
+      health: 110
+      resistance: 1
+      vital: 0
+      fractureDamage: 35
+    - name: HindLegR
+      kind: 5
+      health: 110
+      resistance: 1
+      vital: 0
+      fractureDamage: 35
+    blunt: 1
+    cut: 1
+    pierce: 1
+    wounds: 1
+    bleedDrain: 0.6
+    stabBleed: 0.5
+    cutBleed: 0.35
+    clotRate: 0.004
+    fracturedMobility: 0.35
+    bruisedMobilityLoss: 0.3
+    minimumSupportingLimbs: 3
+    restTime: 20
+    recoveryRate: 0.2
+  body:
+    hitboxes:
+    - bone: Pelvis
+      to: Spine
+      radius: 0.3
+      region: 2
+      reach: 1
+      mass: 65
+      twist: 0
+      swing: 0
+    - bone: Spine
+      to: Chest
+      radius: 0.31
+      region: 2
+      reach: 1
+      mass: 65
+      twist: 8
+      swing: 10
+    - bone: Chest
+      to: Neck1
+      radius: 0.31
+      region: 2
+      reach: 1
+      mass: 65
+      twist: 8
+      swing: 10
+    - bone: Neck1
+      to: Neck2
+      radius: 0.15
+      region: 1
+      reach: 1
+      mass: 16
+      twist: 15
+      swing: 30
+    - bone: Neck2
+      to: Head
+      radius: 0.12
+      region: 1
+      reach: 1
+      mass: 12
+      twist: 15
+      swing: 30
+    - bone: Head
+      to: HeadTip
+      radius: 0.11
+      region: 0
+      reach: 1
+      mass: 14
+      twist: 20
+      swing: 30
+    - bone: UpperArm.L
+      to: Forearm.L
+      radius: 0.09
+      region: 3
+      reach: 1
+      mass: 8
+      twist: 8
+      swing: 35
+    - bone: Forearm.L
+      to: Cannon.L
+      radius: 0.06
+      region: 3
+      reach: 1
+      mass: 4
+      twist: 5
+      swing: 40
+    - bone: Cannon.L
+      to: Pastern.L
+      radius: 0.04
+      region: 3
+      reach: 1
+      mass: 2
+      twist: 5
+      swing: 40
+    - bone: Thigh.L
+      to: Shin.L
+      radius: 0.13
+      region: 5
+      reach: 1
+      mass: 12
+      twist: 8
+      swing: 35
+    - bone: Shin.L
+      to: HindCannon.L
+      radius: 0.07
+      region: 5
+      reach: 1
+      mass: 5
+      twist: 5
+      swing: 40
+    - bone: HindCannon.L
+      to: HindPastern.L
+      radius: 0.04
+      region: 5
+      reach: 1
+      mass: 2.5
+      twist: 5
+      swing: 40
+    - bone: UpperArm.R
+      to: Forearm.R
+      radius: 0.09
+      region: 4
+      reach: 1
+      mass: 8
+      twist: 8
+      swing: 35
+    - bone: Forearm.R
+      to: Cannon.R
+      radius: 0.06
+      region: 4
+      reach: 1
+      mass: 4
+      twist: 5
+      swing: 40
+    - bone: Cannon.R
+      to: Pastern.R
+      radius: 0.04
+      region: 4
+      reach: 1
+      mass: 2
+      twist: 5
+      swing: 40
+    - bone: Thigh.R
+      to: Shin.R
+      radius: 0.13
+      region: 6
+      reach: 1
+      mass: 12
+      twist: 8
+      swing: 35
+    - bone: Shin.R
+      to: HindCannon.R
+      radius: 0.07
+      region: 6
+      reach: 1
+      mass: 5
+      twist: 5
+      swing: 40
+    - bone: HindCannon.R
+      to: HindPastern.R
+      radius: 0.04
+      region: 6
+      reach: 1
+      mass: 2.5
+      twist: 5
+      swing: 40
+    localHits: 1
+    hitRadius: 0.8
+    hitHeight: 1.05
+    ragdoll: 1
+    ragdollAfter: 0.4
+    recoil: 8
+  movement:
+    walkSpeed: 1.5
+    runSpeed: 10
+    crawlSpeed: 0.25
+    turnSpeed: 150
+    injuredBelow: 0.97
+    canRunAbove: 0.85
+    crippledBelow: 0.15
+    injuredSpeedFloor: 0.3
+    castHeight: 0.9
+    castRadius: 0.32
+    castDistance: 2
+    slopeLength: 1.6
+    arcTurns: 1
+  animation:
+    walkClipSpeed: 1.5
+    runClipSpeed: 10
+    injuredWalkClipSpeed: 0.9
+    injuredRunClipSpeed: 4
+    crawlClipSpeed: 0
+    hitClipDamage: 25
+  behaviour:
+    temperament: 1
+    behaviourOverride: {fileID: 0}
+    huntsWildlife: 0
+    sight: 32
+    hearing: 18
+    predatorRange: 18
+    rushRange: 6
+    viewAngle: 320
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
+    idle:
+      weight: 2
+      minimum: 3
+      maximum: 8
+    wander:
+      weight: 2.5
+      minimum: 5
+      maximum: 12
+    rest:
+      weight: 0.5
+      minimum: 10
+      maximum: 25
+    eat:
+      weight: 4
+      minimum: 8
+      maximum: 22
+    drink:
+      weight: 0.4
+      minimum: 4
+      maximum: 9
+    wanderTurn: 70
+    drinkSearch: 40
+    crouching: 4
+    still: 8
+    walking: 14
+    sprinting: 24
+    alertRange: 1.8
+    fleesPredators: 1
+    hunted: 0
+    aggroRadius: 0
+    giveUpRadius: 28
+    biteReach: 1.7
+    biteDamage: 10
+    biteCooldown: 2
+    legBiteChance: 0
+    legBiteDamage: 14
+    fleeMinimum: 4
+    fleeMaximum: 8
+    fleeScatter: 20
+  yield:
+    item: 23
+    amount: 14
+    gatherTime: 1.8
+    radius: 0.9
+  wool:
+    grows: 0
+    fullYield: 4
+    regrowDays: 3
+    minimumShear: 0.35
+    shearSeconds: 6
+    spawnMin: 0.55
+    spawnMax: 1
+    colours:
+    - {r: 1, g: 1, b: 1, a: 1}
+  voice:
+    calls: []
+    alarm: {fileID: 0}
+    callMin: 10
+    callMax: 30
+    volume: 0.7
+    pitchMin: 0.94
+    pitchMax: 1.06
+    maxDistance: 30
+  carcass:
+    hauled: 1
+    wholeModel: Items/HorseWhole_PS1
+    skinnedModel: Items/HorseSkinned_PS1
+    peltModel: Items/HorsePelt_PS1
+    chunkModel: Items/RawMeat_PS1
+    wholeTexture: Items/HorseWholeFur
+    peltTexture: Items/HorsePeltFur
+    hook: Hook_Wolf
+    weight: 300
+    edibleWhole: 0
+    skinSeconds: 20
+    cutSeconds: 3
+    chunkMeat: 0.5
+    organMeat: 0.8
+    nutrition: 0.6
+    pluckedModel: 
+    pluckedTexture: 
+    feathers: 0
+    pluckSeconds: 5
+    meatTexture: 
+    shornModel: 
+    shornTexture: 
+    wool: 0
+    meatName: Horse
+    parts:
+    - name: Loin
+      label: Loin
+      attach: 
+      meat: 14
+      thickness: 0.24
+      fat: 0.08
+      bones: 2
+      animalFat: 2
+      organs: 2
+      chunks: 3
+      swing: 0
+      twist: 0
+      secured: 0
+    - name: Ribs
+      label: Ribs
+      attach: Loin
+      meat: 12
+      thickness: 0.18
+      fat: 0.12
+      bones: 4
+      animalFat: 2
+      organs: 2
+      chunks: 3
+      swing: 8
+      twist: 6
+      secured: 0
+    - name: Neck
+      label: Neck
+      attach: Ribs
+      meat: 6
+      thickness: 0.16
+      fat: 0.08
+      bones: 2
+      animalFat: 1
+      organs: 0
+      chunks: 2
+      swing: 14
+      twist: 8
+      secured: 0
+    - name: Head
+      label: Head
+      attach: Neck
+      meat: 0
+      thickness: 0.18
+      fat: 0
+      bones: 3
+      animalFat: 0
+      organs: 0
+      chunks: 0
+      swing: 16
+      twist: 10
+      secured: 0
+    - name: HindLeg_L
+      label: Leg
+      attach: Loin
+      meat: 14
+      thickness: 0.24
+      fat: 0.06
+      bones: 2
+      animalFat: 0
+      organs: 0
+      chunks: 2
+      swing: 35
+      twist: 10
+      secured: 1
+    - name: HindLeg_R
+      label: Leg
+      attach: Loin
+      meat: 14
+      thickness: 0.24
+      fat: 0.06
+      bones: 2
+      animalFat: 0
+      organs: 0
+      chunks: 2
+      swing: 35
+      twist: 10
+      secured: 1
+    - name: Foreleg_L
+      label: Shoulder
+      attach: Ribs
+      meat: 8
+      thickness: 0.18
+      fat: 0.06
+      bones: 2
+      animalFat: 0
+      organs: 0
+      chunks: 1
+      swing: 45
+      twist: 12
+      secured: 0
+    - name: Foreleg_R
+      label: Shoulder
+      attach: Ribs
+      meat: 8
+      thickness: 0.18
+      fat: 0.06
+      bones: 2
+      animalFat: 0
+      organs: 0
+      chunks: 1
+      swing: 45
+      twist: 12
+      secured: 0
+    pieces: []

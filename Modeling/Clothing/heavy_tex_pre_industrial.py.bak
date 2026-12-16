@@ -1,0 +1,51 @@
+"""Age V heavy assault armour atlas: 128x128, four 64 px tiles, PS1 flat colour steps, point filtered.
+Run in Blender: import heavy_tex; heavy_tex.paint()  -> writes //heavy_tex.png
+Tiles (col,row from top-left): 0 steel (new rolled plate: mill mottle, faint grinding marks, no rust),
+1 red (the same plate painted signal red, a few chips to bare steel), 2 pad (olive quilted canvas),
+3 strap (brown harness leather, stitched edges)."""
+import bpy
+import numpy as np
+from hide_tex import _noise, T
+
+ORDER = ['steel', 'red', 'pad', 'strap']
+
+
+def _steel(rng, base):
+    y, x = np.mgrid[0:T, 0:T].astype(float)
+    m = _noise(rng, 4) * .6 + _noise(rng, 9) * .4
+    t = np.array(base)[None, None, :] * (.86 + np.floor(m * 4)[..., None] * .07)   # mill scale in flat steps
+    grind = (np.sin(x * .9 + _noise(rng, 3) * 9) > .975)                            # faint grinding streaks
+    t[grind] *= 1.07
+    t[rng.random((T, T)) > .992] *= .8                                               # pits
+    return t
+
+
+def tiles():
+    rng = np.random.default_rng(83)
+    out = {'steel': _steel(rng, (.40, .41, .43))}
+    red = np.array((.56, .11, .09))[None, None, :] * (.9 + np.floor(_noise(rng, 6) * 3)[..., None] * .06)
+    chips = (_noise(rng, 16) > .86) & (rng.random((T, T)) > .6)
+    red[chips] = out['steel'][chips] * .9
+    out['red'] = red
+    y, x = np.mgrid[0:T, 0:T].astype(float)
+    pad = np.array((.30, .31, .19))[None, None, :] * (.9 + _noise(rng, 8)[..., None] * .14)
+    pad[(x % 6 < 1) | (y % 6 < 1)] *= .66                                         # quilting seams
+    pad[((x % 6 < 1) | (y % 6 < 1)) & ((x + y) % 2 < 1)] *= 1.2                 # stitches on them
+    out['pad'] = pad
+    st = np.array((.33, .21, .12))[None, None, :] * (.9 + _noise(rng, 5)[..., None] * .16)
+    st[(y % 32 < 1)] *= .7
+    st[((x % 32 == 3) | (x % 32 == 28)) & (y % 4 < 2)] = (.45, .33, .21)           # stitched edges
+    out['strap'] = st
+    return out
+
+
+def paint(name='heavy_tex'):
+    ts = tiles(); img = np.ones((128, 128, 4))
+    for i, k in enumerate(ORDER):
+        c, r = i % 2, i // 2
+        img[r * T:(r + 1) * T, c * T:(c + 1) * T, :3] = np.clip(ts[k], 0, 1)
+    im = bpy.data.images.get(name) or bpy.data.images.new(name, 128, 128)
+    im.colorspace_settings.name = 'sRGB'
+    im.pixels = np.flipud(img).ravel().tolist()
+    im.filepath_raw = bpy.path.abspath('//' + name + '.png'); im.file_format = 'PNG'; im.save()
+    return im

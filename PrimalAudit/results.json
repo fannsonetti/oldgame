@@ -1,0 +1,2408 @@
+{
+  "rockCases": [
+    {
+      "effort": 12,
+      "HandAxe": {
+        "swings": 18,
+        "broken": 6,
+        "replaced": 5,
+        "axes": 6,
+        "drops": {
+          "Stone": 2,
+          "Flint": 5
+        },
+        "wear": 48,
+        "dull": 25,
+        "externalFlintWithImmediateReuse": 4,
+        "rollSwingRange": [
+          18,
+          18
+        ]
+      },
+      "StoneAxe": {
+        "swings": 11,
+        "broken": 0,
+        "replaced": 0,
+        "axes": 1,
+        "drops": {
+          "Stone": 5,
+          "Flint": 2
+        },
+        "wear": 110,
+        "dull": 40,
+        "externalFlintWithImmediateReuse": 1,
+        "rollSwingRange": [
+          11,
+          11
+        ]
+      }
+    },
+    {
+      "effort": 23,
+      "HandAxe": {
+        "swings": 34,
+        "broken": 11,
+        "replaced": 11,
+        "axes": 12,
+        "drops": {
+          "Stone": 3,
+          "Flint": 7
+        },
+        "wear": 16,
+        "dull": 19.2,
+        "externalFlintWithImmediateReuse": 7,
+        "rollSwingRange": [
+          34,
+          34
+        ]
+      },
+      "StoneAxe": {
+        "swings": 21,
+        "broken": 1,
+        "replaced": 1,
+        "axes": 2,
+        "drops": {
+          "Stone": 7,
+          "Flint": 3
+        },
+        "wear": 90,
+        "dull": 40,
+        "externalFlintWithImmediateReuse": 1,
+        "rollSwingRange": [
+          21,
+          21
+        ]
+      }
+    },
+    {
+      "effort": 25,
+      "HandAxe": {
+        "swings": 37,
+        "broken": 12,
+        "replaced": 12,
+        "axes": 13,
+        "drops": {
+          "Stone": 3,
+          "Flint": 8
+        },
+        "wear": 16,
+        "dull": 19.2,
+        "externalFlintWithImmediateReuse": 7,
+        "rollSwingRange": [
+          37,
+          37
+        ]
+      },
+      "StoneAxe": {
+        "swings": 23,
+        "broken": 1,
+        "replaced": 1,
+        "axes": 2,
+        "drops": {
+          "Stone": 8,
+          "Flint": 3
+        },
+        "wear": 110,
+        "dull": 40,
+        "externalFlintWithImmediateReuse": 1,
+        "rollSwingRange": [
+          23,
+          23
+        ]
+      }
+    },
+    {
+      "effort": 42,
+      "HandAxe": {
+        "swings": 62,
+        "broken": 20,
+        "replaced": 20,
+        "axes": 21,
+        "drops": {
+          "Stone": 5,
+          "Flint": 12
+        },
+        "wear": 32,
+        "dull": 25,
+        "externalFlintWithImmediateReuse": 12,
+        "rollSwingRange": [
+          62,
+          63
+        ]
+      },
+      "StoneAxe": {
+        "swings": 38,
+        "broken": 3,
+        "replaced": 3,
+        "axes": 4,
+        "drops": {
+          "Stone": 12,
+          "Flint": 5
+        },
+        "wear": 20,
+        "dull": 24,
+        "externalFlintWithImmediateReuse": 1,
+        "rollSwingRange": [
+          38,
+          38
+        ]
+      }
+    }
+  ],
+  "profiles": {
+    "optimized": {
+      "stages": [
+        {
+          "name": "Bootstrap and first flint",
+          "seconds": {
+            "gathering": 56.35359999999999,
+            "processing": 0,
+            "transport": 62.16216216216216,
+            "crafting": 6,
+            "research": 9.899999999999999,
+            "building": 12.83688,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 66.62162162162161,
+            "survival": 0,
+            "waiting": 19.73
+          },
+          "counts": {
+            "modeled supply returns": 1,
+            "stumps broken": 2,
+            "fist blows on stumps": 25,
+            "loose pickups": 8,
+            "bushes stripped": 3,
+            "bush pulls": 24,
+            "durable tools crafted": 3,
+            "component placements": 3,
+            "building hammer swings": 6,
+            "engrams learned": 2
+          },
+          "gathered": {
+            "Wood": 4,
+            "Stick": 9,
+            "Fiber": 18,
+            "Flint": 3
+          },
+          "consumed": {
+            "Wood": 3,
+            "Stick": 5,
+            "Fiber": 17,
+            "Cord": 5,
+            "Flint": 3
+          },
+          "crafts": {
+            "cord": 5,
+            "wooden_hammer": 1,
+            "hand_axe": 1,
+            "flint_knife": 1
+          },
+          "experiments": [
+            "flint_inspect",
+            "flint_strike"
+          ],
+          "buildings": [
+            "research_table"
+          ],
+          "distance": 310,
+          "timerSeconds": {
+            "craft": 14.500000000000002,
+            "research": 9
+          },
+          "minutes": 3.89,
+          "hours": 0.065
+        },
+        {
+          "name": "Hafted axe and first weapon",
+          "seconds": {
+            "gathering": 44.44499999999999,
+            "processing": 33.000321218560025,
+            "transport": 102.7027027027027,
+            "crafting": 10.1,
+            "research": 29.1,
+            "building": 12.83688,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 51.62162162162162,
+            "survival": 0,
+            "waiting": 50.836
+          },
+          "counts": {
+            "modeled supply returns": 2,
+            "bushes stripped": 3,
+            "bush pulls": 24,
+            "aimed timber operations": 5,
+            "timber-processing swings": 34,
+            "loose pickups": 15,
+            "crosscuts": 5,
+            "engrams learned": 3,
+            "HandAxe broken": 1,
+            "durable tools crafted": 3,
+            "component placements": 3,
+            "building hammer swings": 6
+          },
+          "gathered": {
+            "Fiber": 18,
+            "Stick": 6,
+            "Wood": 5,
+            "Flint": 5,
+            "Stone": 5
+          },
+          "consumed": {
+            "Stick": 7,
+            "Fiber": 18,
+            "Cord": 6,
+            "Wood": 6,
+            "Flint": 5,
+            "Stone": 5
+          },
+          "crafts": {
+            "cord": 6,
+            "measuring_cord": 1,
+            "hand_axe": 1,
+            "stone_axe": 1,
+            "spear": 1
+          },
+          "experiments": [
+            "stick_bend",
+            "stick_break",
+            "wood_split",
+            "wood_load",
+            "flint_edge",
+            "flint_haft"
+          ],
+          "buildings": [
+            "crafting_station"
+          ],
+          "distance": 460,
+          "timerSeconds": {
+            "craft": 21.4,
+            "research": 35
+          },
+          "minutes": 5.58,
+          "hours": 0.093
+        },
+        {
+          "name": "Finished shelter, fire and storage",
+          "seconds": {
+            "gathering": 270.6184348479998,
+            "processing": 316.00902009600014,
+            "transport": 98.22432432432431,
+            "crafting": 22.4,
+            "research": 12.3,
+            "building": 64.46336,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 56.62162162162162,
+            "survival": 45.940000000000005,
+            "waiting": 57.59
+          },
+          "counts": {
+            "modeled supply returns": 2,
+            "trees felled": 7,
+            "aimed timber operations": 38,
+            "tree-felling swings": 78,
+            "timber-processing swings": 274,
+            "loose pickups": 111,
+            "sharpenings": 11,
+            "crosscuts": 24,
+            "lengthwise splits": 13,
+            "structural logs": 1,
+            "log shoulder trips": 1,
+            "StoneAxe broken": 4,
+            "bushes stripped": 6,
+            "bush pulls": 48,
+            "durable tools crafted": 4,
+            "component placements": 14,
+            "building hammer swings": 32,
+            "boulders broken": 1,
+            "boulder swings": 9,
+            "engrams learned": 1,
+            "fire fuel added": 2,
+            "fire ignition": 1,
+            "berries eaten": 10
+          },
+          "gathered": {
+            "Stick": 43,
+            "Thatch": 18,
+            "Wood": 41,
+            "Log": 1,
+            "Stone": 14,
+            "Flint": 6,
+            "Fiber": 36,
+            "SafeBerry": 10
+          },
+          "consumed": {
+            "Wood": 16,
+            "Log": 1,
+            "Stick": 16,
+            "Stone": 14,
+            "Flint": 4,
+            "Fiber": 36,
+            "Cord": 11,
+            "Thatch": 18
+          },
+          "crafts": {
+            "cord": 11,
+            "stone_axe": 4,
+            "bandage": 1
+          },
+          "experiments": [
+            "wood_notch",
+            "wood_box"
+          ],
+          "buildings": [
+            "lean_to",
+            "bed",
+            "campfire",
+            "cooking_spit_1",
+            "storage_chest"
+          ],
+          "distance": 390,
+          "timerSeconds": {
+            "timber settling": 42,
+            "research": 22,
+            "craft": 40.99999999999999
+          },
+          "minutes": 15.74,
+          "hours": 0.262
+        },
+        {
+          "name": "Butchery, hide and armor research",
+          "seconds": {
+            "gathering": 66.36523110399999,
+            "processing": 77.749515552,
+            "transport": 120.29054054054055,
+            "crafting": 18.3,
+            "research": 41.8,
+            "building": 56.94888000000001,
+            "hunting": 84,
+            "fighting": 9.299999999999999,
+            "exploration": 100.54054054054055,
+            "survival": 37.836000000000006,
+            "waiting": 101.69200000000001
+          },
+          "counts": {
+            "modeled supply returns": 2,
+            "engrams learned": 5,
+            "trees felled": 1,
+            "aimed timber operations": 2,
+            "sharpenings": 1,
+            "tree-felling swings": 15,
+            "timber-processing swings": 13,
+            "crosscuts": 1,
+            "loose pickups": 9,
+            "structural logs": 1,
+            "log shoulder trips": 1,
+            "bushes stripped": 4,
+            "bush pulls": 32,
+            "component placements": 12,
+            "building hammer swings": 31,
+            "Rabbit kills": 3,
+            "carcasses recovered": 3,
+            "carcasses skinned or plucked": 3,
+            "carcasses butchered": 3,
+            "butchery cuts": 9,
+            "knife field uses": 12,
+            "nominal carcass working strokes": 33,
+            "drying loads": 3,
+            "durable tools crafted": 3,
+            "boulders broken": 1,
+            "boulder swings": 11,
+            "StoneAxe broken": 1,
+            "cooking batches": 2,
+            "berries eaten": 9
+          },
+          "gathered": {
+            "Log": 1,
+            "Fiber": 24,
+            "Stick": 8,
+            "Pelt": 3,
+            "Bone": 6,
+            "RawMeat": 9,
+            "Stone": 6,
+            "Flint": 2,
+            "SafeBerry": 9
+          },
+          "consumed": {
+            "Wood": 20,
+            "Log": 1,
+            "Fiber": 21,
+            "Cord": 7,
+            "Stick": 14,
+            "Pelt": 3,
+            "Bone": 3,
+            "DriedPelt": 2,
+            "HideOffcut": 1,
+            "Leather": 2,
+            "Stone": 6,
+            "Flint": 1
+          },
+          "crafts": {
+            "cord": 7,
+            "dry_pelt": 3,
+            "bone_knife": 1,
+            "dress_hide": 1,
+            "stone_axe": 1,
+            "stone_maul": 1
+          },
+          "experiments": [
+            "pelt_stretch",
+            "bone_inspect",
+            "bone_break",
+            "bone_grind",
+            "driedpelt_scrape",
+            "offcut_lace",
+            "leather_cut",
+            "leather_impact",
+            "driedpelt_warm"
+          ],
+          "buildings": [
+            "skinning_frame",
+            "butchering_table",
+            "drying_rack"
+          ],
+          "distance": 596,
+          "timerSeconds": {
+            "timber settling": 6,
+            "craft": 28.299999999999997,
+            "research": 62,
+            "drying": 54,
+            "cooking": 140
+          },
+          "minutes": 11.91,
+          "hours": 0.199
+        },
+        {
+          "name": "Bow, upgraded spear, armor and shears",
+          "seconds": {
+            "gathering": 208.9235921279999,
+            "processing": 123.99967244800037,
+            "transport": 37.83783783783784,
+            "crafting": 59.70000000000001,
+            "research": 35.3,
+            "building": 0,
+            "hunting": 0,
+            "fighting": 12.6,
+            "exploration": 46.21621621621621,
+            "survival": 37.836000000000006,
+            "waiting": 123.19600000000004
+          },
+          "counts": {
+            "modeled supply returns": 1,
+            "successful thrown hit": 1,
+            "missed attacks": 2,
+            "boulders broken": 1,
+            "boulder swings": 11,
+            "loose pickups": 37,
+            "StoneAxe broken": 2,
+            "bushes stripped": 16,
+            "bush pulls": 128,
+            "durable tools crafted": 4,
+            "engrams learned": 10,
+            "trees felled": 2,
+            "aimed timber operations": 14,
+            "sharpenings": 5,
+            "tree-felling swings": 21,
+            "timber-processing swings": 112,
+            "crosscuts": 10,
+            "lengthwise splits": 4,
+            "berries eaten": 9
+          },
+          "gathered": {
+            "Stone": 6,
+            "Fiber": 96,
+            "Stick": 40,
+            "Flint": 3,
+            "Thatch": 4,
+            "Wood": 16,
+            "SafeBerry": 9
+          },
+          "consumed": {
+            "Stick": 16,
+            "Stone": 5,
+            "Flint": 6,
+            "Fiber": 99,
+            "Cord": 26,
+            "Bone": 2,
+            "Wood": 16,
+            "DriedPelt": 1,
+            "Leather": 1
+          },
+          "crafts": {
+            "cord": 26,
+            "stone_axe": 2,
+            "bow": 1,
+            "arrows": 2,
+            "harpoon": 1,
+            "wood_chest": 1,
+            "wood_bracers": 1,
+            "wood_leg_guards": 1,
+            "wood_helmet": 1,
+            "fur_boots": 1,
+            "shears": 1
+          },
+          "experiments": [
+            "stick_string",
+            "stick_launch",
+            "stick_weave",
+            "bone_barb"
+          ],
+          "buildings": [],
+          "distance": 200,
+          "timerSeconds": {
+            "craft": 110.40000000000005,
+            "research": 40,
+            "timber settling": 12
+          },
+          "minutes": 11.43,
+          "hours": 0.19
+        },
+        {
+          "name": "Harvesting tools and planted provision plot",
+          "seconds": {
+            "gathering": 71.00070435199999,
+            "processing": 18,
+            "transport": 91.13918918918918,
+            "crafting": 18.65,
+            "research": 15.7,
+            "building": 0,
+            "hunting": 50,
+            "fighting": 3.4,
+            "exploration": 82.43243243243242,
+            "survival": 22.320000000000004,
+            "waiting": 54.012000000000015
+          },
+          "counts": {
+            "modeled supply returns": 1,
+            "loose pickups": 12,
+            "Chicken kills": 1,
+            "carcasses recovered": 1,
+            "carcasses skinned or plucked": 1,
+            "carcasses butchered": 1,
+            "butchery cuts": 4,
+            "knife field uses": 4,
+            "nominal carcass working strokes": 14,
+            "engrams learned": 3,
+            "boulders broken": 1,
+            "boulder swings": 10,
+            "StoneAxe broken": 1,
+            "bushes stripped": 4,
+            "bush pulls": 32,
+            "durable tools crafted": 3,
+            "water fills": 1,
+            "farm tilled cells": 2,
+            "farm planting actions": 2,
+            "farm watering actions": 2,
+            "berries eaten": 5
+          },
+          "gathered": {
+            "Wheat": 3,
+            "WheatSeeds": 3,
+            "AnimalFat": 2,
+            "Feather": 6,
+            "Bone": 3,
+            "RawMeat": 6,
+            "Stone": 6,
+            "Flint": 3,
+            "Fiber": 24,
+            "Stick": 8,
+            "SafeBerry": 5
+          },
+          "consumed": {
+            "Wheat": 1,
+            "WheatSeeds": 4,
+            "Stick": 6,
+            "Stone": 4,
+            "Flint": 3,
+            "Fiber": 21,
+            "Cord": 7,
+            "Wood": 4,
+            "AnimalFat": 1
+          },
+          "crafts": {
+            "cord": 7,
+            "stone_axe": 1,
+            "stone_hoe": 1,
+            "stone_sickle": 1,
+            "watering_vessel": 1
+          },
+          "experiments": [
+            "wheat_thresh",
+            "wheatseeds_examine",
+            "wheatseeds_sprout",
+            "wheatseeds_tend"
+          ],
+          "buildings": [],
+          "distance": 495,
+          "timerSeconds": {
+            "research": 29,
+            "craft": 33.8
+          },
+          "minutes": 7.11,
+          "hours": 0.119
+        }
+      ],
+      "total": {
+        "name": "TOTAL",
+        "seconds": {
+          "gathering": 717.7065624319997,
+          "processing": 568.7585293145605,
+          "transport": 512.3567567567567,
+          "crafting": 135.15,
+          "research": 144.09999999999997,
+          "building": 147.086,
+          "hunting": 134,
+          "fighting": 25.299999999999997,
+          "exploration": 404.05405405405406,
+          "survival": 143.93200000000002,
+          "waiting": 407.05600000000004
+        },
+        "counts": {
+          "modeled supply returns": 9,
+          "stumps broken": 2,
+          "fist blows on stumps": 25,
+          "loose pickups": 192,
+          "bushes stripped": 36,
+          "bush pulls": 288,
+          "durable tools crafted": 20,
+          "component placements": 32,
+          "building hammer swings": 75,
+          "engrams learned": 24,
+          "aimed timber operations": 59,
+          "timber-processing swings": 433,
+          "crosscuts": 40,
+          "HandAxe broken": 1,
+          "trees felled": 10,
+          "tree-felling swings": 114,
+          "sharpenings": 17,
+          "lengthwise splits": 17,
+          "structural logs": 2,
+          "log shoulder trips": 2,
+          "StoneAxe broken": 8,
+          "boulders broken": 4,
+          "boulder swings": 41,
+          "fire fuel added": 2,
+          "fire ignition": 1,
+          "berries eaten": 33,
+          "Rabbit kills": 3,
+          "carcasses recovered": 4,
+          "carcasses skinned or plucked": 4,
+          "carcasses butchered": 4,
+          "butchery cuts": 13,
+          "knife field uses": 16,
+          "nominal carcass working strokes": 47,
+          "drying loads": 3,
+          "cooking batches": 2,
+          "successful thrown hit": 1,
+          "missed attacks": 2,
+          "Chicken kills": 1,
+          "water fills": 1,
+          "farm tilled cells": 2,
+          "farm planting actions": 2,
+          "farm watering actions": 2
+        },
+        "gathered": {
+          "Wood": 66,
+          "Stick": 114,
+          "Fiber": 216,
+          "Flint": 22,
+          "Stone": 37,
+          "Thatch": 22,
+          "Log": 2,
+          "SafeBerry": 33,
+          "Pelt": 3,
+          "Bone": 9,
+          "RawMeat": 15,
+          "Wheat": 3,
+          "WheatSeeds": 3,
+          "AnimalFat": 2,
+          "Feather": 6
+        },
+        "consumed": {
+          "Wood": 65,
+          "Stick": 64,
+          "Fiber": 212,
+          "Cord": 62,
+          "Flint": 22,
+          "Stone": 34,
+          "Log": 2,
+          "Thatch": 18,
+          "Pelt": 3,
+          "Bone": 5,
+          "DriedPelt": 3,
+          "HideOffcut": 1,
+          "Leather": 3,
+          "Wheat": 1,
+          "WheatSeeds": 4,
+          "AnimalFat": 1
+        },
+        "crafts": {
+          "cord": 62,
+          "wooden_hammer": 1,
+          "hand_axe": 2,
+          "flint_knife": 1,
+          "measuring_cord": 1,
+          "stone_axe": 9,
+          "spear": 1,
+          "bandage": 1,
+          "dry_pelt": 3,
+          "bone_knife": 1,
+          "dress_hide": 1,
+          "stone_maul": 1,
+          "bow": 1,
+          "arrows": 2,
+          "harpoon": 1,
+          "wood_chest": 1,
+          "wood_bracers": 1,
+          "wood_leg_guards": 1,
+          "wood_helmet": 1,
+          "fur_boots": 1,
+          "shears": 1,
+          "stone_hoe": 1,
+          "stone_sickle": 1,
+          "watering_vessel": 1
+        },
+        "experiments": [
+          "flint_inspect",
+          "flint_strike",
+          "stick_bend",
+          "stick_break",
+          "wood_split",
+          "wood_load",
+          "flint_edge",
+          "flint_haft",
+          "wood_notch",
+          "wood_box",
+          "pelt_stretch",
+          "bone_inspect",
+          "bone_break",
+          "bone_grind",
+          "driedpelt_scrape",
+          "offcut_lace",
+          "leather_cut",
+          "leather_impact",
+          "driedpelt_warm",
+          "stick_string",
+          "stick_launch",
+          "stick_weave",
+          "bone_barb",
+          "wheat_thresh",
+          "wheatseeds_examine",
+          "wheatseeds_sprout",
+          "wheatseeds_tend"
+        ],
+        "buildings": [
+          "research_table",
+          "crafting_station",
+          "lean_to",
+          "bed",
+          "campfire",
+          "cooking_spit_1",
+          "storage_chest",
+          "skinning_frame",
+          "butchering_table",
+          "drying_rack"
+        ],
+        "distance": 2451,
+        "timerSeconds": {
+          "craft": 249.40000000000003,
+          "research": 197,
+          "timber settling": 60,
+          "drying": 54,
+          "cooking": 140
+        },
+        "minutes": 55.66,
+        "hours": 0.928
+      },
+      "stock": {
+        "Wood": 1,
+        "Stick": 56,
+        "Fiber": 4,
+        "Cord": 0,
+        "Flint": 0,
+        "MeasuringCord": 1,
+        "Stone": 3,
+        "Thatch": 4,
+        "Log": 0,
+        "Bandage": 1,
+        "Pelt": 0,
+        "Bone": 4,
+        "RawMeat": 15,
+        "DriedPelt": 0,
+        "Leather": 0,
+        "HideOffcut": 3,
+        "Bow": 1,
+        "Arrow": 10,
+        "WoodChest": 1,
+        "WoodBracers": 1,
+        "WoodLegGuards": 1,
+        "WoodHelmet": 1,
+        "FurBoots": 1,
+        "Shears": 1,
+        "Wheat": 2,
+        "WheatSeeds": 0,
+        "AnimalFat": 1,
+        "Feather": 6,
+        "WateringVessel": 1
+      },
+      "worn": {
+        "WoodHammer": {
+          "wear": 6,
+          "dull": 0
+        },
+        "FlintKnife": {
+          "wear": 20,
+          "dull": 0
+        },
+        "HandAxe": {
+          "wear": 13.719999999999999,
+          "dull": 4.800000000000001
+        },
+        "Spear": {
+          "wear": 0,
+          "dull": 0
+        },
+        "BoneKnife": {
+          "wear": 5,
+          "dull": 0
+        },
+        "StoneMaul": {
+          "wear": 1,
+          "dull": 0
+        },
+        "Harpoon": {
+          "wear": 0,
+          "dull": 0
+        },
+        "StoneAxe": {
+          "wear": 90,
+          "dull": 40
+        },
+        "StoneHoe": {
+          "wear": 0,
+          "dull": 0
+        },
+        "StoneSickle": {
+          "wear": 0,
+          "dull": 0
+        }
+      }
+    },
+    "ordinary": {
+      "stages": [
+        {
+          "name": "Bootstrap and first flint",
+          "seconds": {
+            "gathering": 84.17160000000001,
+            "processing": 0,
+            "transport": 148.27586206896552,
+            "crafting": 21.599999999999998,
+            "research": 29.4,
+            "building": 23.78832,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 306.2068965517241,
+            "survival": 0,
+            "waiting": 21.47
+          },
+          "counts": {
+            "modeled supply returns": 2,
+            "stumps broken": 2,
+            "fist blows on stumps": 25,
+            "loose pickups": 8,
+            "bushes stripped": 3,
+            "bush pulls": 24,
+            "durable tools crafted": 3,
+            "component placements": 3,
+            "building hammer swings": 6,
+            "engrams learned": 2
+          },
+          "gathered": {
+            "Wood": 4,
+            "Stick": 9,
+            "Fiber": 18,
+            "Flint": 3
+          },
+          "consumed": {
+            "Wood": 3,
+            "Stick": 5,
+            "Fiber": 17,
+            "Cord": 5,
+            "Flint": 3
+          },
+          "crafts": {
+            "cord": 5,
+            "wooden_hammer": 1,
+            "hand_axe": 1,
+            "flint_knife": 1
+          },
+          "experiments": [
+            "flint_inspect",
+            "flint_strike"
+          ],
+          "buildings": [
+            "research_table"
+          ],
+          "distance": 680,
+          "timerSeconds": {
+            "craft": 14.500000000000002,
+            "research": 9
+          },
+          "minutes": 10.58,
+          "hours": 0.176
+        },
+        {
+          "name": "Hafted axe and first weapon",
+          "seconds": {
+            "gathering": 207.7692216473602,
+            "processing": 48.50276151007998,
+            "transport": 187.93103448275863,
+            "crafting": 97.00000000000006,
+            "research": 79.80000000000003,
+            "building": 23.78832,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 215.86206896551724,
+            "survival": 87.766,
+            "waiting": 88.49199999999995
+          },
+          "counts": {
+            "modeled supply returns": 3,
+            "bushes stripped": 9,
+            "bush pulls": 72,
+            "aimed timber operations": 5,
+            "timber-processing swings": 33,
+            "loose pickups": 27,
+            "crosscuts": 5,
+            "boulders broken": 2,
+            "boulder swings": 36,
+            "HandAxe broken": 13,
+            "durable tools crafted": 15,
+            "engrams learned": 3,
+            "component placements": 3,
+            "building hammer swings": 6,
+            "berries eaten": 14
+          },
+          "gathered": {
+            "Fiber": 54,
+            "Stick": 18,
+            "Wood": 5,
+            "Flint": 17,
+            "Stone": 5,
+            "SafeBerry": 14
+          },
+          "consumed": {
+            "Stick": 7,
+            "Fiber": 54,
+            "Cord": 18,
+            "Wood": 6,
+            "Flint": 17,
+            "Stone": 5
+          },
+          "crafts": {
+            "cord": 18,
+            "measuring_cord": 1,
+            "hand_axe": 13,
+            "stone_axe": 1,
+            "spear": 1
+          },
+          "experiments": [
+            "stick_bend",
+            "stick_break",
+            "wood_split",
+            "wood_load",
+            "flint_edge",
+            "flint_haft"
+          ],
+          "buildings": [
+            "crafting_station"
+          ],
+          "distance": 765,
+          "timerSeconds": {
+            "craft": 62.19999999999998,
+            "research": 35
+          },
+          "minutes": 17.28,
+          "hours": 0.288
+        },
+        {
+          "name": "Finished shelter, fire and storage",
+          "seconds": {
+            "gathering": 451.3848534219999,
+            "processing": 498.310177443999,
+            "transport": 236.770054446461,
+            "crafting": 74.80000000000003,
+            "research": 31.800000000000004,
+            "building": 118.97104,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 300.6896551724138,
+            "survival": 236.20100000000002,
+            "waiting": 81.31999999999998
+          },
+          "counts": {
+            "modeled supply returns": 3,
+            "trees felled": 7,
+            "aimed timber operations": 38,
+            "tree-felling swings": 78,
+            "timber-processing swings": 274,
+            "loose pickups": 111,
+            "sharpenings": 11,
+            "crosscuts": 24,
+            "lengthwise splits": 13,
+            "structural logs": 1,
+            "log shoulder trips": 1,
+            "StoneAxe broken": 4,
+            "bushes stripped": 8,
+            "bush pulls": 64,
+            "durable tools crafted": 4,
+            "component placements": 14,
+            "building hammer swings": 32,
+            "boulders broken": 1,
+            "boulder swings": 9,
+            "engrams learned": 1,
+            "fire fuel added": 4,
+            "fire ignition": 1,
+            "injury treatments": 2,
+            "berries eaten": 29
+          },
+          "gathered": {
+            "Stick": 47,
+            "Thatch": 18,
+            "Wood": 41,
+            "Log": 1,
+            "Stone": 14,
+            "Flint": 6,
+            "Fiber": 48,
+            "SafeBerry": 29
+          },
+          "consumed": {
+            "Wood": 18,
+            "Log": 1,
+            "Stick": 16,
+            "Stone": 14,
+            "Flint": 4,
+            "Fiber": 48,
+            "Cord": 13,
+            "Thatch": 18
+          },
+          "crafts": {
+            "cord": 13,
+            "stone_axe": 4,
+            "bandage": 3
+          },
+          "experiments": [
+            "wood_notch",
+            "wood_box"
+          ],
+          "buildings": [
+            "lean_to",
+            "bed",
+            "campfire",
+            "cooking_spit_1",
+            "storage_chest"
+          ],
+          "distance": 955,
+          "timerSeconds": {
+            "timber settling": 42,
+            "research": 22,
+            "craft": 46.99999999999999
+          },
+          "minutes": 33.84,
+          "hours": 0.564
+        },
+        {
+          "name": "Butchery, hide and armor research",
+          "seconds": {
+            "gathering": 99.15703435600001,
+            "processing": 155.08741717799998,
+            "transport": 267.8872958257713,
+            "crafting": 53.4,
+            "research": 117.2,
+            "building": 100.53132,
+            "hunting": 280,
+            "fighting": 23.8,
+            "exploration": 431.7241379310345,
+            "survival": 169.263,
+            "waiting": 109.738
+          },
+          "counts": {
+            "modeled supply returns": 3,
+            "engrams learned": 5,
+            "trees felled": 1,
+            "aimed timber operations": 2,
+            "sharpenings": 1,
+            "tree-felling swings": 15,
+            "timber-processing swings": 13,
+            "crosscuts": 1,
+            "loose pickups": 9,
+            "structural logs": 1,
+            "log shoulder trips": 1,
+            "bushes stripped": 4,
+            "bush pulls": 32,
+            "component placements": 12,
+            "building hammer swings": 31,
+            "Rabbit kills": 4,
+            "carcasses recovered": 4,
+            "carcasses skinned or plucked": 4,
+            "carcasses butchered": 4,
+            "butchery cuts": 12,
+            "knife field uses": 16,
+            "nominal carcass working strokes": 44,
+            "drying loads": 3,
+            "durable tools crafted": 3,
+            "boulders broken": 1,
+            "boulder swings": 11,
+            "StoneAxe broken": 1,
+            "cooking batches": 2,
+            "berries eaten": 27
+          },
+          "gathered": {
+            "Log": 1,
+            "Fiber": 24,
+            "Stick": 8,
+            "Pelt": 4,
+            "Bone": 8,
+            "RawMeat": 12,
+            "Stone": 6,
+            "Flint": 2,
+            "SafeBerry": 27
+          },
+          "consumed": {
+            "Wood": 20,
+            "Log": 1,
+            "Fiber": 21,
+            "Cord": 7,
+            "Stick": 14,
+            "Pelt": 3,
+            "Bone": 3,
+            "DriedPelt": 2,
+            "HideOffcut": 1,
+            "Leather": 2,
+            "Stone": 6,
+            "Flint": 1
+          },
+          "crafts": {
+            "cord": 7,
+            "dry_pelt": 3,
+            "bone_knife": 1,
+            "dress_hide": 1,
+            "stone_axe": 1,
+            "stone_maul": 1
+          },
+          "experiments": [
+            "pelt_stretch",
+            "bone_inspect",
+            "bone_break",
+            "bone_grind",
+            "driedpelt_scrape",
+            "offcut_lace",
+            "leather_cut",
+            "leather_impact",
+            "driedpelt_warm"
+          ],
+          "buildings": [
+            "skinning_frame",
+            "butchering_table",
+            "drying_rack"
+          ],
+          "distance": 1342,
+          "timerSeconds": {
+            "timber settling": 6,
+            "craft": 28.299999999999997,
+            "research": 62,
+            "drying": 54,
+            "cooking": 140
+          },
+          "minutes": 30.13,
+          "hours": 0.502
+        },
+        {
+          "name": "Bow, upgraded spear, armor and shears",
+          "seconds": {
+            "gathering": 317.76023459199985,
+            "processing": 195.3946710719996,
+            "transport": 125.86206896551724,
+            "crafting": 165.00000000000003,
+            "research": 104.20000000000005,
+            "building": 0,
+            "hunting": 0,
+            "fighting": 32.8,
+            "exploration": 292.7586206896552,
+            "survival": 137.918,
+            "waiting": 140.34399999999988
+          },
+          "counts": {
+            "modeled supply returns": 2,
+            "successful thrown hit": 1,
+            "missed attacks": 6,
+            "boulders broken": 1,
+            "boulder swings": 11,
+            "loose pickups": 37,
+            "StoneAxe broken": 2,
+            "bushes stripped": 16,
+            "bush pulls": 128,
+            "durable tools crafted": 4,
+            "engrams learned": 10,
+            "trees felled": 2,
+            "aimed timber operations": 14,
+            "sharpenings": 5,
+            "tree-felling swings": 21,
+            "timber-processing swings": 112,
+            "crosscuts": 10,
+            "lengthwise splits": 4,
+            "berries eaten": 22
+          },
+          "gathered": {
+            "Stone": 6,
+            "Fiber": 96,
+            "Stick": 40,
+            "Flint": 3,
+            "Thatch": 4,
+            "Wood": 16,
+            "SafeBerry": 22
+          },
+          "consumed": {
+            "Stick": 16,
+            "Stone": 5,
+            "Flint": 6,
+            "Fiber": 99,
+            "Cord": 26,
+            "Bone": 2,
+            "Wood": 16,
+            "DriedPelt": 1,
+            "Leather": 1
+          },
+          "crafts": {
+            "cord": 26,
+            "stone_axe": 2,
+            "bow": 1,
+            "arrows": 2,
+            "harpoon": 1,
+            "wood_chest": 1,
+            "wood_bracers": 1,
+            "wood_leg_guards": 1,
+            "wood_helmet": 1,
+            "fur_boots": 1,
+            "shears": 1
+          },
+          "experiments": [
+            "stick_string",
+            "stick_launch",
+            "stick_weave",
+            "bone_barb"
+          ],
+          "buildings": [],
+          "distance": 605,
+          "timerSeconds": {
+            "craft": 110.40000000000005,
+            "research": 40,
+            "timber settling": 12
+          },
+          "minutes": 25.2,
+          "hours": 0.42
+        },
+        {
+          "name": "Harvesting tools and planted provision plot",
+          "seconds": {
+            "gathering": 140.589344702,
+            "processing": 61.18300047200002,
+            "transport": 183.21034482758623,
+            "crafting": 50.50000000000001,
+            "research": 48.199999999999996,
+            "building": 0,
+            "hunting": 100,
+            "fighting": 6.25,
+            "exploration": 375.1724137931035,
+            "survival": 115.442,
+            "waiting": 60.768
+          },
+          "counts": {
+            "modeled supply returns": 2,
+            "loose pickups": 22,
+            "Chicken kills": 1,
+            "carcasses recovered": 1,
+            "carcasses skinned or plucked": 1,
+            "carcasses butchered": 1,
+            "butchery cuts": 4,
+            "knife field uses": 4,
+            "nominal carcass working strokes": 14,
+            "engrams learned": 3,
+            "boulders broken": 1,
+            "boulder swings": 10,
+            "StoneAxe broken": 1,
+            "bushes stripped": 4,
+            "bush pulls": 32,
+            "durable tools crafted": 3,
+            "trees felled": 1,
+            "aimed timber operations": 4,
+            "sharpenings": 1,
+            "tree-felling swings": 4,
+            "timber-processing swings": 12,
+            "crosscuts": 2,
+            "lengthwise splits": 1,
+            "water fills": 1,
+            "farm tilled cells": 2,
+            "farm planting actions": 2,
+            "farm watering actions": 2,
+            "berries eaten": 18
+          },
+          "gathered": {
+            "Wheat": 3,
+            "WheatSeeds": 3,
+            "AnimalFat": 2,
+            "Feather": 6,
+            "Bone": 3,
+            "RawMeat": 6,
+            "Stone": 6,
+            "Flint": 3,
+            "Fiber": 24,
+            "Stick": 12,
+            "Thatch": 2,
+            "Wood": 4,
+            "SafeBerry": 18
+          },
+          "consumed": {
+            "Wheat": 1,
+            "WheatSeeds": 4,
+            "Stick": 6,
+            "Stone": 4,
+            "Flint": 3,
+            "Fiber": 21,
+            "Cord": 7,
+            "Wood": 4,
+            "AnimalFat": 1
+          },
+          "crafts": {
+            "cord": 7,
+            "stone_axe": 1,
+            "stone_hoe": 1,
+            "stone_sickle": 1,
+            "watering_vessel": 1
+          },
+          "experiments": [
+            "wheat_thresh",
+            "wheatseeds_examine",
+            "wheatseeds_sprout",
+            "wheatseeds_tend"
+          ],
+          "buildings": [],
+          "distance": 1060,
+          "timerSeconds": {
+            "research": 29,
+            "craft": 33.8,
+            "timber settling": 6
+          },
+          "minutes": 19.02,
+          "hours": 0.317
+        }
+      ],
+      "total": {
+        "name": "TOTAL",
+        "seconds": {
+          "gathering": 1300.8322887193601,
+          "processing": 958.4780276760786,
+          "transport": 1149.93666061706,
+          "crafting": 462.3000000000001,
+          "research": 410.6000000000001,
+          "building": 267.079,
+          "hunting": 380,
+          "fighting": 62.849999999999994,
+          "exploration": 1922.4137931034481,
+          "survival": 746.59,
+          "waiting": 502.13199999999983
+        },
+        "counts": {
+          "modeled supply returns": 15,
+          "stumps broken": 2,
+          "fist blows on stumps": 25,
+          "loose pickups": 214,
+          "bushes stripped": 44,
+          "bush pulls": 352,
+          "durable tools crafted": 32,
+          "component placements": 32,
+          "building hammer swings": 75,
+          "engrams learned": 24,
+          "aimed timber operations": 63,
+          "timber-processing swings": 444,
+          "crosscuts": 42,
+          "boulders broken": 6,
+          "boulder swings": 77,
+          "HandAxe broken": 13,
+          "berries eaten": 110,
+          "trees felled": 11,
+          "tree-felling swings": 118,
+          "sharpenings": 18,
+          "lengthwise splits": 18,
+          "structural logs": 2,
+          "log shoulder trips": 2,
+          "StoneAxe broken": 8,
+          "fire fuel added": 4,
+          "fire ignition": 1,
+          "injury treatments": 2,
+          "Rabbit kills": 4,
+          "carcasses recovered": 5,
+          "carcasses skinned or plucked": 5,
+          "carcasses butchered": 5,
+          "butchery cuts": 16,
+          "knife field uses": 20,
+          "nominal carcass working strokes": 58,
+          "drying loads": 3,
+          "cooking batches": 2,
+          "successful thrown hit": 1,
+          "missed attacks": 6,
+          "Chicken kills": 1,
+          "water fills": 1,
+          "farm tilled cells": 2,
+          "farm planting actions": 2,
+          "farm watering actions": 2
+        },
+        "gathered": {
+          "Wood": 70,
+          "Stick": 134,
+          "Fiber": 264,
+          "Flint": 34,
+          "Stone": 37,
+          "SafeBerry": 110,
+          "Thatch": 24,
+          "Log": 2,
+          "Pelt": 4,
+          "Bone": 11,
+          "RawMeat": 18,
+          "Wheat": 3,
+          "WheatSeeds": 3,
+          "AnimalFat": 2,
+          "Feather": 6
+        },
+        "consumed": {
+          "Wood": 67,
+          "Stick": 64,
+          "Fiber": 260,
+          "Cord": 76,
+          "Flint": 34,
+          "Stone": 34,
+          "Log": 2,
+          "Thatch": 18,
+          "Pelt": 3,
+          "Bone": 5,
+          "DriedPelt": 3,
+          "HideOffcut": 1,
+          "Leather": 3,
+          "Wheat": 1,
+          "WheatSeeds": 4,
+          "AnimalFat": 1
+        },
+        "crafts": {
+          "cord": 76,
+          "wooden_hammer": 1,
+          "hand_axe": 14,
+          "flint_knife": 1,
+          "measuring_cord": 1,
+          "stone_axe": 9,
+          "spear": 1,
+          "bandage": 3,
+          "dry_pelt": 3,
+          "bone_knife": 1,
+          "dress_hide": 1,
+          "stone_maul": 1,
+          "bow": 1,
+          "arrows": 2,
+          "harpoon": 1,
+          "wood_chest": 1,
+          "wood_bracers": 1,
+          "wood_leg_guards": 1,
+          "wood_helmet": 1,
+          "fur_boots": 1,
+          "shears": 1,
+          "stone_hoe": 1,
+          "stone_sickle": 1,
+          "watering_vessel": 1
+        },
+        "experiments": [
+          "flint_inspect",
+          "flint_strike",
+          "stick_bend",
+          "stick_break",
+          "wood_split",
+          "wood_load",
+          "flint_edge",
+          "flint_haft",
+          "wood_notch",
+          "wood_box",
+          "pelt_stretch",
+          "bone_inspect",
+          "bone_break",
+          "bone_grind",
+          "driedpelt_scrape",
+          "offcut_lace",
+          "leather_cut",
+          "leather_impact",
+          "driedpelt_warm",
+          "stick_string",
+          "stick_launch",
+          "stick_weave",
+          "bone_barb",
+          "wheat_thresh",
+          "wheatseeds_examine",
+          "wheatseeds_sprout",
+          "wheatseeds_tend"
+        ],
+        "buildings": [
+          "research_table",
+          "crafting_station",
+          "lean_to",
+          "bed",
+          "campfire",
+          "cooking_spit_1",
+          "storage_chest",
+          "skinning_frame",
+          "butchering_table",
+          "drying_rack"
+        ],
+        "distance": 5407,
+        "timerSeconds": {
+          "craft": 296.20000000000005,
+          "research": 197,
+          "timber settling": 66,
+          "drying": 54,
+          "cooking": 140
+        },
+        "minutes": 136.05,
+        "hours": 2.268
+      },
+      "stock": {
+        "Wood": 3,
+        "Stick": 76,
+        "Fiber": 4,
+        "Cord": 0,
+        "Flint": 0,
+        "MeasuringCord": 1,
+        "Stone": 3,
+        "Thatch": 6,
+        "Log": 0,
+        "Bandage": 3,
+        "Pelt": 1,
+        "Bone": 6,
+        "RawMeat": 18,
+        "DriedPelt": 0,
+        "Leather": 0,
+        "HideOffcut": 3,
+        "Bow": 1,
+        "Arrow": 10,
+        "WoodChest": 1,
+        "WoodBracers": 1,
+        "WoodLegGuards": 1,
+        "WoodHelmet": 1,
+        "FurBoots": 1,
+        "Shears": 1,
+        "Wheat": 2,
+        "WheatSeeds": 0,
+        "AnimalFat": 1,
+        "Feather": 6,
+        "WateringVessel": 1
+      },
+      "worn": {
+        "WoodHammer": {
+          "wear": 6,
+          "dull": 0
+        },
+        "FlintKnife": {
+          "wear": 20,
+          "dull": 0
+        },
+        "HandAxe": {
+          "wear": 19.92,
+          "dull": 12.799999999999999
+        },
+        "Spear": {
+          "wear": 0,
+          "dull": 0
+        },
+        "BoneKnife": {
+          "wear": 5,
+          "dull": 0
+        },
+        "StoneMaul": {
+          "wear": 1,
+          "dull": 0
+        },
+        "Harpoon": {
+          "wear": 0,
+          "dull": 0
+        },
+        "StoneAxe": {
+          "wear": 116,
+          "dull": 16
+        },
+        "StoneHoe": {
+          "wear": 0,
+          "dull": 0
+        },
+        "StoneSickle": {
+          "wear": 0,
+          "dull": 0
+        }
+      }
+    },
+    "struggling": {
+      "stages": [
+        {
+          "name": "Bootstrap and first flint",
+          "seconds": {
+            "gathering": 122.62559999999999,
+            "processing": 0,
+            "transport": 308.33333333333337,
+            "crafting": 46.39999999999999,
+            "research": 60.2,
+            "building": 41.029039999999995,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 748.3333333333334,
+            "survival": 122.90200000000002,
+            "waiting": 22.484999999999996
+          },
+          "counts": {
+            "modeled supply returns": 3,
+            "stumps broken": 2,
+            "fist blows on stumps": 25,
+            "loose pickups": 8,
+            "bushes stripped": 3,
+            "bush pulls": 24,
+            "durable tools crafted": 3,
+            "component placements": 3,
+            "building hammer swings": 6,
+            "engrams learned": 2,
+            "berries eaten": 13
+          },
+          "gathered": {
+            "Wood": 4,
+            "Stick": 9,
+            "Fiber": 18,
+            "Flint": 3,
+            "SafeBerry": 13
+          },
+          "consumed": {
+            "Wood": 3,
+            "Stick": 5,
+            "Fiber": 17,
+            "Cord": 5,
+            "Flint": 3
+          },
+          "crafts": {
+            "cord": 5,
+            "wooden_hammer": 1,
+            "hand_axe": 1,
+            "flint_knife": 1
+          },
+          "experiments": [
+            "flint_inspect",
+            "flint_strike"
+          ],
+          "buildings": [
+            "research_table"
+          ],
+          "distance": 1240,
+          "timerSeconds": {
+            "craft": 14.500000000000002,
+            "research": 9
+          },
+          "minutes": 24.54,
+          "hours": 0.409
+        },
+        {
+          "name": "Hafted axe and first weapon",
+          "seconds": {
+            "gathering": 508.57372457855956,
+            "processing": 67.88288200704002,
+            "transport": 375,
+            "crafting": 345.6000000000003,
+            "research": 159.59999999999997,
+            "building": 41.029039999999995,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 666.6666666666667,
+            "survival": 387.61400000000003,
+            "waiting": 130.7900000000001
+          },
+          "counts": {
+            "modeled supply returns": 5,
+            "bushes stripped": 15,
+            "bush pulls": 120,
+            "aimed timber operations": 5,
+            "timber-processing swings": 32,
+            "loose pickups": 41,
+            "crosscuts": 5,
+            "boulders broken": 3,
+            "boulder swings": 73,
+            "HandAxe broken": 25,
+            "durable tools crafted": 27,
+            "engrams learned": 3,
+            "component placements": 3,
+            "building hammer swings": 6,
+            "berries eaten": 41
+          },
+          "gathered": {
+            "Fiber": 90,
+            "Stick": 30,
+            "Wood": 5,
+            "Flint": 29,
+            "Stone": 7,
+            "SafeBerry": 41
+          },
+          "consumed": {
+            "Stick": 7,
+            "Fiber": 90,
+            "Cord": 30,
+            "Wood": 6,
+            "Flint": 29,
+            "Stone": 5
+          },
+          "crafts": {
+            "cord": 30,
+            "measuring_cord": 1,
+            "hand_axe": 25,
+            "stone_axe": 1,
+            "spear": 1
+          },
+          "experiments": [
+            "stick_bend",
+            "stick_break",
+            "wood_split",
+            "wood_load",
+            "flint_edge",
+            "flint_haft"
+          ],
+          "buildings": [
+            "crafting_station"
+          ],
+          "distance": 1540,
+          "timerSeconds": {
+            "craft": 103.00000000000003,
+            "research": 35
+          },
+          "minutes": 44.71,
+          "hours": 0.745
+        },
+        {
+          "name": "Finished shelter, fire and storage",
+          "seconds": {
+            "gathering": 735.7515109840009,
+            "processing": 755.1782851679985,
+            "transport": 514.3000000000001,
+            "crafting": 187.6000000000001,
+            "research": 62.4,
+            "building": 204.85487999999998,
+            "hunting": 0,
+            "fighting": 0,
+            "exploration": 753.3333333333334,
+            "survival": 758.856,
+            "waiting": 114.68000000000006
+          },
+          "counts": {
+            "modeled supply returns": 5,
+            "trees felled": 7,
+            "aimed timber operations": 38,
+            "tree-felling swings": 78,
+            "timber-processing swings": 274,
+            "loose pickups": 109,
+            "sharpenings": 11,
+            "crosscuts": 24,
+            "lengthwise splits": 13,
+            "structural logs": 1,
+            "log shoulder trips": 1,
+            "StoneAxe broken": 4,
+            "bushes stripped": 11,
+            "bush pulls": 88,
+            "durable tools crafted": 4,
+            "component placements": 14,
+            "building hammer swings": 32,
+            "boulders broken": 1,
+            "boulder swings": 9,
+            "engrams learned": 1,
+            "fire fuel added": 7,
+            "fire ignition": 1,
+            "injury treatments": 5,
+            "berries eaten": 64
+          },
+          "gathered": {
+            "Stick": 53,
+            "Thatch": 18,
+            "Wood": 41,
+            "Log": 1,
+            "Flint": 6,
+            "Fiber": 66,
+            "Stone": 12,
+            "SafeBerry": 64
+          },
+          "consumed": {
+            "Wood": 21,
+            "Log": 1,
+            "Stick": 16,
+            "Stone": 14,
+            "Flint": 4,
+            "Fiber": 66,
+            "Cord": 16,
+            "Thatch": 18
+          },
+          "crafts": {
+            "cord": 16,
+            "stone_axe": 4,
+            "bandage": 6
+          },
+          "experiments": [
+            "wood_notch",
+            "wood_box"
+          ],
+          "buildings": [
+            "lean_to",
+            "bed",
+            "campfire",
+            "cooking_spit_1",
+            "storage_chest"
+          ],
+          "distance": 1900,
+          "timerSeconds": {
+            "timber settling": 42,
+            "research": 22,
+            "craft": 55.99999999999999
+          },
+          "minutes": 68.12,
+          "hours": 1.135
+        },
+        {
+          "name": "Butchery, hide and armor research",
+          "seconds": {
+            "gathering": 144.28350443199992,
+            "processing": 322.464152216,
+            "transport": 597.3666666666666,
+            "crafting": 108.79999999999998,
+            "research": 235.99999999999994,
+            "building": 169.17504,
+            "hunting": 840,
+            "fighting": 81.3,
+            "exploration": 1135.8333333333335,
+            "survival": 690.142,
+            "waiting": 117.51900000000002
+          },
+          "counts": {
+            "modeled supply returns": 5,
+            "engrams learned": 5,
+            "trees felled": 1,
+            "aimed timber operations": 2,
+            "sharpenings": 1,
+            "tree-felling swings": 15,
+            "timber-processing swings": 13,
+            "crosscuts": 1,
+            "loose pickups": 9,
+            "structural logs": 1,
+            "log shoulder trips": 1,
+            "bushes stripped": 4,
+            "bush pulls": 32,
+            "component placements": 12,
+            "building hammer swings": 31,
+            "Rabbit kills": 6,
+            "carcasses recovered": 6,
+            "carcasses skinned or plucked": 6,
+            "carcasses butchered": 6,
+            "butchery cuts": 18,
+            "knife field uses": 24,
+            "nominal carcass working strokes": 66,
+            "drying loads": 3,
+            "durable tools crafted": 3,
+            "boulders broken": 1,
+            "boulder swings": 11,
+            "StoneAxe broken": 1,
+            "cooking batches": 2,
+            "berries eaten": 73
+          },
+          "gathered": {
+            "Log": 1,
+            "Fiber": 24,
+            "Stick": 8,
+            "Pelt": 6,
+            "Bone": 12,
+            "RawMeat": 18,
+            "Stone": 6,
+            "Flint": 2,
+            "SafeBerry": 73
+          },
+          "consumed": {
+            "Wood": 20,
+            "Log": 1,
+            "Fiber": 21,
+            "Cord": 7,
+            "Stick": 14,
+            "Pelt": 3,
+            "Bone": 3,
+            "DriedPelt": 2,
+            "HideOffcut": 1,
+            "Leather": 2,
+            "Stone": 6,
+            "Flint": 1
+          },
+          "crafts": {
+            "cord": 7,
+            "dry_pelt": 3,
+            "bone_knife": 1,
+            "dress_hide": 1,
+            "stone_axe": 1,
+            "stone_maul": 1
+          },
+          "experiments": [
+            "pelt_stretch",
+            "bone_inspect",
+            "bone_break",
+            "bone_grind",
+            "driedpelt_scrape",
+            "offcut_lace",
+            "leather_cut",
+            "leather_impact",
+            "driedpelt_warm"
+          ],
+          "buildings": [
+            "skinning_frame",
+            "butchering_table",
+            "drying_rack"
+          ],
+          "distance": 2906,
+          "timerSeconds": {
+            "timber settling": 6,
+            "craft": 28.299999999999997,
+            "research": 62,
+            "drying": 54,
+            "cooking": 140
+          },
+          "minutes": 74.05,
+          "hours": 1.234
+        },
+        {
+          "name": "Bow, upgraded spear, armor and shears",
+          "seconds": {
+            "gathering": 470.50163622400026,
+            "processing": 296.3619267839999,
+            "transport": 279.1666666666667,
+            "crafting": 345.80000000000024,
+            "research": 212.99999999999994,
+            "building": 0,
+            "hunting": 0,
+            "fighting": 85.8,
+            "exploration": 924.1666666666667,
+            "survival": 538.878,
+            "waiting": 157.99200000000002
+          },
+          "counts": {
+            "modeled supply returns": 4,
+            "successful thrown hit": 1,
+            "missed attacks": 16,
+            "boulders broken": 1,
+            "boulder swings": 11,
+            "loose pickups": 38,
+            "StoneAxe broken": 2,
+            "bushes stripped": 16,
+            "bush pulls": 128,
+            "durable tools crafted": 4,
+            "engrams learned": 10,
+            "trees felled": 2,
+            "aimed timber operations": 14,
+            "sharpenings": 5,
+            "tree-felling swings": 21,
+            "timber-processing swings": 112,
+            "crosscuts": 10,
+            "lengthwise splits": 4,
+            "berries eaten": 57
+          },
+          "gathered": {
+            "Stone": 6,
+            "Fiber": 96,
+            "Stick": 40,
+            "Flint": 4,
+            "Thatch": 4,
+            "Wood": 16,
+            "SafeBerry": 57
+          },
+          "consumed": {
+            "Stick": 18,
+            "Stone": 5,
+            "Flint": 7,
+            "Fiber": 100,
+            "Cord": 26,
+            "Bone": 2,
+            "Wood": 16,
+            "DriedPelt": 1,
+            "Leather": 1
+          },
+          "crafts": {
+            "cord": 26,
+            "stone_axe": 2,
+            "bow": 1,
+            "arrows": 3,
+            "harpoon": 1,
+            "wood_chest": 1,
+            "wood_bracers": 1,
+            "wood_leg_guards": 1,
+            "wood_helmet": 1,
+            "fur_boots": 1,
+            "shears": 1
+          },
+          "experiments": [
+            "stick_string",
+            "stick_launch",
+            "stick_weave",
+            "bone_barb"
+          ],
+          "buildings": [],
+          "distance": 1400,
+          "timerSeconds": {
+            "craft": 114.40000000000006,
+            "research": 40,
+            "timber settling": 12
+          },
+          "minutes": 55.19,
+          "hours": 0.92
+        },
+        {
+          "name": "Harvesting tools and planted provision plot",
+          "seconds": {
+            "gathering": 214.7387871439999,
+            "processing": 93.61306358399993,
+            "transport": 365.23333333333335,
+            "crafting": 100.6,
+            "research": 99.59999999999998,
+            "building": 0,
+            "hunting": 200,
+            "fighting": 13.85,
+            "exploration": 1036.6666666666667,
+            "survival": 439.48400000000004,
+            "waiting": 66.234
+          },
+          "counts": {
+            "modeled supply returns": 4,
+            "loose pickups": 22,
+            "Chicken kills": 1,
+            "carcasses recovered": 1,
+            "carcasses skinned or plucked": 1,
+            "carcasses butchered": 1,
+            "butchery cuts": 4,
+            "knife field uses": 4,
+            "nominal carcass working strokes": 14,
+            "engrams learned": 3,
+            "boulders broken": 1,
+            "boulder swings": 10,
+            "StoneAxe broken": 1,
+            "bushes stripped": 4,
+            "bush pulls": 32,
+            "durable tools crafted": 3,
+            "trees felled": 1,
+            "aimed timber operations": 4,
+            "sharpenings": 1,
+            "tree-felling swings": 4,
+            "timber-processing swings": 12,
+            "crosscuts": 2,
+            "lengthwise splits": 1,
+            "water fills": 1,
+            "farm tilled cells": 2,
+            "farm planting actions": 2,
+            "farm watering actions": 2,
+            "berries eaten": 46
+          },
+          "gathered": {
+            "Wheat": 3,
+            "WheatSeeds": 3,
+            "AnimalFat": 2,
+            "Feather": 6,
+            "Bone": 3,
+            "RawMeat": 6,
+            "Stone": 6,
+            "Flint": 3,
+            "Fiber": 24,
+            "Stick": 12,
+            "Thatch": 2,
+            "Wood": 4,
+            "SafeBerry": 46
+          },
+          "consumed": {
+            "Wheat": 1,
+            "WheatSeeds": 4,
+            "Stick": 6,
+            "Stone": 4,
+            "Flint": 3,
+            "Fiber": 21,
+            "Cord": 7,
+            "Wood": 4,
+            "AnimalFat": 1
+          },
+          "crafts": {
+            "cord": 7,
+            "stone_axe": 1,
+            "stone_hoe": 1,
+            "stone_sickle": 1,
+            "watering_vessel": 1
+          },
+          "experiments": [
+            "wheat_thresh",
+            "wheatseeds_examine",
+            "wheatseeds_sprout",
+            "wheatseeds_tend"
+          ],
+          "buildings": [],
+          "distance": 2040,
+          "timerSeconds": {
+            "research": 29,
+            "craft": 33.8,
+            "timber settling": 6
+          },
+          "minutes": 43.83,
+          "hours": 0.731
+        }
+      ],
+      "total": {
+        "name": "TOTAL",
+        "seconds": {
+          "gathering": 2196.4747633625607,
+          "processing": 1535.5003097590384,
+          "transport": 2439.3999999999996,
+          "crafting": 1134.8000000000004,
+          "research": 830.7999999999998,
+          "building": 456.08799999999997,
+          "hunting": 1040,
+          "fighting": 180.95,
+          "exploration": 5265.000000000001,
+          "survival": 2937.876,
+          "waiting": 609.7000000000002
+        },
+        "counts": {
+          "modeled supply returns": 26,
+          "stumps broken": 2,
+          "fist blows on stumps": 25,
+          "loose pickups": 227,
+          "bushes stripped": 53,
+          "bush pulls": 424,
+          "durable tools crafted": 44,
+          "component placements": 32,
+          "building hammer swings": 75,
+          "engrams learned": 24,
+          "berries eaten": 294,
+          "aimed timber operations": 63,
+          "timber-processing swings": 443,
+          "crosscuts": 42,
+          "boulders broken": 7,
+          "boulder swings": 114,
+          "HandAxe broken": 25,
+          "trees felled": 11,
+          "tree-felling swings": 118,
+          "sharpenings": 18,
+          "lengthwise splits": 18,
+          "structural logs": 2,
+          "log shoulder trips": 2,
+          "StoneAxe broken": 8,
+          "fire fuel added": 7,
+          "fire ignition": 1,
+          "injury treatments": 5,
+          "Rabbit kills": 6,
+          "carcasses recovered": 7,
+          "carcasses skinned or plucked": 7,
+          "carcasses butchered": 7,
+          "butchery cuts": 22,
+          "knife field uses": 28,
+          "nominal carcass working strokes": 80,
+          "drying loads": 3,
+          "cooking batches": 2,
+          "successful thrown hit": 1,
+          "missed attacks": 16,
+          "Chicken kills": 1,
+          "water fills": 1,
+          "farm tilled cells": 2,
+          "farm planting actions": 2,
+          "farm watering actions": 2
+        },
+        "gathered": {
+          "Wood": 70,
+          "Stick": 152,
+          "Fiber": 318,
+          "Flint": 47,
+          "SafeBerry": 294,
+          "Stone": 37,
+          "Thatch": 24,
+          "Log": 2,
+          "Pelt": 6,
+          "Bone": 15,
+          "RawMeat": 24,
+          "Wheat": 3,
+          "WheatSeeds": 3,
+          "AnimalFat": 2,
+          "Feather": 6
+        },
+        "consumed": {
+          "Wood": 70,
+          "Stick": 66,
+          "Fiber": 315,
+          "Cord": 91,
+          "Flint": 47,
+          "Stone": 34,
+          "Log": 2,
+          "Thatch": 18,
+          "Pelt": 3,
+          "Bone": 5,
+          "DriedPelt": 3,
+          "HideOffcut": 1,
+          "Leather": 3,
+          "Wheat": 1,
+          "WheatSeeds": 4,
+          "AnimalFat": 1
+        },
+        "crafts": {
+          "cord": 91,
+          "wooden_hammer": 1,
+          "hand_axe": 26,
+          "flint_knife": 1,
+          "measuring_cord": 1,
+          "stone_axe": 9,
+          "spear": 1,
+          "bandage": 6,
+          "dry_pelt": 3,
+          "bone_knife": 1,
+          "dress_hide": 1,
+          "stone_maul": 1,
+          "bow": 1,
+          "arrows": 3,
+          "harpoon": 1,
+          "wood_chest": 1,
+          "wood_bracers": 1,
+          "wood_leg_guards": 1,
+          "wood_helmet": 1,
+          "fur_boots": 1,
+          "shears": 1,
+          "stone_hoe": 1,
+          "stone_sickle": 1,
+          "watering_vessel": 1
+        },
+        "experiments": [
+          "flint_inspect",
+          "flint_strike",
+          "stick_bend",
+          "stick_break",
+          "wood_split",
+          "wood_load",
+          "flint_edge",
+          "flint_haft",
+          "wood_notch",
+          "wood_box",
+          "pelt_stretch",
+          "bone_inspect",
+          "bone_break",
+          "bone_grind",
+          "driedpelt_scrape",
+          "offcut_lace",
+          "leather_cut",
+          "leather_impact",
+          "driedpelt_warm",
+          "stick_string",
+          "stick_launch",
+          "stick_weave",
+          "bone_barb",
+          "wheat_thresh",
+          "wheatseeds_examine",
+          "wheatseeds_sprout",
+          "wheatseeds_tend"
+        ],
+        "buildings": [
+          "research_table",
+          "crafting_station",
+          "lean_to",
+          "bed",
+          "campfire",
+          "cooking_spit_1",
+          "storage_chest",
+          "skinning_frame",
+          "butchering_table",
+          "drying_rack"
+        ],
+        "distance": 11026,
+        "timerSeconds": {
+          "craft": 350.00000000000006,
+          "research": 197,
+          "timber settling": 66,
+          "drying": 54,
+          "cooking": 140
+        },
+        "minutes": 310.44,
+        "hours": 5.174
+      },
+      "stock": {
+        "Wood": 0,
+        "Stick": 92,
+        "Fiber": 3,
+        "Cord": 0,
+        "Flint": 0,
+        "MeasuringCord": 1,
+        "Stone": 3,
+        "Thatch": 6,
+        "Log": 0,
+        "Bandage": 6,
+        "Pelt": 3,
+        "Bone": 10,
+        "RawMeat": 24,
+        "DriedPelt": 0,
+        "Leather": 0,
+        "HideOffcut": 3,
+        "Bow": 1,
+        "Arrow": 15,
+        "WoodChest": 1,
+        "WoodBracers": 1,
+        "WoodLegGuards": 1,
+        "WoodHelmet": 1,
+        "FurBoots": 1,
+        "Shears": 1,
+        "Wheat": 2,
+        "WheatSeeds": 0,
+        "AnimalFat": 1,
+        "Feather": 6,
+        "WateringVessel": 1
+      },
+      "worn": {
+        "WoodHammer": {
+          "wear": 6,
+          "dull": 0
+        },
+        "FlintKnife": {
+          "wear": 21,
+          "dull": 0
+        },
+        "HandAxe": {
+          "wear": 34.79999999999999,
+          "dull": 25
+        },
+        "Spear": {
+          "wear": 0,
+          "dull": 0
+        },
+        "BoneKnife": {
+          "wear": 5,
+          "dull": 0
+        },
+        "StoneMaul": {
+          "wear": 1,
+          "dull": 0
+        },
+        "Harpoon": {
+          "wear": 0,
+          "dull": 0
+        },
+        "StoneAxe": {
+          "wear": 116,
+          "dull": 16
+        },
+        "StoneHoe": {
+          "wear": 0,
+          "dull": 0
+        },
+        "StoneSickle": {
+          "wear": 0,
+          "dull": 0
+        }
+      }
+    }
+  }
+}

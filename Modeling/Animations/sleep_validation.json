@@ -1,0 +1,630 @@
+{
+ "Sleep_Bed_LieDown.M": {
+  "violations": [],
+  "worst": {
+   "elbow.L": [
+    60.143,
+    16.0
+   ],
+   "knee.L": [
+    99.168,
+    26.0
+   ],
+   "wrist_flex.L": [
+    0,
+    0.0
+   ],
+   "wrist_ext.L": [
+    1,
+    37.0
+   ],
+   "ulnar.L": [
+    2,
+    35.5
+   ],
+   "radial.L": [
+    0,
+    0.0
+   ],
+   "hand_twist.L": [
+    32,
+    45.0
+   ],
+   "elbow.R": [
+    93.715,
+    35.0
+   ],
+   "knee.R": [
+    109.926,
+    25.0
+   ],
+   "wrist_flex.R": [
+    0,
+    0.0
+   ],
+   "wrist_ext.R": [
+    10,
+    30.5
+   ],
+   "ulnar.R": [
+    2,
+    12.0
+   ],
+   "radial.R": [
+    3,
+    27.0
+   ],
+   "hand_twist.R": [
+    32,
+    28.0
+   ],
+   "spine_twist": [
+    2.0,
+    0.0
+   ],
+   "skin.forearmL~torso": [
+    0.05,
+    54.0
+   ],
+   "skin.forearmL~legs": [
+    0.05,
+    54.0
+   ],
+   "skin.forearmL~armR": [
+    0.394,
+    54.0
+   ],
+   "skin.forearmR~torso": [
+    0.054,
+    54.0
+   ],
+   "skin.forearmR~legs": [
+    0.054,
+    54.0
+   ],
+   "skin.forearmR~armL": [
+    0.394,
+    54.0
+   ],
+   "elbow_volume.L": [
+    0.759,
+    16.0
+   ],
+   "elbow_volume.R": [
+    0.514,
+    35.0
+   ],
+   "foot_slide": [
+    0.002,
+    16.5
+   ]
+  },
+  "floor": [
+   -0.0,
+   16,
+   "Foot.L"
+  ]
+ },
+ "Sleep_Bed_Idle.M": {
+  "violations": [],
+  "worst": {
+   "elbow.L": [
+    7.313,
+    87.5
+   ],
+   "knee.L": [
+    13.987,
+    15.5
+   ],
+   "wrist_flex.L": [
+    -1,
+    0.0
+   ],
+   "wrist_ext.L": [
+    1,
+    0.0
+   ],
+   "ulnar.L": [
+    2,
+    0.0
+   ],
+   "radial.L": [
+    -2,
+    0.0
+   ],
+   "hand_twist.L": [
+    32,
+    0.0
+   ],
+   "elbow.R": [
+    7.313,
+    90.0
+   ],
+   "knee.R": [
+    13.902,
+    0.0
+   ],
+   "wrist_flex.R": [
+    -1,
+    0.0
+   ],
+   "wrist_ext.R": [
+    1,
+    0.0
+   ],
+   "ulnar.R": [
+    2,
+    0.0
+   ],
+   "radial.R": [
+    -2,
+    0.0
+   ],
+   "hand_twist.R": [
+    32,
+    0.0
+   ],
+   "spine_twist": [
+    0.0,
+    0.0
+   ],
+   "skin.forearmL~torso": [
+    0.05,
+    90.0
+   ],
+   "skin.forearmL~legs": [
+    0.05,
+    90.0
+   ],
+   "skin.forearmL~armR": [
+    0.394,
+    0.0
+   ],
+   "skin.forearmR~torso": [
+    0.054,
+    90.0
+   ],
+   "skin.forearmR~legs": [
+    0.054,
+    90.0
+   ],
+   "skin.forearmR~armL": [
+    0.394,
+    0.0
+   ],
+   "elbow_volume.L": [
+    0.979,
+    0.0
+   ],
+   "elbow_volume.R": [
+    0.979,
+    0.0
+   ]
+  },
+  "floor": [
+   0.367,
+   45,
+   "Fingers.L"
+  ]
+ },
+ "Sleep_Bed_GetUp.M": {
+  "violations": [],
+  "worst": {
+   "elbow.L": [
+    60.143,
+    33.0
+   ],
+   "knee.L": [
+    99.339,
+    17.0
+   ],
+   "wrist_flex.L": [
+    0,
+    14.5
+   ],
+   "wrist_ext.L": [
+    1,
+    0.0
+   ],
+   "ulnar.L": [
+    2,
+    0.0
+   ],
+   "radial.L": [
+    0,
+    42.0
+   ],
+   "hand_twist.L": [
+    32,
+    0.0
+   ],
+   "elbow.R": [
+    93.715,
+    16.0
+   ],
+   "knee.R": [
+    109.444,
+    25.0
+   ],
+   "wrist_flex.R": [
+    0,
+    32.5
+   ],
+   "wrist_ext.R": [
+    10,
+    15.0
+   ],
+   "ulnar.R": [
+    2,
+    0.0
+   ],
+   "radial.R": [
+    3,
+    18.5
+   ],
+   "hand_twist.R": [
+    32,
+    0.0
+   ],
+   "spine_twist": [
+    2.0,
+    48.0
+   ],
+   "skin.forearmL~torso": [
+    0.05,
+    5.0
+   ],
+   "skin.forearmL~legs": [
+    0.05,
+    5.0
+   ],
+   "skin.forearmL~armR": [
+    0.394,
+    0.0
+   ],
+   "skin.forearmR~torso": [
+    0.054,
+    0.0
+   ],
+   "skin.forearmR~legs": [
+    0.054,
+    0.0
+   ],
+   "skin.forearmR~armL": [
+    0.394,
+    0.0
+   ],
+   "elbow_volume.L": [
+    0.759,
+    33.0
+   ],
+   "elbow_volume.R": [
+    0.514,
+    16.5
+   ],
+   "foot_slide": [
+    0.002,
+    33.0
+   ]
+  },
+  "floor": [
+   -0.0,
+   48,
+   "Foot.L"
+  ]
+ },
+ "Sleep_Bed_LieDown.F": {
+  "violations": [],
+  "worst": {
+   "elbow.L": [
+    60.324,
+    16.0
+   ],
+   "knee.L": [
+    99.026,
+    34.0
+   ],
+   "wrist_flex.L": [
+    0,
+    0.0
+   ],
+   "wrist_ext.L": [
+    1,
+    37.5
+   ],
+   "ulnar.L": [
+    2,
+    37.0
+   ],
+   "radial.L": [
+    0,
+    0.0
+   ],
+   "hand_twist.L": [
+    32,
+    45.0
+   ],
+   "elbow.R": [
+    83.295,
+    35.0
+   ],
+   "knee.R": [
+    109.631,
+    25.0
+   ],
+   "wrist_flex.R": [
+    0,
+    0.0
+   ],
+   "wrist_ext.R": [
+    10,
+    30.5
+   ],
+   "ulnar.R": [
+    2,
+    44.0
+   ],
+   "radial.R": [
+    3,
+    26.0
+   ],
+   "hand_twist.R": [
+    32,
+    28.0
+   ],
+   "spine_twist": [
+    2.0,
+    0.0
+   ],
+   "skin.forearmL~torso": [
+    0.037,
+    54.0
+   ],
+   "skin.forearmL~legs": [
+    0.038,
+    54.0
+   ],
+   "skin.forearmL~armR": [
+    0.356,
+    54.0
+   ],
+   "skin.forearmR~torso": [
+    0.04,
+    54.0
+   ],
+   "skin.forearmR~legs": [
+    0.043,
+    54.0
+   ],
+   "skin.forearmR~armL": [
+    0.356,
+    54.0
+   ],
+   "elbow_volume.L": [
+    0.748,
+    16.0
+   ],
+   "elbow_volume.R": [
+    0.57,
+    35.0
+   ],
+   "foot_slide": [
+    0.002,
+    16.5
+   ]
+  },
+  "floor": [
+   -0.0,
+   16,
+   "Foot.L"
+  ]
+ },
+ "Sleep_Bed_Idle.F": {
+  "violations": [],
+  "worst": {
+   "elbow.L": [
+    7.494,
+    0.0
+   ],
+   "knee.L": [
+    13.986,
+    90.0
+   ],
+   "wrist_flex.L": [
+    -1,
+    0.0
+   ],
+   "wrist_ext.L": [
+    1,
+    0.0
+   ],
+   "ulnar.L": [
+    2,
+    0.0
+   ],
+   "radial.L": [
+    -2,
+    0.0
+   ],
+   "hand_twist.L": [
+    32,
+    0.0
+   ],
+   "elbow.R": [
+    7.494,
+    0.0
+   ],
+   "knee.R": [
+    13.902,
+    87.5
+   ],
+   "wrist_flex.R": [
+    -1,
+    0.0
+   ],
+   "wrist_ext.R": [
+    1,
+    0.0
+   ],
+   "ulnar.R": [
+    2,
+    0.0
+   ],
+   "radial.R": [
+    -2,
+    0.0
+   ],
+   "hand_twist.R": [
+    32,
+    0.0
+   ],
+   "spine_twist": [
+    0.0,
+    0.0
+   ],
+   "skin.forearmL~torso": [
+    0.037,
+    90.0
+   ],
+   "skin.forearmL~legs": [
+    0.038,
+    90.0
+   ],
+   "skin.forearmL~armR": [
+    0.356,
+    0.0
+   ],
+   "skin.forearmR~torso": [
+    0.04,
+    0.0
+   ],
+   "skin.forearmR~legs": [
+    0.043,
+    90.0
+   ],
+   "skin.forearmR~armL": [
+    0.356,
+    0.0
+   ],
+   "elbow_volume.L": [
+    0.974,
+    90.0
+   ],
+   "elbow_volume.R": [
+    0.974,
+    90.0
+   ]
+  },
+  "floor": [
+   0.346,
+   90,
+   "Chest"
+  ]
+ },
+ "Sleep_Bed_GetUp.F": {
+  "violations": [],
+  "worst": {
+   "elbow.L": [
+    60.324,
+    33.0
+   ],
+   "knee.L": [
+    99.272,
+    17.0
+   ],
+   "wrist_flex.L": [
+    0,
+    14.0
+   ],
+   "wrist_ext.L": [
+    1,
+    0.0
+   ],
+   "ulnar.L": [
+    2,
+    0.0
+   ],
+   "radial.L": [
+    0,
+    41.5
+   ],
+   "hand_twist.L": [
+    32,
+    0.0
+   ],
+   "elbow.R": [
+    83.295,
+    16.0
+   ],
+   "knee.R": [
+    109.031,
+    25.0
+   ],
+   "wrist_flex.R": [
+    0,
+    32.5
+   ],
+   "wrist_ext.R": [
+    10,
+    15.0
+   ],
+   "ulnar.R": [
+    2,
+    0.0
+   ],
+   "radial.R": [
+    3,
+    17.5
+   ],
+   "hand_twist.R": [
+    32,
+    0.0
+   ],
+   "spine_twist": [
+    2.0,
+    48.0
+   ],
+   "skin.forearmL~torso": [
+    0.037,
+    5.0
+   ],
+   "skin.forearmL~legs": [
+    0.038,
+    5.0
+   ],
+   "skin.forearmL~armR": [
+    0.356,
+    0.0
+   ],
+   "skin.forearmR~torso": [
+    0.04,
+    0.0
+   ],
+   "skin.forearmR~legs": [
+    0.043,
+    0.0
+   ],
+   "skin.forearmR~armL": [
+    0.356,
+    0.0
+   ],
+   "elbow_volume.L": [
+    0.748,
+    33.0
+   ],
+   "elbow_volume.R": [
+    0.57,
+    16.0
+   ],
+   "foot_slide": [
+    0.002,
+    33.5
+   ]
+  },
+  "floor": [
+   -0.0,
+   48,
+   "Foot.L"
+  ]
+ }
+}

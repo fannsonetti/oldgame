@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PrimalWorldTerrain
+  m_Shader: {fileID: 4800000, guid: 8272e3198098c644e8cd28a33d265ef4, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Control:
+        m_Texture: {fileID: -601291879663447297, guid: 9dd57bf776af1324dabd5dedb788f56f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Control1:
+        m_Texture: {fileID: -5103114781316889089, guid: 9dd57bf776af1324dabd5dedb788f56f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Control2:
+        m_Texture: {fileID: 1334812049712632264, guid: 9dd57bf776af1324dabd5dedb788f56f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Control3:
+        m_Texture: {fileID: -5916809723283591647, guid: 9dd57bf776af1324dabd5dedb788f56f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Control4:
+        m_Texture: {fileID: 4940945600122583496, guid: 9dd57bf776af1324dabd5dedb788f56f, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Detail:
+        m_Texture: {fileID: 2800000, guid: 554768b126cce7f47bbe4966a50425f1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CameraVisibility: 1
+    - _CellSize: 0.5
+    - _DetailMean: 0.0508
+    - _DetailStrength: 0.5
+    - _DetailTile: 1.5
+    - _Variation: 0.07
+    m_Colors:
+    - _Color0: {r: 0.8, g: 0.72, b: 0.5, a: 1}
+    - _Color1: {r: 0.33, g: 0.48, b: 0.2, a: 1}
+    - _Color10: {r: 0.38, g: 0.32, b: 0.24, a: 1}
+    - _Color11: {r: 0.32, g: 0.3, b: 0.29, a: 1}
+    - _Color12: {r: 0.24, g: 0.36, b: 0.24, a: 1}
+    - _Color13: {r: 0.62, g: 0.34, b: 0.21, a: 1}
+    - _Color14: {r: 0.84, g: 0.63, b: 0.37, a: 1}
+    - _Color15: {r: 0.9, g: 0.88, b: 0.82, a: 1}
+    - _Color16: {r: 0.36, g: 0.34, b: 0.33, a: 1}
+    - _Color17: {r: 0.74, g: 0.72, b: 0.64, a: 1}
+    - _Color18: {r: 0.43, g: 0.51, b: 0.31, a: 1}
+    - _Color19: {r: 0.55, g: 0.42, b: 0.28, a: 1}
+    - _Color2: {r: 0.71, g: 0.62, b: 0.3, a: 1}
+    - _Color3: {r: 0.26, g: 0.46, b: 0.18, a: 1}
+    - _Color4: {r: 0.12, g: 0.33, b: 0.16, a: 1}
+    - _Color5: {r: 0.32, g: 0.37, b: 0.21, a: 1}
+    - _Color6: {r: 0.5, g: 0.52, b: 0.4, a: 1}
+    - _Color7: {r: 0.47, g: 0.44, b: 0.41, a: 1}
+    - _Color8: {r: 0.92, g: 0.94, b: 0.97, a: 1}
+    - _Color9: {r: 0.17, g: 0.15, b: 0.15, a: 1}
+    - _GrassCover0: {r: 0.090909086, g: 1, b: 0.90909094, a: 1}
+    - _GrassCover1: {r: 0.45454547, g: 0.7272727, b: 0.3181818, a: 0.045454543}
+    - _GrassCover2: {r: 0, g: 0, b: 0, a: 0}
+    - _GrassCover3: {r: 0.27272728, g: 0.045454543, b: 0, a: 0}
+    - _GrassCover4: {r: 0, g: 0.18181817, b: 0.6363636, a: 0.090909086}
+  m_BuildTextureStacks: []

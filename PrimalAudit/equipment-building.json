@@ -1,0 +1,290 @@
+{
+  "parts": [
+    {
+      "id": "bed",
+      "TotalHits": 5,
+      "components": 2,
+      "costs": [
+        "4 Stick",
+        "8 Thatch"
+      ],
+      "logs": []
+    },
+    {
+      "id": "butchering_table",
+      "TotalHits": 9,
+      "components": 4,
+      "costs": [
+        "8 Wood",
+        "2 Stick"
+      ],
+      "logs": []
+    },
+    {
+      "id": "campfire",
+      "TotalHits": 5,
+      "components": 2,
+      "costs": [
+        "6 Stone",
+        "2 Wood"
+      ],
+      "logs": []
+    },
+    {
+      "id": "cooking_spit_1",
+      "TotalHits": 4,
+      "components": 2,
+      "costs": [
+        "4 Stick"
+      ],
+      "logs": []
+    },
+    {
+      "id": "crafting_station",
+      "TotalHits": 6,
+      "components": 3,
+      "costs": [
+        "5 Wood",
+        "3 Stone"
+      ],
+      "logs": []
+    },
+    {
+      "id": "drying_rack",
+      "TotalHits": 11,
+      "components": 4,
+      "costs": [
+        "4 Wood",
+        "9 Stick"
+      ],
+      "logs": []
+    },
+    {
+      "id": "lean_to",
+      "TotalHits": 10,
+      "components": 4,
+      "costs": [
+        "2 Wood",
+        "1 Log",
+        "10 Thatch"
+      ],
+      "logs": [
+        [
+          0.103999995,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "research_table",
+      "TotalHits": 6,
+      "components": 3,
+      "costs": [
+        "4 Stick",
+        "2 Wood",
+        "2 Cord"
+      ],
+      "logs": []
+    },
+    {
+      "id": "skinning_frame",
+      "TotalHits": 11,
+      "components": 4,
+      "costs": [
+        "6 Wood",
+        "1 Log",
+        "2 Cord"
+      ],
+      "logs": [
+        [
+          0.0800000057,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "storage_chest",
+      "TotalHits": 8,
+      "components": 4,
+      "costs": [
+        "8 Wood",
+        "2 Cord"
+      ],
+      "logs": []
+    }
+  ],
+  "moves": [
+    {
+      "n": "HandAxe",
+      "interval": 0.604000032,
+      "damage": 20,
+      "stamina": 5.64358044,
+      "Duration": 0.564,
+      "ImpactTime": 0.282,
+      "durability": 40,
+      "edge": 25
+    },
+    {
+      "n": "StoneAxe",
+      "interval": 0.5974942,
+      "damage": 25,
+      "stamina": 9.099999,
+      "Duration": 0.557494164,
+      "ImpactTime": 0.278747082,
+      "durability": 120,
+      "edge": 40
+    },
+    {
+      "n": "WoodHammer",
+      "interval": 0.604000032,
+      "damage": 14,
+      "stamina": 6.640783,
+      "Duration": 0.564,
+      "ImpactTime": 0.282,
+      "durability": 40,
+      "edge": 0
+    },
+    {
+      "n": "Spear",
+      "interval": 0.855922461,
+      "damage": 30,
+      "stamina": 8.282512,
+      "Duration": 0.815922439,
+      "ImpactTime": 0.419152766,
+      "durability": 80,
+      "edge": 30
+    },
+    {
+      "n": "Harpoon",
+      "interval": 0.8898703,
+      "damage": 34,
+      "stamina": 9.099999,
+      "Duration": 0.848690867,
+      "ImpactTime": 0.43605423,
+      "durability": 80,
+      "edge": 30
+    },
+    {
+      "n": "Bow",
+      "interval": 0.325,
+      "damage": 30,
+      "stamina": 5.366563,
+      "Duration": 0,
+      "ImpactTime": 0,
+      "durability": 0,
+      "edge": 0
+    },
+    {
+      "n": "Slingshot",
+      "interval": 0.56,
+      "damage": 18,
+      "stamina": 2.8,
+      "Duration": 0.52,
+      "ImpactTime": 0.24000001,
+      "durability": 0,
+      "edge": 0
+    },
+    {
+      "n": "StoneMaul",
+      "interval": 2.176,
+      "damage": 45,
+      "stamina": 18.1999989,
+      "Duration": 1.98206985,
+      "ImpactTime": 1.095035,
+      "durability": 200,
+      "edge": 0
+    },
+    {
+      "n": "Club",
+      "interval": 0.7709216,
+      "damage": 30,
+      "stamina": 10.4,
+      "Duration": 0.730921566,
+      "ImpactTime": 0.365460783,
+      "durability": 150,
+      "edge": 0
+    },
+    {
+      "n": "SpikedClub",
+      "interval": 1.07519984,
+      "damage": 35,
+      "stamina": 11.7,
+      "Duration": 1.013124,
+      "ImpactTime": 0.506562,
+      "durability": 100,
+      "edge": 40
+    },
+    {
+      "n": "JawboneClub",
+      "interval": 0.6817432,
+      "damage": 32,
+      "stamina": 11.0227041,
+      "Duration": 0.6417432,
+      "ImpactTime": 0.3208716,
+      "durability": 90,
+      "edge": 40
+    },
+    {
+      "n": "FlintKnife",
+      "interval": 0.56,
+      "damage": 18,
+      "stamina": 2.1,
+      "Duration": 0.52,
+      "ImpactTime": 0.24000001,
+      "durability": 40,
+      "edge": 25
+    },
+    {
+      "n": "BoneKnife",
+      "interval": 0.56,
+      "damage": 18,
+      "stamina": 2.1,
+      "Duration": 0.52,
+      "ImpactTime": 0.24000001,
+      "durability": 40,
+      "edge": 30
+    },
+    {
+      "n": "AntlerPick",
+      "interval": 0.5974942,
+      "damage": 30,
+      "stamina": 6.453681,
+      "Duration": 0.557494164,
+      "ImpactTime": 0.278747082,
+      "durability": 120,
+      "edge": 50
+    },
+    {
+      "n": "StoneHoe",
+      "interval": 0.9174863,
+      "damage": 16,
+      "stamina": 7.589466,
+      "Duration": 0.8774863,
+      "ImpactTime": 0.482673824,
+      "durability": 150,
+      "edge": 0
+    },
+    {
+      "n": "StoneSickle",
+      "interval": 0.310433835,
+      "damage": 16,
+      "stamina": 2.1,
+      "Duration": 0.270433843,
+      "ImpactTime": 0.131966934,
+      "durability": 80,
+      "edge": 0
+    }
+  ],
+  "terrain": [
+    -3000,
+    -3000,
+    6000,
+    6000
+  ],
+  "spawn": [
+    0,
+    2.0090332,
+    0
+  ],
+  "prefab": "GameplayPlayer"
+}
