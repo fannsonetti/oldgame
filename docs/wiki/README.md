@@ -4,7 +4,7 @@ Open `index.html` in a browser. The wiki works locally without a server or depen
 
 ```powershell
 $data = Get-Content Assets\Primal\Resources\Crafting\AgeI.json -Raw
-Set-Content Wiki\recipes.js -Value ('window.RECIPES = ' + $data + ';') -Encoding utf8
+Set-Content docs\wiki\recipes.js -Value ('window.RECIPES = ' + $data + ';') -Encoding utf8
 ```
 
-Guides reflect the project source and `PrimalAudit/REPORT.md` at the time of writing. Review them when gameplay changes.
+Guides reflect the project source and `docs/audit/REPORT.md` at the time of writing. Review them when gameplay changes.

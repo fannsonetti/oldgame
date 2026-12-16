@@ -1,7 +1,7 @@
 # Primal — Progression, Balancing and Gameplay Audit (2026-12-15)
 
 Read-only audit. No game file, scene or asset was changed; nothing was rebalanced. The only things written are this report and `progression-sim/` (two Node scripts that read the live catalogs).
-The older `PrimalAudit/REPORT.md` was **not** used for conclusions. Its world-sample counts were used as a lead and cross-checked (boulders: my own scene query gives 6/23/74/225 within 50/100/200/400 m vs the sample's 5/22/72/218 — agrees).
+The older `docs/audit/REPORT.md` was **not** used for conclusions. Its world-sample counts were used as a lead and cross-checked (boulders: my own scene query gives 6/23/74/225 within 50/100/200/400 m vs the sample's 5/22/72/218 — agrees).
 
 **Evidence tags:** **[V]** verified in code/data, **[M]** modelled with an explicit assumption, **[U]** not verifiable without playing. Nothing here is player feedback.
 
@@ -241,4 +241,4 @@ Values for #4 computed with the same model as §4.1 (5 hand axes for hp 15). The
 * **Not checked in Play:** real swing durations, UI overhead, animal flee/aim difficulty, wolf encounters, hidden tutorials/tooltips, actual berry colours/poison share, whether the starter camp is intact at the player's spawn on every world.
 * The simulation ignores injuries, deaths, night, cooking, fire upkeep, and wasted trips; ordinary/struggling multipliers are my assumptions, not data.
 * Hit points per boulder use `max(12, 15·r)`; typical r not measured (table gives 12/15/20/30).
-* Scripts: `PrimalAudit/progression-sim/sim.js`, `sim2.js` (outputs `sim_out.json`, `sim2_out.json`).
+* Scripts: `docs/audit/progression-sim/sim.js`, `sim2.js` (outputs `sim_out.json`, `sim2_out.json`).
