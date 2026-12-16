@@ -125,7 +125,7 @@ namespace Primal.Gameplay
         BuildingPiece Aim(BuildingWorld world)
         {
             var cam = input.view ? input.view.transform : Camera.main ? Camera.main.transform : null;
-            return cam ? world.AimAt(new Ray(cam.position, cam.forward), transform, InteractReach, out aimPoint) : null;
+            return cam ? world.AimAt((input.view ? input.view.Aim : new Ray(cam.position, cam.forward)), transform, InteractReach, out aimPoint) : null;
         }
 
         // ------------------------------------------------------------------ placing a blueprint
@@ -134,7 +134,7 @@ namespace Primal.Gameplay
             hands.mouseClaimed = true; dismantle = 0;
             if (float.IsNaN(yaw)) yaw = Mathf.Round((input.view ? input.view.Yaw : transform.eulerAngles.y) / 15) * 15;
             var cam = input.view ? input.view.transform : Camera.main.transform;
-            Plan = world.Solve(Selected, new Ray(cam.position, cam.forward), transform, Snapping, step, yaw);
+            Plan = world.Solve(Selected, (input.view ? input.view.Aim : new Ray(cam.position, cam.forward)), transform, Snapping, step, yaw);
             ShowPreview(Selected, Plan);
             if (Input.GetMouseButtonDown(0) && Commit(world)) return;
             var def = Selected;
@@ -399,7 +399,7 @@ namespace Primal.Gameplay
             bool press = LocalPlayerInput.Pressed("Interact");
             string key = KeyName("Interact");
             var cam = input.view ? input.view.transform : Camera.main ? Camera.main.transform : null;
-            var stored = cam && !hands.Hauling ? StorageRack.Aimed(rack, new Ray(cam.position, cam.forward)) : null;
+            var stored = cam && !hands.Hauling ? StorageRack.Aimed(rack, (input.view ? input.view.Aim : new Ray(cam.position, cam.forward))) : null;
             bool busy = hands.PickingUp || hands.Attacking || hands.IsEating || hands.IsTreating || hands.Aiming || hands.buildBusy;
             int count = StorageRack.All(rack).Count;
             tip.Begin(rack.def.displayName, stored != null ? $"{Items.Name(stored.Stack)} · {stored.size.x:F1} m" + (rack.def.IsLogHolder ? $" · {stored.size.y * 100:F0} cm across" : "") : count == 0 ? "Empty" : $"{count} stored");

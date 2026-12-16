@@ -30,8 +30,8 @@
     {"id":"onionseeds_tend","name":"Growing trial","sample":"OnionSeeds","seconds":12,"outcome":"destroy","reveals":["concept.agriculture"],"about":"Plant a seed in packed ground and in broken ground, water each differently and compare them. The sample is used up.","requires":["technique.sowing","stone.heavy"]}
   ],
   "engrams": [
-    {"id":"stone_hoe","name":"Stone hoe","icon":"StoneHoe","requires":["concept.agriculture","technique.hafting","stone.heavy"],"reveal":["concept.agriculture"],"about":"A flat stone lashed across a long handle, to break grassland into soil that can be planted."},
-    {"id":"stone_sickle","name":"Stone sickle","icon":"StoneSickle","requires":["concept.agriculture","wheat.ears","flint.edge","technique.hafting"],"after":["stone_hoe"],"reveal":["concept.agriculture"],"about":"Flint teeth set in a curved handle. It reaps ripe wheat several stalks at a time."},
-    {"id":"watering_vessel","name":"Watering vessel","icon":"WateringVessel","requires":["concept.agriculture","wood.grain","technique.binding"],"after":["stone_hoe"],"reveal":["concept.agriculture"],"about":"A hollowed wooden vessel sealed with fat, to carry water to dry fields."}
+    {"id":"stone_hoe", "level": 17,"name":"Stone hoe","icon":"StoneHoe","requires":["concept.agriculture","technique.hafting","stone.heavy"],"reveal":["concept.agriculture"],"about":"A flat stone lashed across a long handle, to break grassland into soil that can be planted."},
+    {"id":"stone_sickle", "level": 17,"name":"Stone sickle","icon":"StoneSickle","requires":["concept.agriculture","wheat.ears","flint.edge","technique.hafting"],"after":["stone_hoe"],"reveal":["concept.agriculture"],"about":"Flint teeth set in a curved handle. It reaps ripe wheat several stalks at a time."},
+    {"id":"watering_vessel", "level": 17,"name":"Watering vessel","icon":"WateringVessel","requires":["concept.agriculture","wood.grain","technique.binding"],"after":["stone_hoe"],"reveal":["concept.agriculture"],"about":"A hollowed wooden vessel sealed with fat, to carry water to dry fields."}
   ]
 }

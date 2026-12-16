@@ -513,11 +513,13 @@ namespace Primal.Gameplay
         }
 
         // Transport adapters send this authoritative state; restrictions are derived locally.
-        [Serializable] public struct Snapshot { public float head, torso, leftArm, rightArm, leftLeg, rightLeg; public uint sequence; public byte severed; public byte[] bleed, stain, bruising; public ushort[] stabs; public ContactMark[] marks; public byte bandaged; public byte[] bandageBlood, bandageDirt, embedded, lodged; public ushort organs; public byte[] wound, fracture, contamination, infection;
+        [Serializable] public struct Snapshot { public float head, torso, leftArm, rightArm, leftLeg, rightLeg; public uint sequence; public byte severed, mesh; public byte[] bleed, stain, bruising; public ushort[] stabs; public ContactMark[] marks; public byte bandaged; public byte[] bandageBlood, bandageDirt, embedded, lodged; public ushort organs; public byte[] wound, fracture, contamination, infection;
             /// <summary>Blood lost, 0 = none (so older saves and peers load whole); fainted; splinted parts; the bandage and medicine item on each part, and the medicine's strength left.</summary>
             public byte bloodLost, toxin; public bool unconscious, poisoned; public byte splinted; public byte[] bandageKind, medicine, medicineKind; }
+        /// <summary>Which body meshes the wound triangles of a save count on: 1 = the survivors of 12-16.</summary>
+        const byte BodyMesh = 1;
         uint receivedSequence; bool receivedSnapshot;
-        public Snapshot Capture(uint sequence) => new Snapshot { head=head.current,torso=torso.current,leftArm=leftArm.current,rightArm=rightArm.current,leftLeg=leftLeg.current,rightLeg=rightLeg.current,sequence=sequence,severed=(byte)severed,bleed=Pack(bleed),stain=Pack(stain),bruising=Pack(bruising),stabs=stabs.ToArray(),marks=marks.ToArray(),bandaged=(byte)bandaged,bandageBlood=Pack(bandageBlood),bandageDirt=Pack(bandageDirt),embedded=(byte[])embedded.Clone(),lodged=(byte[])lodged.Clone(),organs=(ushort)organs,wound=Pack(wound),fracture=Pack(fracture),contamination=Pack(contamination),infection=Pack(infection),
+        public Snapshot Capture(uint sequence) => new Snapshot { head=head.current,torso=torso.current,leftArm=leftArm.current,rightArm=rightArm.current,leftLeg=leftLeg.current,rightLeg=rightLeg.current,sequence=sequence,mesh=BodyMesh,severed=(byte)severed,bleed=Pack(bleed),stain=Pack(stain),bruising=Pack(bruising),stabs=stabs.ToArray(),marks=marks.ToArray(),bandaged=(byte)bandaged,bandageBlood=Pack(bandageBlood),bandageDirt=Pack(bandageDirt),embedded=(byte[])embedded.Clone(),lodged=(byte[])lodged.Clone(),organs=(ushort)organs,wound=Pack(wound),fracture=Pack(fracture),contamination=Pack(contamination),infection=Pack(infection),
             bloodLost=(byte)Mathf.CeilToInt((1-Mathf.Clamp01(blood))*255),unconscious=unconscious,toxin=(byte)Mathf.CeilToInt(toxin*255),poisoned=poisoned,splinted=(byte)splinted,bandageKind=(byte[])bandageKind.Clone(),medicine=Pack(medicine),medicineKind=(byte[])medicineKind.Clone() };
         static void Unpack(byte[] packed, float[] into) { for (int i = 0; i < 6; i++) into[i] = packed != null ? packed[i] / 255f : 0; }
         static byte[] Pack(float[] values) =>Array.ConvertAll(values, v => (byte)Mathf.CeilToInt(Mathf.Clamp01(v) * 255));
@@ -534,6 +536,7 @@ namespace Primal.Gameplay
         /// record from before wounds were saved, a dead body, or one that fails validation.</summary>
         public bool Restore(Snapshot saved)
         {
+            if (saved.mesh != BodyMesh) { saved.stabs = null; saved.marks = null; } // the old bodies' triangles: the wounds stay, their spots are unknown
             if(!hasStateAuthority || saved.bleed == null || saved.head <= 0 || saved.torso <= 0 || !Load(saved)) return false;
             lostEarlier = severed; Array.Clear(restTime, 0, 6); StateChanged?.Invoke(); return true;
         }

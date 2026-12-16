@@ -1,0 +1,60 @@
+RAUK   /   TWO PHASES     •     24 fps
+ 53 bones   /   36 body actions + 1 independent growth action
+ 
+ Choose an action on Crimson_Rig in the Action Editor. Start at frame 1.
+ Walk and run loop in place. The armored turn covers 28.8 degrees in 52 intervals.
+ The exposed turn covers 90 degrees in 26. Phase 2 starts with the helmet
+ and all dorsal plates scaled to zero. The tail club stays attached.
+ 
+ Both Charge actions end at speed. Match the end Root displacement and
+ start ChargeHit, ChargeMiss or ChargeCollision on the same pose.
+ Use the same offset convention for BodySlam Takeoff > Airborne > Landing.
+ Airborne uses 4.214 m of horizontal travel over 30 intervals and a 1.916 m
+ rise at the apex. Adjust the horizontal Root curve for a different distance.
+ 
+ The helmet uses Plate.Helmet and the back uses Plate.01 through Plate.06.
+ Each Shard mesh has its own bone under a plate. ShardEruption ends empty.
+ For regrowth, switch the body to another Phase 1 action and play
+ Overlay_ShardRegrowth on the separate empty Rauk • Regrowth, from frame 1.
+ Its Growth property drives the ten shard objects only. Use an NLA strip on
+ that empty to offset regrowth to any time. Keep Growth at 1 when fully armed.
+ The two mantle meshes follow the underlying skeleton. No game logic is included.
+ 
+ ACTION                                 FRAMES    POSE MARKERS
+ Crimson_Roar                            109      
+Final_Death                             116      7 Reel   31 Buckle   45 Chest   54 Head   66 Club   77 Still
+Overlay_ShardRegrowth                    96      
+P1_BodySlam_Airborne                     31      16 Apex
+P1_BodySlam_Landing                      39      1 Contact   4 Crush
+P1_BodySlam_Takeoff                      24      18 Compress   24 Launch
+P1_Charge                                56      16 Drive   30 Full pace   56 Branch
+P1_ChargeCollision                      129      3 Collision   18 Stunned   92 Regain balance
+P1_ChargeHit                             44      4 Strike   9 Drive through
+P1_ChargeMiss                            66      14 Overshoot   24 Skid   53 Halt
+P1_GroundSlam                            58      35 Impact
+P1_Hit                                   23      4 Recoil
+P1_Idle                                 109      
+P1_Run                                   21      
+P1_ShardEruption                         71      30 Release   46 Spent
+P1_Stagger                               46      13 Stumble
+P1_Swipe                                 56      18 Load   27 Strike   38 Plant
+P1_TailSweep                             73      23 Coil   33 Club impact   40 Follow through
+P1_Turn                                  53      13 Plant   38 Plant
+P1_Walk                                  37      
+P2_Bite                                  45      21 Bite   29 Wrench
+P2_Charge                                41      10 Drive   19 Full pace   41 Branch
+P2_ChargeCollision                      118      3 Collision   16 Stunned   84 Regain balance
+P2_ChargeHit                             34      3 Strike   7 Drive through
+P2_ChargeMiss                            51      11 Overshoot   18 Skid   41 Halt
+P2_Hit                                   18      4 Recoil
+P2_Idle                                  85      
+P2_RadialSlam                            52      20 Rear   28 Radial impact   31 Compress
+P2_Rampage                              113      16 Rake   36 Backhand   58 Bite   96 Crush
+P2_RapidSlams                            78      25 Impact 1   42 Impact 2   59 Impact 3
+P2_Run                                   17      
+P2_Stagger                               39      13 Stumble
+P2_Swipe                                 35      11 Load   17 Strike   24 Plant
+P2_TailSweep                             51      14 Coil   21 Club impact   25 Follow through
+P2_Turn                                  27      
+P2_Walk                                  29      
+Transition_ShellBreak                   140      23 Rupture   40 Recoil   79 Anguished roar   140 Shattered stance

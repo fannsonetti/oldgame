@@ -1,0 +1,43 @@
+ADULT SURVIVORS    /    Primary appearance review
+
+Open Adult_Appearance.blend. In the Outliner select Male | Adult controls or
+Female | Adult controls. Use Object Properties > Custom Properties on the armature.
+Use Pose Position for live skeletal adjustments. No scripts or custom UI are needed.
+
+The first six sliders act independently on each base. All 24 fine controls retain
+their original properties and ranges. The comparison sheets leave those at zero.
+Reset the primary settings to 50, 50, 50, 0, 0, 34 and fine settings to zero for
+the approved original silhouettes. The baseline heights are 1.80 m and 1.62 m.
+
+00A  Height              0–100    -23% to +23% around the fine height setting
+00B  Weight              0–100    Lean to full, with regional volume distribution
+00C  Muscularity         0–100    Upper back, shoulders, arms and legs
+00D  Masculinity         0–100    Neck, shoulder span and rib cage
+00E  Femininity          0–100    Waist taper, pelvis, upper thighs and shoulders
+00F  Adult age           20–59    Stature, back, shoulders and weight distribution
+
+Height is a relative control. The measurements on sheet 01 are resulting heights.
+Age is an illustrative adult range, with no change to the original facial design.
+Both contour controls may be applied at once. Neither switches the selected base.
+Controls 01 through 24 remain additive or multiplicative fine adjustments.
+The primary inputs never write back to those values. Adjust the rig properties
+instead of setting the driven shape keys or driven transforms directly.
+
+Both rigs retain 53 bones. Use Head, Hand.L and Hand.R for future attachments.
+Fitted layers will need corresponding weights, contour deltas and clearance keys.
+Retain the driven floor compensation when separating later root motion.
+The existing hair and clothing stay on the meshes. Fit | Nape provides clearance
+for the original female hair. Texture maps remain packed and unchanged.
+
+Static checks cover the two bases, six comparison builds, individual limits,
+mixed primary extremes and a sample of combined settings. Arbitrary stacked
+extremes, animation retargeting, fitted gear and game export remain unverified.
+
+SHEET 01    /    Shared settings on both bases
+Build                     Height   Weight   Muscle    Masc.    Fem.     Age
+Reference                      50      50      50       0       0      34
+Tall & lean                    91       9      19      10      12      22
+Short & heavy                  12      88      34       7      48      54
+Powerful                       74      32     100      95       0      30
+Tapered waist                  58      35      47       0      97      27
+Heavy & strong                 31      95      91      58      21      45

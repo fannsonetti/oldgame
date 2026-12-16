@@ -13,8 +13,8 @@ namespace Primal
         FurJacket = 1 << 24, FurLeggings = 1 << 25, FurBoots = 1 << 26, FurMitts = 1 << 27, FurCap = 1 << 28 }
 
     /// <summary>
-    /// Wearable clothing over the bare bodies: the loincloth is its own mesh skinned to the body's skeleton, and so is
-    /// every other piece, a shell tailored from the body itself (see ClothingArt).
+    /// Hair and wearable clothing over the bare bodies: every piece is its own mesh skinned to the body's skeleton,
+    /// modelled, or a shell tailored from the body itself (see ClothingArt).
     /// </summary>
     public static class CharacterOutfit
     {
@@ -55,6 +55,7 @@ namespace Primal
         /// </summary>
         static readonly Dictionary<Outfit, (string set, string mesh)> modelled = new Dictionary<Outfit, (string, string)>
         {
+            { Outfit.Loincloth, ("Survivor", "Braies") }, { Outfit.HideDress, ("Survivor", "Shift") }, // the starting linen
             { Outfit.HeavyHelmet, ("HeavyAssault", "HAHelmet") }, { Outfit.HeavyChestplate, ("HeavyAssault", "HAChestplate") },
             { Outfit.HeavyGauntlets, ("HeavyAssault", "HAGauntlets") },
             { Outfit.HeavyLeggings, ("HeavyAssault", "HALeggings") }, { Outfit.HeavyBoots, ("HeavyAssault", "HABoots") },
@@ -79,8 +80,21 @@ namespace Primal
         /// <summary>The item a flag shows.</summary>
         public static ItemId ItemOf(Outfit piece) => Array.Find(pieces, p => p.piece == piece).item;
 
-        /// <summary>Pieces worn over the hips, in place of the loincloth: the body tucks its details away under them.</summary>
-        const Outfit OverHips = Outfit.Loincloth | Outfit.Leggings | Outfit.HeavyLeggings | Outfit.FiberSkirt | Outfit.WoodLegGuards | Outfit.FurLeggings;
+        const Outfit OverFeet = Outfit.HideBoots | Outfit.FurBoots | Outfit.HeavyBoots;
+
+        /// <summary>Headgear that covers the whole scalp, modelled to the bare head: the hair is put away under it.</summary>
+        const Outfit OverHair = Outfit.HeavyHelmet | Outfit.HideCap | Outfit.FurCap;
+
+        const Outfit OnHead = OverHair | Outfit.Headband | Outfit.WoodHelmet;
+
+        /// <summary>Leaves only the shadow of everything worn or grown on the head.</summary>
+        public static void HideHead(SkinnedMeshRenderer body, bool hide)
+        {
+            if (!body) return;
+            foreach (Transform piece in body.transform)
+                if (piece.name == "Hair" || piece.name == "Beard" || Enum.TryParse(piece.name, out Outfit worn) && (worn & OnHead) != 0)
+                    piece.GetComponent<Renderer>().shadowCastingMode = hide ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : body.shadowCastingMode;
+        }
 
         /// <summary>The modelled steel set (ClothingArt loads its meshes instead of tailoring them).</summary>
         public const Outfit HeavyAssault = Outfit.HeavyHelmet | Outfit.HeavyChestplate | Outfit.HeavyGauntlets | Outfit.HeavyLeggings | Outfit.HeavyBoots;
@@ -139,20 +153,22 @@ public static void Show(SkinnedMeshRenderer body, Material material, CharacterKi
             foreach (var p in pieces)
             {
                 var cloth = body.transform.Find(p.piece.ToString());
-                bool on = (worn & p.piece) != 0;
-                if (on && !cloth) cloth = p.piece == Outfit.Loincloth
-                    ? Tie(body, material, "Characters/Bodies/Loincloth_" + look.BodyName(kind))
-                    : Fit(body, material, p.piece, look.BodyName(kind));
+                bool on = (worn & p.piece) != 0 && (p.piece != Outfit.Loincloth || (worn & Outfit.HideDress) == 0); // the shift hangs over the braies
+                if (on && !cloth) cloth = Fit(body, material, p.piece, look.BodyName(kind));
                 if (cloth) cloth.gameObject.SetActive(on);
             }
-            Tuck(body, worn);
+            material.SetFloat("_HideFeet", (worn & OverFeet) != 0 ? 1 : 0); // toes never poke through a closed boot
+            Grow(body, material, look.BodyName(kind), "Hair", (worn & OverHair) == 0);
+            if (kind == CharacterKind.Caveman) Grow(body, material, look.BodyName(kind), "Beard", (worn & Outfit.HeavyHelmet) == 0);
         }
 
-        /// <summary>Draws the small body details away while something covers the hips. Call again after swapping the body mesh.</summary>
-        public static void Tuck(SkinnedMeshRenderer body, Outfit worn)
+        // hair and beard: their own meshes, painted from the body's atlas, so the hair colour choice reaches them
+        static void Grow(SkinnedMeshRenderer body, Material material, string bodyName, string name, bool on)
         {
-            int shape = body && body.sharedMesh ? body.sharedMesh.GetBlendShapeIndex(ClothingArt.Tuck) : -1;
-            if (shape >= 0) body.SetBlendShapeWeight(shape, (worn & OverHips) != 0 ? 100 : 0);
+            if (!body.sharedMesh.name.StartsWith(bodyName)) return; // some other creature wearing a survivor's rig
+            var hair = body.transform.Find(name);
+            if (on && !hair) { var mesh = ClothingArt.Grown(bodyName, name); if (mesh) hair = Attach(body, material, name, mesh, body.bones).transform; }
+            if (hair) hair.gameObject.SetActive(on);
         }
 
         // a tailored shell: made from this body, so it takes the body's bones as they are. The body's material is shared
@@ -180,48 +196,5 @@ public static void Show(SkinnedMeshRenderer body, Material material, CharacterKi
             return renderer;
         }
 
-        // a second skinned renderer driven by the body's own bones, matched by name
-        static Transform Tie(SkinnedMeshRenderer body, Material material, string resource)
-        {
-            var prefab = Resources.Load<GameObject>(resource);
-            var source = prefab ? prefab.GetComponentInChildren<SkinnedMeshRenderer>() : null;
-            if (!source) { Debug.LogError("[Primal] Missing clothing mesh " + resource); return null; }
-            var rig = new Dictionary<string, Transform>();
-            foreach (var bone in body.bones) rig[bone.name] = bone;
-            var bones = new Transform[source.bones.Length];
-            for (int i = 0; i < bones.Length; i++)
-                if (!rig.TryGetValue(source.bones[i].name, out bones[i])) { Debug.LogError("[Primal] " + resource + " needs a bone the body lacks: " + source.bones[i].name); return null; }
-            var mesh = Standoff(resource, source);
-            var renderer = Attach(body, material, Outfit.Loincloth.ToString(), mesh, bones);
-            var garment = renderer.gameObject.AddComponent<Garment>(); garment.intact = mesh; garment.sameRig = false;
-            return renderer.transform;
-        }
-
-        // The modelled cloth rests 4 mm off the skin, so a thigh swinging forward pokes through it. Each wearer's shape gets
-        // one copy with every vertex lifted to at least this far from the body, away from the nearest skin.
-        const float Clearance = .02f;
-        static readonly Dictionary<string, Mesh> standoff = new Dictionary<string, Mesh>();
-        static Mesh Standoff(string resource, SkinnedMeshRenderer cloth)
-        {
-            if (standoff.TryGetValue(resource, out var done) && done) return done;
-            var bare = Resources.Load<GameObject>(resource.Replace("Loincloth_", ""));
-            var skin = bare ? bare.GetComponentInChildren<SkinnedMeshRenderer>() : null;
-            if (!skin) return cloth.sharedMesh;
-            var mesh = UnityEngine.Object.Instantiate(cloth.sharedMesh); mesh.name = cloth.sharedMesh.name + " standoff";
-            float unit = 1 / Mathf.Max(1e-5f, Mathf.Abs(cloth.transform.lossyScale.x)), want = Clearance * unit;
-            var toBody = skin.transform.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
-            var from = cloth.sharedMesh.vertices; var to = mesh.vertices; var normals = mesh.normals; var body = skin.sharedMesh.vertices;
-            for (int i = 0; i < from.Length; i++)
-            {
-                var p = toBody.MultiplyPoint3x4(from[i]); float best = float.MaxValue; var near = Vector3.zero;
-                foreach (var q in body) { float d = (q - p).sqrMagnitude; if (d < best) { best = d; near = q; } }
-                best = Mathf.Sqrt(best);
-                if (best >= want) continue;
-                var away = best > 1e-6f ? (p - near) / best : normals[i];
-                to[i] = from[i] + (toBody.inverse.MultiplyVector(away)) * (want - best);
-            }
-            mesh.vertices = to; mesh.RecalculateBounds();
-            return standoff[resource] = mesh;
-        }
     }
 }

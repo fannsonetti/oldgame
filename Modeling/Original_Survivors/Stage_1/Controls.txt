@@ -1,0 +1,81 @@
+ORIGINAL SURVIVORS     /     01    BODY REVIEW
+Blender 5.3     •     Cavemen_PS1.blend     •     original packed 128 × 128 maps
+
+Use Original_Survivors.blend for editing. Choose either Proportion rig in the Outliner.
+Open Object Properties > Custom Properties. All 24 settings run from -1 to +1.
+Zero restores the original body. Settings on the two armatures are independent.
+Keep the shape keys driven. Work in Pose Position to see skeletal adjustments.
+The rigs stand apart to allow wide builds. Hide the other rig for very large silhouettes.
+The separate fist and grip files hold static rotations without actions or keyframes.
+
+SKELETON AND FIT
+Both armatures keep the original 21 bone names, rest transforms and hierarchy.
+Each hand adds a Fingers master and five three-joint chains.
+IndexBase, MiddleBase, RingBase and LittleBase lead to FingerTip1 through FingerTip4,
+then IndexEnd, MiddleEnd, RingEnd and LittleEnd. Thumb, ThumbMid and ThumbTip are
+independent. L and R are anatomical sides. The five toes share the original Toes bone.
+Use Hand.L or Hand.R for equipment. The grip file includes a bone-parented gauge.
+The original hair and loincloth remain on the original mesh for this checkpoint.
+Headwear can follow Head. Future fitted gear needs the same weights and corresponding
+driven shape deltas, including clearances. The additional female nape keys fit the
+original hair. Shape changes alone do not reproduce the skeletal settings.
+Height uses uniform rig scale. Leg and foot settings compensate rig Z for floor contact.
+Keep motion separate from the driven scale and Z channels during later integration.
+
+REVIEW SCOPE
+Static rest, fist and handle poses, individual control endpoints and the mixes below.
+Original open garment edges are retained. No final animation, export or gear testing.
+Arbitrary stacked limits can still clip. No creator, growth stages or gameplay changes.
+
+CONTROLS
+01  Height
+02  Head size
+03  Head width
+04  Head height
+05  Neck length
+06  Neck thickness
+07  Shoulder width
+08  Chest width
+09  Chest depth
+10  Torso length
+11  Waist width
+12  Hip width
+13  Upper arm length
+14  Upper arm thickness
+15  Forearm length
+16  Forearm thickness
+17  Hand size
+18  Thigh length
+19  Thigh thickness
+20  Calf length
+21  Calf thickness
+22  Foot size
+23  Muscularity
+24  Body fat
+
+MIXES FROM SHEET 03
+All omitted settings use zero.
+
+01 Original
+M   all zero
+F   all zero
+
+02 Athletic
+M   01 = +0.10   07 = +0.22   08 = +0.28   09 = +0.11   14 = +0.28   15 = +0.14   18 = +0.21   19 = +0.15   20 = +0.12   23 = +0.57
+F   01 = +0.09   02 = -0.12   07 = +0.20   08 = +0.22   09 = +0.14   10 = +0.08   14 = +0.10   18 = +0.15   20 = +0.31   23 = +0.38
+
+03 Stocky
+M   01 = -0.10   02 = +0.22   07 = +0.09   10 = -0.20   11 = +0.42   12 = +0.42   18 = -0.25   19 = +0.20   20 = -0.10   24 = +0.65
+F   02 = +0.15   07 = +0.16   11 = +0.22   12 = +0.52   18 = -0.28   19 = +0.15   20 = -0.17   24 = +0.70
+
+04 Large extremities
+M   02 = +0.90   03 = +0.24   05 = +0.18   06 = +0.45   07 = +0.50   10 = -0.50   13 = +0.22   14 = +0.34   15 = +0.24   16 = +0.51   17 = +0.86   18 = -0.78   20 = -0.67   22 = +0.80
+F   02 = +0.86   03 = +0.27   05 = +0.18   06 = +0.38   07 = +0.60   10 = -0.49   13 = +0.40   15 = +0.25   16 = +0.35   17 = +0.90   18 = -0.70   20 = -0.58   22 = +0.84
+
+05 Long limbs
+M   01 = +0.05   02 = -0.67   04 = +0.22   05 = +0.52   06 = -0.49   07 = +0.33   08 = -0.27   10 = +0.63   11 = -0.38   13 = +0.66   14 = -0.46   15 = +0.49   16 = -0.40   18 = +0.75   19 = -0.41   20 = +0.71   21 = -0.28   22 = -0.10
+F   02 = -0.62   04 = +0.22   05 = +0.44   06 = -0.38   07 = +0.17   08 = -0.18   10 = +0.63   11 = -0.35   13 = +0.54   14 = -0.34   15 = +0.63   16 = -0.38   18 = +0.79   19 = -0.28   20 = +0.78   21 = -0.41
+
+06 Heavy upper body
+M   02 = -0.52   06 = +0.31   07 = +0.77   08 = +0.68   09 = +0.49   10 = -0.22   14 = +0.69   16 = +0.58   17 = +0.44   19 = +0.45   21 = +0.54   23 = +0.89
+F   02 = -0.41   06 = +0.34   07 = +0.67   08 = +0.48   09 = +0.39   10 = -0.25   14 = +0.56   16 = +0.61   17 = +0.41   19 = +0.48   21 = +0.52   23 = +0.85

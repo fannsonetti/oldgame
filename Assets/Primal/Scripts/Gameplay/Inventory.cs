@@ -15,7 +15,13 @@ namespace Primal.Gameplay
         MushroomWitchHat, MushroomNodding, MushroomNeedle, MushroomTriplet, MushroomSpikedCrown, MushroomShattered, MushroomClaw, MushroomThornstalk, MushroomCorkscrew,
         MushroomFloppy, MushroomMelting, MushroomOnionDome, MushroomLoopy, MushroomChandelier, MushroomCrystalCrown, MushroomLantern, MushroomHaloPagoda, MushroomAnemone,
         Buttercup, Foxglove, Harebell, Plantain, Comfrey,
-        Wheat, WheatSeeds, Carrot, CarrotSeeds, Potato, PoisonousPotato, Onion, OnionSeeds, StoneHoe, StoneSickle, WateringVessel, Torch, LitTorch, Antler } // saved as numbers: append only
+        Wheat, WheatSeeds, Carrot, CarrotSeeds, Potato, PoisonousPotato, Onion, OnionSeeds, StoneHoe, StoneSickle, WateringVessel, Torch, LitTorch, Antler,
+        StonePick, HideSleepingBag, ThatchFoundation, ThatchWall, ThatchDoorframe, ThatchDoor, ThatchCeiling, SlopedThatchRoof, 
+        SlopedThatchWallLeft, SlopedThatchWallRight, MortarAndPestle, Narcotic, Sparkpowder, StandingTorch, Spyglass, CookingPot, 
+        Compass, Bola, SmallCropPlot, WoodenShield, WoodenRamp, WoodenLadder, CementingPaste, WoodenRaft, 
+        FeedingTrough, LesserAntidote, LargeStorageBox, RefiningForge, MetalPick, MetalHatchet, TranquilizerArrow, WallTorch, 
+        Scissors, Parachute, Crossbow, StoneFoundation, StoneWall, StoneDoorframe, StoneDoor, StoneWindow, 
+        StoneCeiling, StonePillar, StoneStairs, BearTrap, LargeBearTrap, MetalSickle } // saved as numbers: append only
 
     /// <summary>Where a wearable item goes. Order matches the equipment slots after the pack: append only (saved by slot).</summary>
     public enum Wear { None, Head, Torso, Hands, Legs, Feet, Waist, Back, Neck }
@@ -168,6 +174,7 @@ namespace Primal.Gameplay
         };
         public static Info Get(ItemId id)
         {
+            if (DummyItems.Is(id)) return DummyItems.Get(id);
             if (id >= ItemId.Wheat) return farming[id - ItemId.Wheat];
             var forage = ForageArt.Get(id);
             if (forage == null) return table[(int)id];
@@ -188,7 +195,7 @@ namespace Primal.Gameplay
         public static bool IsTorch(ItemId id) => id == ItemId.Torch || id == ItemId.LitTorch;
         /// <summary>What a drawn weapon shoots; None for anything that is not aimed and drawn.</summary>
         public static ItemId Ammo(ItemId weapon) => weapon == ItemId.Bow ? ItemId.Arrow : weapon == ItemId.Slingshot ? ItemId.Stone : ItemId.None;
-        public static bool Known(ItemId id) => ((uint)id < table.Length || ForageArt.Get(id) != null || id >= ItemId.Wheat && id - ItemId.Wheat < farming.Length) && id != ItemId.FlintFlake && id != ItemId.HeavyAssaultPauldrons && id != ItemId.WoodShoulders;
+        public static bool Known(ItemId id) => DummyItems.Is(id) || ((uint)id < table.Length || ForageArt.Get(id) != null || id >= ItemId.Wheat && id - ItemId.Wheat < farming.Length) && id != ItemId.FlintFlake && id != ItemId.HeavyAssaultPauldrons && id != ItemId.WoodShoulders;
         /// <summary>Wear points a tool, weapon or garment takes before it breaks: crafting, blows, sharpening and absorbed hits all spend it. 0: never wears.</summary>
         public static int CraftDurability(ItemId id)
         {

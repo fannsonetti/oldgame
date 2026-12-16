@@ -1,0 +1,44 @@
+﻿RAUK    /    ACTION LIBRARY
+24 fps   •   42 bones   •   26 actions
+
+Select Crimson_Rig and choose an action in the Action Editor. Each action starts at frame 1.
+The timing marks belong to each action. Walk and run cycle in place. Turns rotate 90 degrees.
+Charges, the body slam, bite, rampage and final fall include root displacement.
+The six dorsal plates eject in sequence during the break and scale out after release.
+The brow and tail club remain attached. Crimson_Roar retains the original motion and restores plate visibility.
+
+The time at left is relative to the beginning of each preview. Frame numbers are local to each action.
+
+ARMORED
+00:00.00    P1_Idle                      1–109    
+00:05.08    P1_Walk                      1–37     
+00:08.08    P1_Run                       1–21     
+00:10.58    P1_Turn                      1–39     
+00:12.75    P1_Hit                       1–23     4 Recoil
+00:14.25    P1_Stagger                   1–46     13 Stumble
+00:16.71    P1_Charge                    1–69     44 Impact   51 Brake
+00:20.12    P1_Spin                      1–63     31 Shoulder sweep   41 Club sweep
+00:23.29    P1_BodySlam                  1–61     32 Flank impact
+00:26.38    P1_GroundSlam                1–58     35 Impact
+00:29.33    P1_Swipe                     1–51     26 Sweep
+
+SHELL BREAK
+00:00.00    Transition_ShellBreak        1–140    23 Rupture   40 Recoil   79 Anguished roar   140 Shattered stance
+
+SHATTERED
+00:00.00    P2_Idle                      1–85     
+00:04.08    P2_Walk                      1–29     
+00:06.42    P2_Run                       1–17     
+00:08.42    P2_Turn                      1–27     
+00:10.08    P2_Hit                       1–18     4 Recoil
+00:11.38    P2_Stagger                   1–39     13 Stumble
+00:13.54    P2_Charge                    1–48     31 Impact   36 Brake
+00:16.08    P2_Spin                      1–44     22 Shoulder sweep   29 Club sweep
+00:18.46    P2_RapidSlams                1–78     25 Impact 1   42 Impact 2   59 Impact 3
+00:22.25    P2_Swipe                     1–34     17 Sweep
+00:24.21    P2_Bite                      1–45     21 Bite   29 Wrench
+00:26.62    P2_Rampage                   1–113    16 Rake   36 Backhand   58 Bite   96 Crush
+00:31.88    Final_Death                  1–106    10 Recoil   57 Fall   97 Still
+
+ORIGINAL
+Crimson_Roar    1–109

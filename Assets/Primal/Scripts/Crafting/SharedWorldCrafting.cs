@@ -83,6 +83,7 @@ namespace Primal.Gameplay
                 else CraftPlan.Apply(record.inventory, job.plan.After, job.plan.Mask);
                 // A queued snapshot from before this commit must not restore ingredients or erase the result.
                 peer.craftCommit = job.id;
+                GainFor(entry.Key, Progression.Craft(job.recipe));
                 session.MarkDirty();
                 SendCraftResult(entry.Key, job.id, null, job.bench ? 0 : job.plan.Mask, job.plan.After);
             }

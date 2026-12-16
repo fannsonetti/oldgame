@@ -184,7 +184,7 @@ namespace Primal.Gameplay
     internal static class Workbench
     {
         public const int First = Inventory.HotbarSize, MaterialCount = 15, ToolsStart = First + MaterialCount;
-        public static readonly ItemId[] Tools = Recipe.All.Where(recipe => recipe.station == "workbench")
+        public static readonly ItemId[] Tools = Recipe.All.Where(recipe => recipe.station == "primitive_workbench")
             .SelectMany(recipe => recipe.tools).Select(tool => tool.Item).Distinct().ToArray();
         public static int End => ToolsStart + Tools.Length;
 
@@ -207,7 +207,9 @@ namespace Primal.Gameplay
             return left;
         }
 
-        public static bool Is(CraftStation station) => station?.id == "workbench";
+        public static bool Is(CraftStation station) => station?.id == "workbench" || station?.id == "primitive_workbench";
+        /// <summary>The Smithy does everything the primitive workbench does.</summary>
+        public static bool Serves(CraftStation at, CraftStation needed) => at == needed || at?.id == "workbench" && needed?.id == "primitive_workbench";
 
         public static ItemStack[] Slots(BuildingPiece piece)
         {
@@ -223,7 +225,7 @@ namespace Primal.Gameplay
             var world = BuildingWorld.Instance;
             piece = null;
             return world && world.pieces.TryGetValue(site, out piece)
-                && piece && CraftingRules.AtStation(site, CraftingCatalog.Station("crafting_station"), position);
+                && piece && CraftingRules.AtStation(site, CraftingCatalog.Station("primitive_workbench"), position);
         }
 
         /// <summary>A storage chest keeps only the material range of the shared slot array: 15 plain slots, no tool rack.</summary>

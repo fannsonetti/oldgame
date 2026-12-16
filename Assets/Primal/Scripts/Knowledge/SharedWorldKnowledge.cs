@@ -23,6 +23,7 @@ namespace Primal.Gameplay
         void BindKnowledge(PlayerKnowledge knowledge, PlayerResearch research)
         {
             knowledge.Teach = SendTeach;
+            if (host) knowledge.Share = xp => { if (me) Share(net.LocalId, me.transform.position, xp); };
             if (host) { knowledge.ShowEaten = strain => ShareMeal(net.LocalId, me ? me.transform.position : Vector3.zero, strain); return; }
             knowledge.RequestEaten = strain => SendAction(NetworkLobbyService.MushroomEaten, w => w.Write(JsonUtility.ToJson(strain)));
             knowledge.RequestName = (strain, name) => SendAction(NetworkLobbyService.MushroomName, w => { w.Write(strain); w.Write(name); });
@@ -47,6 +48,49 @@ namespace Primal.Gameplay
                 if (record == null) continue;
                 MushroomResearch.Observed(record.knowledge ??= new KnowledgeState(), strain, who, SaveSystem.Current.daysSurvived);
                 SyncKnowledge(pair.Key, "You watched " + who + " eat a mushroom");
+            }
+        }
+
+        /// <summary>Host: experience a guest earned by gathering or crafting.</summary>
+        void GainFor(string guest, double amount, bool share = true, string notice = null)
+        {
+            var record = SaveSystem.Current?.Find(guest);
+            if (record == null || amount <= 0) return;
+            (record.knowledge ??= new KnowledgeState()).Gain(amount);
+            SyncKnowledge(guest, notice);
+            if (share && peers.TryGetValue(guest, out var earner) && earner.motor) Share(guest, earner.position, amount);
+        }
+
+        /// <summary>Host: everyone near the earner gets a share. Shares are not shared on again.</summary>
+        void Share(string earner, Vector3 at, double amount)
+        {
+            float reach = Progression.Rules.shareRadius;
+            double part = amount * Progression.Rules.shareFraction;
+            if (earner != net.LocalId && me && (me.transform.position - at).sqrMagnitude <= reach * reach)
+                me.GetComponent<PlayerKnowledge>()?.Gain(part, false);
+            foreach (var pair in peers)
+                if (pair.Key != earner && pair.Key != "" && pair.Value.motor && (pair.Value.position - at).sqrMagnitude <= reach * reach)
+                    GainFor(pair.Key, part, false);
+        }
+
+        void OnGuestBuilt(BuildingPiece piece, string actor) { if (!string.IsNullOrEmpty(actor)) GainFor(actor, Progression.Build(piece.def)); }
+        void OnGuestKill(Animal animal) { if (animal.hunter != null) GainFor(animal.hunter, Progression.Kill(animal)); }
+
+        float nextExplore;
+        void TickExploration()
+        {
+            if (Time.time < nextExplore) return;
+            nextExplore = Time.time + 1;
+            var landmarks = session.ResourceNodes ? session.ResourceNodes.Landmarks : null;
+            foreach (var pair in peers)
+            {
+                if (pair.Key == "" || !pair.Value.motor) continue;
+                var record = SaveSystem.Current?.Find(pair.Key);
+                if (record == null) continue;
+                var state = record.knowledge ??= new KnowledgeState();
+                state.found ??= new List<int>();
+                double xp = Progression.Discover(state, pair.Value.position, landmarks, out var name);
+                if (xp > 0) GainFor(pair.Key, xp, false, $"Discovered {name} · {xp:0.#} XP");
             }
         }
 
@@ -101,10 +145,10 @@ namespace Primal.Gameplay
                     continue;
                 }
                 // a teacher never stands in for what the lesson builds on
-                bool ready = !record.knowledge.Knows(id) && record.knowledge.Missing(engram).Count == 0 && engram.age <= record.knowledge.Age;
+                bool ready = !record.knowledge.Knows(id) && record.knowledge.LockReason(engram) == null;
                 if (ready) record.knowledge.learned.Add(id);
                 if (!record.knowledge.Knows(id) || ready)
-                    SyncKnowledge(pair.Key, ready ? $"{name} taught you {engram.name}" : $"{name} explained {engram.name}, but you lack what it builds on");
+                    SyncKnowledge(pair.Key, ready ? $"{name} taught you {engram.name}" : $"{name} explained {engram.name}, but you cannot unlock it yet");
             }
             if (teacher != net.LocalId && me && (me.transform.position - at).sqrMagnitude <= reach)
             {

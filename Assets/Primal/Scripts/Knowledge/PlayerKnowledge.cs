@@ -33,6 +33,12 @@ namespace Primal.Gameplay
 
         AnatomicalHealth health;
         float nextLook;
+        bool local;
+        AnimalField animals;
+        LandmarkWorld landmarks;
+        BuildingWorld buildings;
+        /// <summary>Set by the host: passes a share of this survivor's experience to those nearby.</summary>
+        internal Action<double> Share;
 
         bool Creative => health && health.creative;
         public bool Allows(string engram) => Creative || State.Knows(engram);
@@ -41,6 +47,8 @@ namespace Primal.Gameplay
         public void Bind(KnowledgeState saved)
         {
             State = saved ?? new KnowledgeState();
+            State.found ??= new System.Collections.Generic.List<int>();
+            local = true;
             BuildingDefinition.Researched = Allows;
             Touch();
         }
@@ -49,6 +57,8 @@ namespace Primal.Gameplay
 
         void OnDestroy()
         {
+            if (animals) animals.Slain -= OnSlain;
+            if (buildings) buildings.Built -= OnBuilt;
             if (BuildingDefinition.Researched == (Func<string, bool>)Allows) BuildingDefinition.Researched = null;
         }
 
@@ -58,6 +68,7 @@ namespace Primal.Gameplay
         {
             if (Time.time < nextLook) return;
             nextLook = Time.time + .5f;
+            if (local) Explore();
             int near = 0;
             if (Teach != null)
                 foreach (var other in FindObjectsOfType<PlayerMotor>())
@@ -90,6 +101,37 @@ namespace Primal.Gameplay
             var before = Snapshot();
             State.discovered.Add(id);
             Announce(before);
+        }
+
+        /// <summary>Experience for this survivor (alone or the host's own; the host counts guests' in their records).</summary>
+        public void Gain(double amount, bool share = true)
+        {
+            if (RequestLearn != null || amount <= 0) return;
+            if (State.Gain(amount)) LevelUp();
+            Version++; // the pages show the experience; nothing else needs telling
+            if (share) Share?.Invoke(amount);
+        }
+
+        // the lone player's (or host's) own kills and discoveries; a guest's are counted by the host
+        void Explore()
+        {
+            if (RequestLearn != null) return;
+            if (!animals && (animals = FindObjectOfType<AnimalField>())) animals.Slain += OnSlain;
+            if (!buildings && (buildings = BuildingWorld.Instance)) buildings.Built += OnBuilt;
+            if (!landmarks) landmarks = FindObjectOfType<LandmarkWorld>();
+            double xp = Progression.Discover(State, transform.position, landmarks, out var name);
+            if (xp <= 0) return;
+            Noticed?.Invoke($"Discovered {name} · {xp:0.#} XP", FindingIcons.Category("concept"));
+            Gain(xp, false);
+        }
+
+        void OnBuilt(BuildingPiece piece, string actor) { if (string.IsNullOrEmpty(actor)) Gain(Progression.Build(piece.def)); }
+        void OnSlain(Animal animal) { if (animal.hunter == null) Gain(Progression.Kill(animal)); }
+
+        void LevelUp()
+        {
+            Noticed?.Invoke($"Level {State.Level} · {State.Points} engram points  [{Key}]", FindingIcons.Category("concept"));
+            Touch();
         }
 
         // ------------------------------------------------------------------ mushrooms
@@ -128,8 +170,10 @@ namespace Primal.Gameplay
         internal void Replace(KnowledgeState state)
         {
             var before = Snapshot();
+            int level = State.Level;
             State = state.Checked();
             Announce(before);
+            if (State.Level > level) LevelUp();
         }
 
         (HashSet<string> found, HashSet<string> studied, HashSet<string> learned, HashSet<string> open) Snapshot() =>
@@ -161,13 +205,7 @@ namespace Primal.Gameplay
             if (engram == null) return "Unknown engram";
             if (state.Knows(engram.id)) return "Already learned";
             if (creative) return null;
-            if (engram.age > state.Age) return "Belongs to " + KnowledgeCatalog.AgeName(engram.age);
-            var missing = state.Missing(engram);
-            if (missing.Count > 0)
-                return "Requires " + string.Join(", ", missing.Select(id => KnowledgeCatalog.Discovery(id) is Discovery d
-                    ? (d.Property ? "a property of " + Items.Get(d.Material).name.ToLowerInvariant() : "a " + d.kind)
-                    : KnowledgeCatalog.Name(id)).Distinct().Take(3));
-            return null;
+            return state.LockReason(engram);
         }
 
         public string CanLearn(Engram engram) => LearnRefusal(State, engram, Creative);
@@ -196,9 +234,9 @@ namespace Primal.Gameplay
         {
             var engram = KnowledgeCatalog.Engram(id);
             if (engram == null || State.Knows(id)) return;
-            if (State.Missing(engram).Count > 0 || engram.age > State.Age)
+            if (State.LockReason(engram) != null)
             {
-                Noticed?.Invoke($"{teacher} explained {engram.name}, but you lack what it builds on", KnowledgePage.Icon(engram));
+                Noticed?.Invoke($"{teacher} explained {engram.name}, but you cannot unlock it yet", KnowledgePage.Icon(engram));
                 return;
             }
             State.learned.Add(id);

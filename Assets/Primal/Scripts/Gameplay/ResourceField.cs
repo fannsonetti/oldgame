@@ -106,7 +106,14 @@ namespace Primal.Gameplay
         public event System.Action<int, ItemStack, Vector3, float> ItemSpawned;
         /// <summary>Set on guests: a stack they let go of is laid down by the host.</summary>
         public System.Action<ItemStack, Vector3, float> DropItemRequest;
-        int nextSpawnedItem = -500000000;
+        const int FirstSpawnedItem = -500000000;
+        int nextSpawnedItem = FirstSpawnedItem;
+        /// <summary>Experience for one gathering action or tool hit. None for items put down and picked up again.</summary>
+        public static double XpFor(Source source, ItemId tool)
+        {
+            if (source == null || source.id <= FirstSpawnedItem || source.item == ItemId.Log && source.IsPickup) return 0;
+            return source.IsBush || source.IsPickup ? Progression.Rules.hand : Progression.Tool(tool);
+        }
         /// <summary>Lays one loose item on the ground under (or at the surface above) <paramref name="at"/>.</summary>
         public void DropItem(ItemId item, Vector3 at, float yaw) => DropStack(new ItemStack { item = item, count = 1 }, at, yaw);
         /// <summary>Lays a stack on the ground as one object.</summary>

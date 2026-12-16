@@ -102,12 +102,12 @@ namespace Primal.Gameplay
             }
             var animals = session.Animals;
             if (animals && !host) { animals.authority = false; animals.Request = blow => net.Send(party[0], NetworkLobbyService.AnimalHit, w => { w.Write(blow.id); w.Write(blow.hitbox); w.Write((byte)blow.weapon); w.Write(blow.damage); Write(w, blow.offset); Write(w, blow.impulse); w.Write(blow.piercing); w.Write(blow.thrown); }); }
-            if (animals && host) animals.Bit = CreatureHit;
+            if (animals && host) { animals.Bit = CreatureHit; animals.Slain += OnGuestKill; }
             var builds = session.Buildings;
             if (builds)
             {
                 // the host owns every structure; guests ask and are told
-                if (host) { builds.Changed += SendPiece; builds.Removed += SendGone; foreach (var piece in builds.seeded) if (piece) SendPiece(piece); }
+                if (host) { builds.Changed += SendPiece; builds.Removed += SendGone; builds.Built += OnGuestBuilt; foreach (var piece in builds.seeded) if (piece) SendPiece(piece); }
                 else builds.Request = op => SendAction(NetworkLobbyService.Build, op.Write);
             }
             var food = session.Food;
@@ -193,6 +193,7 @@ namespace Primal.Gameplay
             {
                 TickCrafts();
                 TickExperiments();
+                TickExploration();
                 bool sync = Time.unscaledTime >= nextClock || clockSpeed != session.clock.Speed;
                 if (sync) { nextClock = Time.unscaledTime + ClockInterval; clockSpeed = session.clock.Speed; clockSequence++; }
                 for (int slot = 1; slot < party.Length; slot++)
@@ -690,7 +691,7 @@ namespace Primal.Gameplay
             }
             else if (host && type == NetworkLobbyService.AnimalHit)
             {
-                var blow = new AnimalField.Blow { id = r.ReadInt32(), hitbox = r.ReadInt32(), weapon = (ItemId)r.ReadByte(), damage = Read(r), offset = ReadVector(r), impulse = ReadVector(r), piercing = r.ReadBoolean(), thrown = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean() };
+                var blow = new AnimalField.Blow { id = r.ReadInt32(), hitbox = r.ReadInt32(), weapon = (ItemId)r.ReadByte(), damage = Read(r), offset = ReadVector(r), impulse = ReadVector(r), piercing = r.ReadBoolean(), thrown = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean(), guest = from };
                 var animals = session.Animals;
                 if (animals && blow.damage > 0 && blow.damage <= Combat.MaxDamage && peers.TryGetValue(from, out var hunter) && hunter.motor && animals.Within(blow.id, hunter.position, hunter.body && Items.Ammo(hunter.body.Held) != ItemId.None || RecentlyThrew(from) ? ArrowReach : ReactionReach(hunter.motor.transform, HostReach + 1)))
                 {
@@ -735,7 +736,7 @@ namespace Primal.Gameplay
                 bool harvest = r.ReadBoolean();
                 if (!field.WithinReach(bush, peer.position, ReactionReach(peer.motor.transform, HostReach)) || !bush.IsBush || peer.body && peer.body.Held != ItemId.None) return;
                 requester = from;
-                try { field.UseBush(bush, harvest); }
+                try { var taken = field.UseBush(bush, harvest); if (!taken.Empty) GainFor(from, ResourceField.XpFor(bush, ItemId.None)); }
                 finally { requester = null; }
             }
             else if (!host && from == party[0] && type == NetworkLobbyService.BushState)
@@ -775,7 +776,8 @@ namespace Primal.Gameplay
                 requester = from;
                 try
                 {
-                    if (!field.Use(source, peer.position, out _, peer.body ? peer.body.Held : ItemId.None, point, keen)) net.Send(from, NetworkLobbyService.PickupRejected, w => w.Write(sourceId));
+                    if (!field.Use(source, peer.position, out var reward, peer.body ? peer.body.Held : ItemId.None, point, keen)) net.Send(from, NetworkLobbyService.PickupRejected, w => w.Write(sourceId));
+                    else GainFor(from, ResourceField.XpFor(source, peer.body ? peer.body.Held : ItemId.None));
                 }
                 finally { requester = null; }
             }
@@ -818,7 +820,7 @@ namespace Primal.Gameplay
                 int piece = r.ReadInt32(); float y = Read(r); var toward = new Vector2(Read(r), Read(r)); int hits = r.ReadByte(); float keen = Mathf.Clamp01(Read(r));
                 hits = (hits & 3) | (peer.body.Held == ItemId.StoneAxe ? TimberPiece.StoneBlow : 0); // what the host sees them hold, not what they claim
                 if (!timber.pieces.TryGetValue(piece, out var log) || (log.transform.TransformPoint(0, Mathf.Clamp(y, log.y0, log.y1), 0) - peer.position).sqrMagnitude > 16) return;
-                timber.Apply(piece, y, toward, hits, keen); // raises Cut, which tells everyone
+                if (timber.Apply(piece, y, toward, hits, keen)) GainFor(from, Progression.Tool(peer.body.Held)); // Apply raises Cut, which tells everyone
             }
             else if (!host && from == party[0] && type == NetworkLobbyService.TimberCut)
             {

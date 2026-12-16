@@ -100,12 +100,12 @@ namespace Primal.Gameplay
             Candidate = null; Why = null;
             if (!input || !input.isLocalPlayer || !input.Active || !input.view || Carrying || CarriedBy || Health.IsIncapacitated || !session) return;
             if (!hands) hands = GetComponent<PlayerInteraction>();
-            var sight = input.view.transform; float best = .9f;
+            var sight = input.view.Aim; float best = .9f;
             foreach (var other in session.Players.Values)
             {
                 if (!other || other == Motor || !other.TryGetComponent(out PlayerCarry them) || !CannotWalk(them.Health) || them.CarriedBy) continue;
                 if ((other.transform.position - transform.position).sqrMagnitude > Reach * Reach) continue;
-                float facing = Vector3.Dot(sight.forward, (other.transform.position + Vector3.up * .25f - sight.position).normalized);
+                float facing = Vector3.Dot(sight.direction, (other.transform.position + Vector3.up * .25f - sight.origin).normalized);
                 if (facing > best) { best = facing; Candidate = them; }
             }
             if (!Candidate) return;

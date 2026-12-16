@@ -1,0 +1,150 @@
+{
+  "category": "adult",
+  "bases": [
+    "Male | Adult controls",
+    "Female | Adult controls"
+  ],
+  "controls": [
+    {
+      "label": "Height",
+      "property": "00A  Height",
+      "min": 0,
+      "max": 100,
+      "default": 50
+    },
+    {
+      "label": "Weight",
+      "property": "00B  Weight",
+      "min": 0,
+      "max": 100,
+      "default": 50
+    },
+    {
+      "label": "Muscularity",
+      "property": "00C  Muscularity",
+      "min": 0,
+      "max": 100,
+      "default": 50
+    },
+    {
+      "label": "Masculinity",
+      "property": "00D  Masculinity",
+      "min": 0,
+      "max": 100,
+      "default": 0
+    },
+    {
+      "label": "Femininity",
+      "property": "00E  Femininity",
+      "min": 0,
+      "max": 100,
+      "default": 0
+    },
+    {
+      "label": "Adult age",
+      "property": "00F  Adult age",
+      "min": 20,
+      "max": 59,
+      "default": 34
+    }
+  ],
+  "fine_controls": {
+    "properties": [
+      "01  Height",
+      "02  Head size",
+      "03  Head width",
+      "04  Head height",
+      "05  Neck length",
+      "06  Neck thickness",
+      "07  Shoulder width",
+      "08  Chest width",
+      "09  Chest depth",
+      "10  Torso length",
+      "11  Waist width",
+      "12  Hip width",
+      "13  Upper arm length",
+      "14  Upper arm thickness",
+      "15  Forearm length",
+      "16  Forearm thickness",
+      "17  Hand size",
+      "18  Thigh length",
+      "19  Thigh thickness",
+      "20  Calf length",
+      "21  Calf thickness",
+      "22  Foot size",
+      "23  Muscularity",
+      "24  Body fat"
+    ],
+    "min": -1,
+    "max": 1,
+    "default": 0
+  },
+  "examples": [
+    {
+      "name": "Reference",
+      "primary": {
+        "00A  Height": 50,
+        "00B  Weight": 50,
+        "00C  Muscularity": 50,
+        "00D  Masculinity": 0,
+        "00E  Femininity": 0,
+        "00F  Adult age": 34
+      }
+    },
+    {
+      "name": "Tall & lean",
+      "primary": {
+        "00A  Height": 91,
+        "00B  Weight": 9,
+        "00C  Muscularity": 19,
+        "00D  Masculinity": 10,
+        "00E  Femininity": 12,
+        "00F  Adult age": 22
+      }
+    },
+    {
+      "name": "Short & heavy",
+      "primary": {
+        "00A  Height": 12,
+        "00B  Weight": 88,
+        "00C  Muscularity": 34,
+        "00D  Masculinity": 7,
+        "00E  Femininity": 48,
+        "00F  Adult age": 54
+      }
+    },
+    {
+      "name": "Powerful",
+      "primary": {
+        "00A  Height": 74,
+        "00B  Weight": 32,
+        "00C  Muscularity": 100,
+        "00D  Masculinity": 95,
+        "00E  Femininity": 0,
+        "00F  Adult age": 30
+      }
+    },
+    {
+      "name": "Tapered waist",
+      "primary": {
+        "00A  Height": 58,
+        "00B  Weight": 35,
+        "00C  Muscularity": 47,
+        "00D  Masculinity": 0,
+        "00E  Femininity": 97,
+        "00F  Adult age": 27
+      }
+    },
+    {
+      "name": "Heavy & strong",
+      "primary": {
+        "00A  Height": 31,
+        "00B  Weight": 95,
+        "00C  Muscularity": 91,
+        "00D  Masculinity": 58,
+        "00E  Femininity": 21,
+        "00F  Adult age": 45
+      }
+    }
+  ]
+}

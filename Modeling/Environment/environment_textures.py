@@ -112,7 +112,7 @@ def paint_stone():
                         if math.hypot(i, j) < s * rs.uniform(.6, 1.1): a[(y + j) % n, (x + i) % n] = np.array(lichen) * rs.uniform(.85, 1.15)
         save_image(name, a)
     stone('rock_granite', (96, 93, 86), 31, lichen=(104, 108, 78))
-    stone('rock_sandstone', (134, 98, 70), 32, var=.05, cracks=3, beds=((1, 1, 1), (1.08, 1.07, 1.04), (.90, .87, .85), (1.1, 1.1, 1.08)), seam=.84)
+    stone('rock_sandstone', (143, 91, 61), 32, var=.05, cracks=3, beds=((1, 1, 1), (1.08, 1.07, 1.04), (.90, .87, .85), (1.1, 1.1, 1.08)), seam=.84)
     stone('rock_basalt', (50, 47, 48), 33, var=.12, cracks=4, pits=46)
     stone('rock_limestone', (148, 143, 126), 34, var=.06, cracks=6, pits=20, beds=((1, 1, 1), (.95, .95, .94), (1.04, 1.04, 1.03)), seam=.9)
 

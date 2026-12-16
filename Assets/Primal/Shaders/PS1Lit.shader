@@ -26,6 +26,8 @@ Shader "Primal/PS1 Lit"
         _BruiseTex ("Bruise overlay", 2D) = "black" {}
         _BloodTex ("Blood overlay", 2D) = "black" {}
         _RegionTex ("Body region index", 2D) = "black" {}
+        _HideHead ("Head and hair not drawn (first person); still casts its shadow", Float) = 0
+        _HideFeet ("Feet not drawn (inside closed boots)", Float) = 0
         _Bruise1 ("Bruise: head, torso, arms", Vector) = (0,0,0,0)
         _Bruise2 ("Bruise: legs", Vector) = (0,0,0,0)
         _Blood1 ("Blood: head, torso, arms", Vector) = (0,0,0,0)
@@ -78,6 +80,7 @@ Shader "Primal/PS1 Lit"
             sampler2D _CrackTex; float _CrackCount;
             float4 _CrackAt[4], _CrackN[4];
             sampler2D _BruiseTex, _BloodTex, _RegionTex;
+            float _HideHead, _HideFeet;
             float4 _Bruise1, _Bruise2, _Blood1, _Blood2;
             // a bandage per body part, in the body mesh's rest space (set from CharacterPresentation.PlaceBandages)
             float _BandageOn, _BandageUnit;
@@ -200,6 +203,11 @@ Shader "Primal/PS1 Lit"
                 UNITY_SETUP_INSTANCE_ID(i);
                 clip(dot(float4(i.world, 1), _RevealPlane));
                 float2 uv = lerp(i.uv, i.uvAffine.xy / i.uvAffine.z, _PS1_Affine*(1-_ActorDetail));
+                if (_Cloth < .5 && _HideHead + _HideFeet > 0)
+                {
+                    float3 where = tex2D(_RegionTex, uv).rgb; // r: body part x 40, b: foot
+                    clip(_HideHead > .5 && floor(where.r * 255 / 40 + .5) == 1 || _HideFeet > .5 && where.b > .5 ? -1 : 1);
+                }
                 fixed4 tex = tex2D(_MainTex, uv);
                 if (_Cooking > .5)
                 {

@@ -11,7 +11,18 @@ namespace Primal.Gameplay
         public CharacterAppearance look;
         Outfit worn;
         /// <summary>The clothes showing on this body.</summary>
-        public Outfit Worn { get => worn; set { worn = value; CharacterOutfit.Show(GetComponentInChildren<SkinnedMeshRenderer>(), ownedMaterial, kind, look, value); CutClothes(); } }
+        public Outfit Worn { get => worn; set { worn = value; CharacterOutfit.Show(GetComponentInChildren<SkinnedMeshRenderer>(), ownedMaterial, kind, look, value); CutClothes(); if (headHidden) HideHead(true); } }
+        bool headHidden;
+        /// <summary>The player's own first-person view: head, hair and headgear are not drawn, but still cast their shadow.</summary>
+        public void HideHead(bool hide)
+        {
+            headHidden = hide;
+            if (ownedMaterial) ownedMaterial.SetFloat("_HideHead", hide ? 1 : 0);
+            CharacterOutfit.HideHead(GetComponentInChildren<SkinnedMeshRenderer>(), hide);
+        }
+        public bool HeadHidden => headHidden;
+        /// <summary>Where the eyes are in the pose just shown, level with the world.</summary>
+        public Vector3 Eyes(Quaternion heading) => bones.TryGetValue("Head", out var head) ? head.position + heading * new Vector3(0, .1f, .1f) * motor.BodySize : motor.transform.position + Vector3.up * motor.CameraHeight;
         [Header("Ground contact and balance")]
         [Range(0,1)] public float groundContactWeight=1;
         [Min(.05f)] public float stepDistance=.28f, stepDuration=.32f, footClearance=.12f;
@@ -305,8 +316,20 @@ namespace Primal.Gameplay
             AddHitbox("UpperLeg.L",BodyPart.LeftLeg,.13f,.4f,"LowerLeg.L");AddHitbox("UpperLeg.R",BodyPart.RightLeg,.13f,.4f,"LowerLeg.R");
             PrepareRagdoll();
         }
+        Dictionary<string, Quaternion> handBinds;
         void MeasureHands()
         {
+            var own = GetComponentInChildren<SkinnedMeshRenderer>(); handBinds = own ? HandPose.Binds(own) : new Dictionary<string, Quaternion>();
+            if (handBinds.Count > 0)
+            {
+                // real fingers: every hand bone runs along y, its palm toward z
+                for (int side = 0; side < 2; side++)
+                {
+                    var knuckles = bones["Fingers" + HandPose.Side(side)];
+                    handAxes[side] = Vector3.up; palmNormals[side] = Vector3.forward; handLengths[side] = knuckles.localPosition.magnitude * knuckles.parent.lossyScale.x * 1.08f;
+                }
+                return;
+            }
             // The mitten rigs have no finger bones. Recover finger and thumb directions from their weighted vertices.
             for(int side=0;side<2;side++)
             {
@@ -596,6 +619,7 @@ namespace Primal.Gameplay
             if (effectVisibility < 1) RefreshEffectVisibility();
             SetCarryHitboxes(false);
             SamplePhysicalPose(Time.deltaTime);
+            HoldInView(Time.deltaTime);
         }
 
         // ---------- carrying the wounded: cradled across the arms, which works whatever is broken or missing ----------
@@ -702,10 +726,12 @@ namespace Primal.Gameplay
                     else target=Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(target,.5f,gatherWeight),heldCurl,TwoHandWeight),.8f,bowBlend);
                 }
                 curl[i]=Mathf.MoveTowards(curl[i],target*(1-Mathf.Max(crawl,dead)),dt*8);
+                float grip=curl[i]*(1-combatWeight*(i==heldHand?1-lumpGrip:1))*(1-sleepWeight);
+                if(handBinds.Count>0){HandPose.Apply(bones,handBinds,i,HandPose.Flex(bones["Fingers"+HandPose.Side(i)].localRotation)+grip*95);continue;}
                 foreach(var renderer in skins)
                 {
                     int shape=renderer.sharedMesh.GetBlendShapeIndex(i==0?"Fist.L":"Fist.R");
-                    if(shape>=0)renderer.SetBlendShapeWeight(shape,curl[i]*100*(1-combatWeight*(i==heldHand?1-lumpGrip:1))*(1-sleepWeight));
+                    if(shape>=0)renderer.SetBlendShapeWeight(shape,grip*100);
                 }
             }
         }

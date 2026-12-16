@@ -16,7 +16,7 @@ namespace Primal
 
         readonly List<Step> routine = new List<Step>();
         float total, time;
-        Transform rig, hips, hand;
+        Transform rig, hips, hand, knuckles;
         AnimationClip stand;
         CampActivity activity;
         float sleepSurface, restHeight = .87f;
@@ -35,6 +35,7 @@ namespace Primal
                 if (t.name == body + "_Rig") rig = t;
                 else if (t.name == "Hips") hips = t;
                 else if (t.name == "Hand.R") hand = t;
+                else if (t.name == "Fingers.R") knuckles = t;
             }
             var clips = new Dictionary<string, AnimationClip>();
             foreach (var c in Resources.LoadAll<AnimationClip>("Animations/Combat/" + body)) clips[c.name] = c;
@@ -99,11 +100,9 @@ namespace Primal
                 float lowered = Mathf.Clamp01((restHeight - (hips.position.y - transform.position.y)) / (.3f * Mathf.Max(.1f, restHeight)));
                 hips.position += Vector3.up * ((sleepSurface - transform.position.y - (.37f + .12f) * scale) * lowered);
             }
-            if (held && hand)
+            if (held && hand && knuckles)
             {
-                Vector3 at = female ? new Vector3(.00007f, .00093f, .00043f) : new Vector3(.00008f, .00113f, .00048f);
-                at.x = -at.x; // side 1 (right hand), as CombatGripPoint
-                held.transform.SetPositionAndRotation(hand.TransformPoint(at), hand.rotation * RightGrip);
+                held.transform.SetPositionAndRotation(hand.TransformPoint(Primal.Gameplay.HandPose.Grip(knuckles.localPosition.y)), hand.rotation * RightGrip);
             }
         }
     }

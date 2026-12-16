@@ -93,6 +93,8 @@ namespace Primal.Gameplay
     {
         public string id, name, about, icon;
         public int age = 1;
+        /// <summary>Survivor level it can be unlocked from, for one engram point. 0: free.</summary>
+        public int level;
         public bool known;
         public string[] requires, after, reveal, legacy;
     }
@@ -273,6 +275,27 @@ namespace Primal.Gameplay
         public List<MushroomResearchEvidence> mushroomEvidence = new List<MushroomResearchEvidence>();
         /// <summary>Before version 4: the abstract technologies. Read once on upgrade, then emptied.</summary>
         public List<string> known = new List<string>();
+        /// <summary>Experience from gathering and crafting; levels and engram points follow from it.</summary>
+        public double xp;
+        /// <summary>Significant locations already rewarded (landmark ids; places from Progression.json are negative).</summary>
+        public List<int> found = new List<int>();
+
+        public static int MaxLevel => Progression.MaxLevel;
+        public static double XpFor(int level) => Progression.XpFor(level);
+        // the slack absorbs rounding in sums of fractional rewards
+        public int Level { get { int level = 1; while (level < MaxLevel && xp + 1e-6 >= XpFor(level + 1)) level++; return level; } }
+        public int Points => Math.Max(0, Level * Progression.Rules.pointsPerLevel - learned.Count(id => KnowledgeCatalog.Engram(id)?.level > 0));
+        /// <summary>Adds experience; true when it reached a new level.</summary>
+        public bool Gain(double amount) { int before = Level; xp = Math.Min(xp + amount, XpFor(MaxLevel)); return Level > before; }
+
+        /// <summary>What still stands between this survivor and the engram; null if nothing does.</summary>
+        public string LockReason(Engram engram)
+        {
+            if (engram.level > Level) return "Reach level " + engram.level;
+            var first = engram.after.FirstOrDefault(g => !Knows(g));
+            if (first != null) return "Unlock " + KnowledgeCatalog.Name(first) + " first";
+            return engram.level > 0 && Points < 1 ? "No engram points: gain a level" : null;
+        }
 
         /// <summary>Does this survivor know the engram (or research key) <paramref name="engram"/>?</summary>
         public bool Knows(string engram)
@@ -306,8 +329,7 @@ namespace Primal.Gameplay
         }
 
         public EngramStatus Status(Engram engram) =>
-            Knows(engram.id) ? EngramStatus.Learned : !Revealed(engram) ? EngramStatus.Undiscovered
-            : engram.age <= Age && Missing(engram).Count == 0 ? EngramStatus.Available : EngramStatus.Locked;
+            Knows(engram.id) ? EngramStatus.Learned : LockReason(engram) == null ? EngramStatus.Available : EngramStatus.Locked;
 
         /// <summary>Whether this survivor understands enough to imagine the engram at all.</summary>
         public bool Revealed(Engram engram)
@@ -375,14 +397,20 @@ namespace Primal.Gameplay
         public string Command(string word)
         {
             string Bare(string s) => s.ToLowerInvariant().Replace(" ", "").Replace("_", "").Replace(".", "");
+            if (Bare(word).StartsWith("level") && int.TryParse(Bare(word).Substring(5), out int level))
+            {
+                xp = XpFor(Math.Max(1, Math.Min(level, MaxLevel)));
+                return $"Level {Level}, {Points} engram points.";
+            }
             if (Bare(word) == "all")
             {
+                xp = XpFor(MaxLevel);
                 learned = Through(int.MaxValue).learned;
                 discovered = KnowledgeCatalog.Discoveries.Where(d => !d.known).Select(d => d.id).ToList();
                 studied = KnowledgeCatalog.Experiments.Select(e => e.Sample).Distinct().Where(KnowledgeCatalog.Artifact).Select(i => i.ToString()).ToList();
                 return $"Learned {learned.Count} engrams and {discovered.Count} discoveries.";
             }
-            if (Bare(word) == "reset") { learned.Clear(); discovered.Clear(); studied.Clear(); mushroomEvidence?.Clear(); return "Forgot every engram, discovery and mushroom."; }
+            if (Bare(word) == "reset") { xp = 0; found.Clear(); learned.Clear(); discovered.Clear(); studied.Clear(); mushroomEvidence?.Clear(); return "Forgot every engram, discovery and mushroom."; }
             var engram = KnowledgeCatalog.Engrams.FirstOrDefault(g => Bare(g.id) == Bare(word) || Bare(g.name) == Bare(word));
             if (engram != null)
             {
@@ -390,15 +418,17 @@ namespace Primal.Gameplay
                 Grant(engram);
                 return "Learned " + engram.name + " and what it builds on.";
             }
-            var found = KnowledgeCatalog.Discoveries.FirstOrDefault(d => Bare(d.id) == Bare(word) || Bare(d.name) == Bare(word));
-            if (found == null) return "Unknown engram or discovery: " + word;
-            if (!Discovered(found.id)) discovered.Add(found.id);
-            return "Discovered " + found.name + ".";
+            var match = KnowledgeCatalog.Discoveries.FirstOrDefault(d => Bare(d.id) == Bare(word) || Bare(d.name) == Bare(word));
+            if (match == null) return "Unknown engram or discovery: " + word;
+            if (!Discovered(match.id)) discovered.Add(match.id);
+            return "Discovered " + match.name + ".";
         }
 
         /// <summary>A copy trimmed to real entries.</summary>
         public KnowledgeState Checked() => new KnowledgeState
         {
+            xp = Math.Max(0, xp),
+            found = found?.Distinct().ToList() ?? new List<int>(),
             discovered = (discovered ?? new List<string>()).Where(id => KnowledgeCatalog.Discovery(id) != null).Distinct().ToList(),
             learned = (learned ?? new List<string>()).Where(id => KnowledgeCatalog.Engram(id) != null).Distinct().ToList(),
             studied = (studied ?? new List<string>()).Distinct().ToList(),

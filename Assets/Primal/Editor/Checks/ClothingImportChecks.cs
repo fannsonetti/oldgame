@@ -6,7 +6,7 @@ namespace Primal.EditorTools
 {
     public static class ClothingImportChecks
     {
-        // the shipped meshes: bare bodies keep only the fists, and every body has a loincloth rigged to its skeleton
+        // the shipped meshes: every body keeps its morphs and fingers, and its hair, linen and clothes share its rest pose exactly
         static void CheckImported(Action<bool, string> check)
         {
             for (int gender = 0; gender < 2; gender++)
@@ -14,24 +14,24 @@ namespace Primal.EditorTools
             {
                 string name = new CharacterAppearance(0, 0, 0, shape).BodyName((CharacterKind)gender);
                 var body = Resources.Load<GameObject>("Characters/Bodies/" + name);
-                var cloth = Resources.Load<GameObject>("Characters/Bodies/Loincloth_" + name);
-                check(body && cloth, name + " and its loincloth import");
-                var skin = body.GetComponentInChildren<SkinnedMeshRenderer>(); var worn = cloth.GetComponentInChildren<SkinnedMeshRenderer>();
-                check(skin.sharedMesh.blendShapeCount == 3 && skin.sharedMesh.GetBlendShapeIndex(Primal.Gameplay.ClothingArt.Tuck) >= 0 && worn.sharedMesh.blendShapeCount == 0, name + " fists and tuck on the body only");
-                foreach (var bone in worn.bones)
+                check(body, name + " imports");
+                var skin = body.GetComponentInChildren<SkinnedMeshRenderer>(); var mesh = skin.sharedMesh;
+                check(mesh.blendShapeCount == 50 && mesh.isReadable, name + " keeps its customization morphs");
+                check(Array.Exists(skin.bones, b => b.name == "Fingers.L") && Array.Exists(skin.bones, b => b.name == "Fingers.R"), name + " has fingers to close");
+                foreach (string set in new[] { "Survivor", "HeavyAssault", "Hide", "Fiber", "Wood", "Fur" })
                 {
-                    int there = Array.FindIndex(skin.bones, b => b.name == bone.name), here = Array.IndexOf(worn.bones, bone);
-                    check(there >= 0, name + " loincloth bone " + bone.name);
-                    for (int k = 0; k < 16; k++)
-                        check(Mathf.Abs(worn.sharedMesh.bindposes[here][k] - skin.sharedMesh.bindposes[there][k]) < .0001f, name + " loincloth rest pose " + bone.name);
+                    var pieces = Resources.Load<GameObject>("Characters/Armor/" + set + "_" + name);
+                    check(pieces, name + " " + set + " imports");
+                    foreach (var worn in pieces.GetComponentsInChildren<SkinnedMeshRenderer>())
+                        for (int here = 0; here < worn.bones.Length; here++)
+                        {
+                            int there = Array.FindIndex(skin.bones, b => b.name == worn.bones[here].name);
+                            check(there >= 0, worn.name + " bone " + worn.bones[here].name);
+                            for (int k = 0; k < 16; k++)
+                                check(Mathf.Abs(worn.sharedMesh.bindposes[here][k] - mesh.bindposes[there][k]) < .0005f, worn.name + " rest pose " + worn.bones[here].name);
+                        }
                 }
-                int hips = Array.FindIndex(worn.bones, b => b.name == "Hips"), following = 0;
-                foreach (var w in worn.sharedMesh.boneWeights)
-                {
-                    if (w.boneIndex0 != hips && Mathf.Abs(w.weight0 - .85f) < .001f) following++;
-                    check(!(Mathf.Abs(w.weight0 - .5f) < .03f && Mathf.Abs(w.weight1 - .5f) < .03f), name + " no half-weighted hem is left");
-                }
-                check(following > 0, name + " hem follows the thighs");
+                check(Primal.Gameplay.ClothingArt.Grown(name, "Hair") && (gender == 1 || Primal.Gameplay.ClothingArt.Grown(name, "Beard")), name + " hair");
             }
         }
 

@@ -1,0 +1,48 @@
+# Working on this together
+
+## First-time setup
+
+1. Install Git, Git LFS and Unity **2022.3.62f3** (exact version).
+2. Accept the GitHub invite, then:
+
+       git lfs install
+       git clone https://github.com/fannsonetti/oldgame.git
+       cd oldgame
+       powershell -ExecutionPolicy Bypass -File Tools/setup-git.ps1
+
+3. Open the folder in Unity Hub. The first import takes a long time.
+
+Using AI tools with the Unity MCP? Create your own `.mcp.json` (not committed, it holds a local path).
+Project rules for agents are in `AGENTS.md` and `.claude/rules/`.
+
+## Merging rules
+
+1. **Never commit straight to `main`.** Work on a short branch (`yourname/what-it-is`), open a pull request, and the other person looks at it before it is merged. Keep branches to a day or two.
+2. **Update before you start and before you merge:** `git pull origin main` into your branch. Open Unity, check the Console is clean and press Play once, then merge.
+3. **Lock anything that cannot be merged, before editing it.** This covers `Game.unity`, the world data, `.blend` and `.fbx` files.
+
+       git lfs lock Assets/Scenes/Game.unity     # take it
+       git lfs locks                             # see who has what
+       git lfs unlock Assets/Scenes/Game.unity   # after your change is merged into main
+
+   Tell each other too. If two people edit a locked-type file anyway, one person's work is thrown away.
+4. **Stay out of `Game.unity` when you can.** Build things as prefabs, scripts or separate scenes. Only save the scene if you meant to change it (check `git status`; discard with `git restore Assets/Scenes/Game.unity`).
+5. **One owner per prefab or ScriptableObject at a time.** Say what you are working on.
+6. **Always commit `.meta` files with their asset**, including when moving or deleting. Move and rename inside Unity, not in Explorer.
+7. **Do not re-run world generators or bulk editor menus** (terrain, scatter, scene rebuilds) without agreeing first. They rewrite huge files and can undo hand edits.
+8. **Never force-push `main`.**
+
+## Resolving a conflict
+
+- Scripts and docs: resolve in your editor as usual.
+- Prefabs, small scenes, `.asset`: `git merge` runs Unity SmartMerge automatically. If it still conflicts, keep one side and redo the other change in Unity. Do not hand-edit the YAML.
+- Locked-type files: pick a side.
+
+       git checkout --theirs -- path/to/file   # or --ours
+       git add path/to/file
+
+## Storage budget
+
+LFS keeps a **full copy** of every version of a file. `Game.unity` is about 480 MB, and GitHub's free
+allowance is about 10 GB of storage and 10 GB of downloads a month. So commit the scene only when it
+really changed, and once per finished piece of work, not after every save.

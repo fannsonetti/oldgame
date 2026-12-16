@@ -307,10 +307,8 @@ namespace Primal.Gameplay
 
         Vector3 CombatGripPoint(Transform hand, int side)
         {
-            bool female = look.BodyName(kind).StartsWith("Female");
-            Vector3 at = female ? new Vector3(.00007f, .00093f, .00043f) : new Vector3(.00008f, .00113f, .00048f);
-            if (side == 1) at.x = -at.x;
-            return hand.TransformPoint(at);
+            if (!bones.TryGetValue("Fingers" + HandPose.Side(side), out var knuckles)) return hand.position;
+            return hand.TransformPoint(HandPose.Grip(knuckles.localPosition.y));
         }
     }
 }

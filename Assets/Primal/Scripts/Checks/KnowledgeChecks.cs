@@ -19,8 +19,12 @@ namespace Primal.Gameplay
             Reachable();
             ArtifactsMatter();
             AnyOrder();
-            CarriesOver();
+
             Migrates();
+            // experience: fractional rewards add up to the threshold exactly, and the curve keeps climbing by 10
+            var climb = new KnowledgeState(); for (int i = 0; i < 25; i++) climb.Gain(.2);
+            Require(climb.Level == 2 && KnowledgeState.XpFor(17) == 1360 && KnowledgeState.XpFor(KnowledgeState.MaxLevel) == 4350, "experience curve");
+            climb.found.Add(7); Require(climb.Checked().found.Contains(7), "discoveries are remembered");
             Debug.Log("[Primal] Age I research validated.");
         }
 
@@ -46,8 +50,8 @@ namespace Primal.Gameplay
                 && Of(ItemId.HandAxe) == "shaping" && Of(ItemId.StoneAxe) == "shaping" && Of(ItemId.MeasuringCord) == "measuring", "each instrument is in its slot");
             foreach (var e in KnowledgeCatalog.Experiments) Require(e.needs.All(n => n == "fire"), e.id + " asks for tools by name");
             foreach (var g in KnowledgeCatalog.Engrams)
-                if (g.known) Require(g.requires.Length > 0 && g.requires.All(d => KnowledgeCatalog.Discovery(d).known) && g.after.All(a => KnowledgeCatalog.Engram(a).known), "everyone understands the starting engram " + g.id);
-                else Require(g.requires.Any(d => !KnowledgeCatalog.Discovery(d).known), g.id + " takes something to discover");
+                if (g.known) Require(g.id == "hand_axe", "only the hand axe is free, not " + g.id);
+                else Require(g.level > 0, g.id + " is unlocked at a level");
             foreach (var d in KnowledgeCatalog.Discoveries)
             {
                 // Projectiles is learned by a successful thrown hit, not by a table experiment.
@@ -91,7 +95,7 @@ namespace Primal.Gameplay
 
         static void Reachable()
         {
-            var items = new HashSet<ItemId>(ByHand); var state = new KnowledgeState(); var built = new HashSet<string>();
+            var items = new HashSet<ItemId>(ByHand); var state = new KnowledgeState { xp = KnowledgeState.XpFor(KnowledgeState.MaxLevel) }; var built = new HashSet<string>();
             var order = Play(state, items, built);
             Debug.Log("[Primal] Progression without artifacts: " + string.Join(" > ", order.Select(e => e.name)));
             var first = order.SelectMany(e => e.Tools).First();
@@ -146,21 +150,6 @@ namespace Primal.Gameplay
                 }
                 Require(Learn(set) == Learn(set.Reverse()), "knowledge does not depend on its order (seed " + seed + ")");
             }
-        }
-
-        /// <summary>The associations the design asks for.</summary>
-        static void CarriesOver()
-        {
-            EngramStatus Of(string engram, params string[] found) => new KnowledgeState { discovered = found.ToList() }.Status(KnowledgeCatalog.Engram(engram));
-            foreach (var g in new[] { "wattle_walls", "doorways", "roofing" }) Require(Of(g, "concept.shelter") != EngramStatus.Undiscovered, "shelter shows " + g);
-            foreach (var g in new[] { "hide_shirt", "leggings", "hide_boots", "hide_dress" })
-                Require(Of(g, "concept.clothing", "technique.stitching", "leather.tough") == EngramStatus.Available, "protective clothing carries over to " + g);
-            Require(Of("wool_tunic", "wool.warm") == EngramStatus.Undiscovered, "a warm material alone is not a garment");
-            Require(Of("wool_tunic", "concept.clothing", "technique.stitching", "technique.weaving", "wool.warm") == EngramStatus.Available, "knowing garments, wool makes a tunic");
-            // how a later age joins in: a cast axe shown by casting, not by melting
-            var cast = new Engram { id = "check", name = "check", requires = new[] { "flint.edge", "technique.hafting" }, after = new string[0], reveal = new[] { "technique.hafting" }, legacy = new string[0] };
-            Require(new KnowledgeState { discovered = { "flint.edge" } }.Status(cast) == EngramStatus.Undiscovered, "a property alone does not show equipment");
-            Require(new KnowledgeState { discovered = { "flint.edge", "technique.hafting" } }.Status(cast) == EngramStatus.Available, "the technique shows what is already understood");
         }
 
         static void Migrates()

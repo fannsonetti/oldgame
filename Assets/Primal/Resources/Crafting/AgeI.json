@@ -4,6 +4,12 @@
       "age": 1,
       "id": "workbench",
       "building": "crafting_station",
+      "name": "Smithy"
+    },
+    {
+      "age": 1,
+      "id": "primitive_workbench",
+      "building": "primitive_workbench",
       "name": "Primitive workbench"
     },
     {
@@ -41,7 +47,7 @@
       "research": "stone_axe",
       "category": "Knapping",
       "seconds": 6,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":2},{"item":"Stone","count":2},{"item":"Flint","count":1},{"item":"Cord","count":1}],
       "tools": [{"item":"HandAxe","wear":1}],
       "outputs": [{"item":"StoneAxe","count":1}]
@@ -52,7 +58,7 @@
       "research": "stone_hoe",
       "category": "Tools",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":3},{"item":"Stone","count":2},{"item":"Cord","count":2}],
       "tools": [{"item":"HandAxe","wear":1}],
       "outputs": [{"item":"StoneHoe","count":1}]
@@ -63,7 +69,7 @@
       "research": "stone_sickle",
       "category": "Tools",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":1},{"item":"Flint","count":2},{"item":"Cord","count":1}],
       "tools": [{"item":"WoodHammer","wear":1}],
       "outputs": [{"item":"StoneSickle","count":1}]
@@ -74,7 +80,7 @@
       "research": "watering_vessel",
       "category": "Tools",
       "seconds": 8,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":4},{"item":"Cord","count":2},{"item":"AnimalFat","count":1}],
       "tools": [{"item":"FlintKnife","wear":2}],
       "outputs": [{"item":"WateringVessel","count":1}]
@@ -112,7 +118,7 @@
       "research": "shears",
       "category": "Tools",
       "seconds": 4,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":2},{"item":"Flint","count":1},{"item":"Cord","count":2}],
       "outputs": [{"item":"Shears","count":1}]
     },
@@ -131,7 +137,7 @@
       "research": "stone_maul",
       "category": "Weapons",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":2},{"item":"Stone","count":4},{"item":"Cord","count":2}],
       "tools": [{"item":"WoodHammer","wear":1}],
       "outputs": [{"item":"StoneMaul","count":1}]
@@ -142,7 +148,7 @@
       "research": "spiked_club",
       "category": "Weapons",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Club","count":1},{"item":"Flint","count":2},{"item":"Cord","count":1}],
       "tools": [{"item":"WoodHammer","wear":1}],
       "outputs": [{"item":"SpikedClub","count":1}]
@@ -162,7 +168,7 @@
       "research": "jawbone_club",
       "category": "Weapons",
       "seconds": 4,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":1},{"item":"Bone","count":2},{"item":"Cord","count":1}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"JawboneClub","count":1}]
@@ -173,7 +179,7 @@
       "research": "antler_pick",
       "category": "Tools",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":2},{"item":"Bone","count":2},{"item":"Cord","count":2}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"AntlerPick","count":1}]
@@ -184,7 +190,7 @@
       "research": "antler_pick",
       "category": "Tools",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":1},{"item":"Antler","count":1},{"item":"Cord","count":2}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"AntlerPick","count":1}]
@@ -240,7 +246,7 @@
       "research": "harpoon",
       "category": "Weapons",
       "seconds": 6,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":3},{"item":"Bone","count":1},{"item":"Flint","count":1},{"item":"Cord","count":1}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"Harpoon","count":1}]
@@ -260,7 +266,7 @@
       "research": "bow",
       "category": "Weapons",
       "seconds": 7,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":1},{"item":"Stick","count":1},{"item":"Cord","count":2}],
       "tools": [{"item":"FlintKnife","wear":2}],
       "outputs": [{"item":"Bow","count":1}]
@@ -271,7 +277,7 @@
       "research": "arrows",
       "category": "Weapons",
       "seconds": 4,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Stick","count":2},{"item":"Flint","count":1},{"item":"Fiber","count":1}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"Arrow","count":5}]
@@ -282,7 +288,7 @@
       "research": "loincloth",
       "category": "Leatherwork",
       "seconds": 4,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"HideOffcut","count":1},{"item":"Fiber","count":3},{"item":"Cord","count":1}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"Loincloth","count":1}]
@@ -293,7 +299,7 @@
       "research": "hide_dress",
       "category": "Leatherwork",
       "seconds": 6,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":2},{"item":"Fiber","count":4},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"HideDress","count":1}]
@@ -313,7 +319,7 @@
       "research": "hide_shirt",
       "category": "Leatherwork",
       "seconds": 7,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":3},{"item":"Fiber","count":4},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"HideVest","count":1}]
@@ -333,7 +339,7 @@
       "research": "waterskin",
       "category": "Treatment",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":1},{"item":"Cord","count":1}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"Waterskin","count":1}]
@@ -344,7 +350,7 @@
       "research": "leggings",
       "category": "Leatherwork",
       "seconds": 8,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":4},{"item":"Fiber","count":5},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"Leggings","count":1}]
@@ -355,7 +361,7 @@
       "research": "hide_boots",
       "category": "Leatherwork",
       "seconds": 6,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":2},{"item":"Fiber","count":3},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"HideBoots","count":1}]
@@ -366,7 +372,7 @@
       "research": "wool_tunic",
       "category": "Clothing",
       "seconds": 8,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wool","count":8},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"WoolTunic","count":1}]
@@ -404,7 +410,7 @@
       "research": "hide_arm_wraps",
       "category": "Leatherwork",
       "seconds": 4,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":1},{"item":"HideOffcut","count":2},{"item":"Cord","count":1}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"HideArmWraps","count":1}]
@@ -415,7 +421,7 @@
       "research": "hide_cap",
       "category": "Leatherwork",
       "seconds": 4,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Leather","count":1},{"item":"HideOffcut","count":1},{"item":"Fiber","count":2},{"item":"Cord","count":1}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"HideCap","count":1}]
@@ -426,7 +432,7 @@
       "research": "wood_chest",
       "category": "Armour",
       "seconds": 10,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":6},{"item":"Fiber","count":6},{"item":"Cord","count":3}],
       "tools": [{"item":"FlintKnife","wear":2}],
       "outputs": [{"item":"WoodChest","count":1}]
@@ -437,7 +443,7 @@
       "research": "wood_bracers",
       "category": "Armour",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":2},{"item":"Fiber","count":2},{"item":"Cord","count":1}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"WoodBracers","count":1}]
@@ -448,7 +454,7 @@
       "research": "wood_leg_guards",
       "category": "Armour",
       "seconds": 9,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":4},{"item":"Fiber","count":8},{"item":"Cord","count":2}],
       "tools": [{"item":"FlintKnife","wear":2}],
       "outputs": [{"item":"WoodLegGuards","count":1}]
@@ -459,7 +465,7 @@
       "research": "wood_helmet",
       "category": "Armour",
       "seconds": 7,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"Wood","count":3},{"item":"Fiber","count":3},{"item":"Cord","count":2}],
       "tools": [{"item":"FlintKnife","wear":1}],
       "outputs": [{"item":"WoodHelmet","count":1}]
@@ -470,7 +476,7 @@
       "research": "fur_jacket",
       "category": "Leatherwork",
       "seconds": 10,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"DriedPelt","count":3},{"item":"Leather","count":1},{"item":"Cord","count":3}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"FurJacket","count":1}]
@@ -481,7 +487,7 @@
       "research": "fur_leggings",
       "category": "Leatherwork",
       "seconds": 9,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"DriedPelt","count":2},{"item":"Leather","count":1},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"FurLeggings","count":1}]
@@ -492,7 +498,7 @@
       "research": "fur_boots",
       "category": "Leatherwork",
       "seconds": 6,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"DriedPelt","count":1},{"item":"Leather","count":1},{"item":"Cord","count":2}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"FurBoots","count":1}]
@@ -503,7 +509,7 @@
       "research": "fur_mitts",
       "category": "Leatherwork",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"DriedPelt","count":1},{"item":"HideOffcut","count":1},{"item":"Cord","count":1}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"FurMitts","count":1}]
@@ -514,7 +520,7 @@
       "research": "fur_cap",
       "category": "Leatherwork",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"DriedPelt","count":1},{"item":"Cord","count":1}],
       "tools": [{"item":"BoneKnife","wear":1}],
       "outputs": [{"item":"FurCap","count":1}]
@@ -544,7 +550,7 @@
       "research": "dress_hide",
       "category": "Leatherwork",
       "seconds": 5,
-      "station": "workbench",
+      "station": "primitive_workbench",
       "materials": [{"item":"DriedPelt","count":1}],
       "tools": [{"item":"BoneKnife","wear":2}],
       "outputs": [{"item":"Leather","count":2},{"item":"HideOffcut","count":1}]

@@ -18,6 +18,9 @@ namespace Primal.Gameplay
         public Vector3 home, netPosition;
         public float heading, netYaw, missing;
         public AnimalMotion motion;
+        /// <summary>A survivor has hurt it; the guest who did so last, or null for the host's own.</summary>
+        [System.NonSerialized] public bool hunted;
+        [System.NonSerialized] public string hunter;
         /// <summary>Whose leg its jaws are shut on.</summary>
         [System.NonSerialized] public PlayerMotor grip;
         public bool dead;

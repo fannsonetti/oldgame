@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: crafting_station
   m_EditorClassIdentifier: 
   id: crafting_station
-  displayName: Primitive workbench
+  displayName: Smithy
   description: A work surface with an anvil stone for knapping flint, shaping tools
     and dressing hides.
   category: 6
@@ -95,6 +95,19 @@ MonoBehaviour:
   sleepQuality: 0
   openable: 0
   hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
   model: Camp/crafting_station_PS1
   modelTexture: Camp/camp_tex
   fuelled: 0

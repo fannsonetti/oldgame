@@ -176,9 +176,9 @@ namespace Primal.Gameplay
             record = null; part = -1; station = null; shaft = false;
             var cam = input.view ? input.view.transform : Camera.main ? Camera.main.transform : null;
             if (!cam) return;
-            var ray = new Ray(cam.position, cam.forward);
+            var ray = input.view ? input.view.Aim : new Ray(cam.position, cam.forward);
             float best = float.MaxValue, foodAt = float.MaxValue, shaftAt = float.MaxValue;
-            float range = Vector3.Distance(cam.position, transform.position) + InteractReach + 1;
+            float range = Vector3.Distance(ray.origin, transform.position) + InteractReach + 1;
             foreach (var h in Physics.RaycastAll(ray, range, ~0, QueryTriggerInteraction.Collide))
             {
                 if (h.collider.transform.IsChildOf(transform)) continue;

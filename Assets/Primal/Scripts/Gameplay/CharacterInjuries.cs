@@ -168,7 +168,11 @@ namespace Primal.Gameplay
         {
             var go = new GameObject("Pose bake", typeof(SkinnedMeshRenderer)); go.transform.SetParent(body.transform, false);
             var renderer = go.GetComponent<SkinnedMeshRenderer>(); renderer.sharedMesh = mesh; renderer.bones = body.bones;
-            for (int s = 0; s < mesh.blendShapeCount; s++) renderer.SetBlendShapeWeight(s, body.GetBlendShapeWeight(s));
+            for (int s = 0; s < mesh.blendShapeCount; s++)
+            {
+                int own = body.sharedMesh == mesh ? s : body.sharedMesh.GetBlendShapeIndex(mesh.GetBlendShapeName(s)); // a wounded copy carries fewer
+                if (own >= 0) renderer.SetBlendShapeWeight(s, body.GetBlendShapeWeight(own));
+            }
             var baked = new Mesh(); renderer.BakeMesh(baked, true); go.SetActive(false); Destroy(go);
             return baked;
         }
@@ -278,7 +282,6 @@ namespace Primal.Gameplay
                 body.sharedMesh = wounded; body.sharedMaterials = new[] { ownedMaterial, Flesh() };
             }
             RebuildContactMarks();
-            CharacterOutfit.Tuck(body, Worn);
             if (previous) Destroy(previous);
             nextPulse = 0;
         }
@@ -576,11 +579,23 @@ namespace Primal.Gameplay
             if (sprayMaterial) Destroy(sprayMaterial);
         }
 
+        // The wounded copy only needs the shapes that show: copying all fifty body morphs would cost megabytes per wound.
+        int[] ShapesInUse()
+        {
+            var used = new List<int>();
+            for (int s = 0; s < intact.blendShapeCount; s++)
+            {
+                string name = intact.GetBlendShapeName(s); int own = body.sharedMesh.GetBlendShapeIndex(name);
+                if (name.StartsWith("Fist") || own >= 0 && body.GetBlendShapeWeight(own) != 0) used.Add(s);
+            }
+            return used.ToArray();
+        }
+
         /// <summary>What surgery needs to know about a body.</summary>
         sealed class Subject
         {
             public Mesh intact; public float scale; public IReadOnlyList<ushort> stabs; public IReadOnlyList<AnatomicalHealth.ContactMark> marks;
-            public int[] triangleLimb, trianglePart; public Transform[] rig; public Dictionary<string, Transform> bones;
+            public int[] triangleLimb, trianglePart, shapes; public Transform[] rig; public Dictionary<string, Transform> bones;
         }
 
         /// <summary>A copy of the intact body being cut: submesh 0 keeps the skin, submesh 1 shows flesh.</summary>
@@ -590,25 +605,25 @@ namespace Primal.Gameplay
             readonly int[] source;
             readonly Vector3[] basePositions;
             readonly List<Vector3> v, n; readonly List<Vector4> tangents; readonly List<Vector2> uv; readonly List<BoneWeight> weights;
-            // blend shapes (the fists) as per-vertex deltas, so new vertices can follow them
-            readonly List<Vector3>[] shapeV, shapeN, shapeT;
+            // blend shapes in use as per-vertex deltas, so new vertices can follow them
+            readonly List<Vector3>[] shapeV, shapeN, shapeT; readonly int[] shapes;
             readonly List<int> skin = new List<int>(), raw = new List<int>();
             // per vertex: 0 for skin (the shader reads its part from the region map), part + 1 for flesh, which has no such map
             readonly List<float> region = new List<float>(); int rawPart;
             readonly float unit; // mesh units per metre
 
-            public Surgery(CharacterPresentation p) : this(new Subject { intact = p.intact, scale = p.body.transform.lossyScale.x, stabs = p.health.Stabs, marks = p.health.Marks, triangleLimb = p.triangleLimb, trianglePart = p.trianglePart, rig = p.body.bones, bones = p.bones }) { }
+            public Surgery(CharacterPresentation p) : this(new Subject { intact = p.intact, scale = p.body.transform.lossyScale.x, stabs = p.health.Stabs, marks = p.health.Marks, triangleLimb = p.triangleLimb, trianglePart = p.trianglePart, rig = p.body.bones, bones = p.bones, shapes = p.ShapesInUse() }) { }
 
             public Surgery(Subject subject)
             {
                 owner = subject; var m = owner.intact;
                 source = m.triangles; basePositions = m.vertices;
                 v = new List<Vector3>(basePositions); n = new List<Vector3>(m.normals); uv = new List<Vector2>(m.uv); tangents = new List<Vector4>(m.tangents); weights = new List<BoneWeight>(m.boneWeights);
-                int shapes = m.blendShapeCount; shapeV = new List<Vector3>[shapes]; shapeN = new List<Vector3>[shapes]; shapeT = new List<Vector3>[shapes];
-                for (int s = 0; s < shapes; s++)
+                shapes = owner.shapes ?? System.Array.Empty<int>(); shapeV = new List<Vector3>[shapes.Length]; shapeN = new List<Vector3>[shapes.Length]; shapeT = new List<Vector3>[shapes.Length];
+                for (int s = 0; s < shapes.Length; s++)
                 {
                     var dv = new Vector3[m.vertexCount]; var dn = new Vector3[m.vertexCount]; var dt = new Vector3[m.vertexCount];
-                    m.GetBlendShapeFrameVertices(s, 0, dv, dn, dt);
+                    m.GetBlendShapeFrameVertices(shapes[s], 0, dv, dn, dt);
                     shapeV[s] = new List<Vector3>(dv); shapeN[s] = new List<Vector3>(dn); shapeT[s] = new List<Vector3>(dt);
                 }
                 unit = 1 / Mathf.Max(1e-5f, Mathf.Abs(owner.scale));
@@ -866,7 +881,7 @@ namespace Primal.Gameplay
                 mesh.boneWeights = weights.ToArray(); mesh.bindposes = owner.intact.bindposes;
                 mesh.subMeshCount = 2; mesh.SetTriangles(skin, 0); mesh.SetTriangles(raw, 1);
                 for (int s = 0; s < shapeV.Length; s++)
-                    mesh.AddBlendShapeFrame(owner.intact.GetBlendShapeName(s), owner.intact.GetBlendShapeFrameWeight(s, 0), shapeV[s].ToArray(), shapeN[s].ToArray(), shapeT[s].ToArray());
+                    mesh.AddBlendShapeFrame(owner.intact.GetBlendShapeName(shapes[s]), owner.intact.GetBlendShapeFrameWeight(shapes[s], 0), shapeV[s].ToArray(), shapeN[s].ToArray(), shapeT[s].ToArray());
                 mesh.RecalculateBounds();
                 return mesh;
             }

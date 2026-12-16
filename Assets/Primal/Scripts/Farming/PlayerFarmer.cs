@@ -195,8 +195,8 @@ namespace Primal.Gameplay
         void Aim(FarmWorld world, out CropRecord crop, out FarmWorld.Wild wild, out Vector3 ground, out bool onGround)
         {
             crop = null; wild = default; ground = default; onGround = false;
-            var eye = input.view.transform; var ray = new Ray(eye.position, eye.forward);
-            float range = Vector3.Distance(eye.position, transform.position) + InteractReach + 1, stop = range;
+            var ray = input.view.Aim;
+            float range = Vector3.Distance(ray.origin, transform.position) + InteractReach + 1, stop = range;
             Collider met = null;
             foreach (var h in Physics.RaycastAll(ray, range, ~0, QueryTriggerInteraction.Ignore))
                 if (h.distance < stop && !h.collider.transform.IsChildOf(transform)) { stop = h.distance; met = h.collider; ground = h.point; }
