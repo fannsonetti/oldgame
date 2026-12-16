@@ -41,8 +41,6 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 
-# Local MCP config (machine-specific path)
-.mcp.json
 
 # Kept on the owner's machine only, never pushed
 /Modeling/
