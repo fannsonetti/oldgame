@@ -1,10 +1,10 @@
-// Run from any directory with Node.js: node PrimalAudit/model.mjs
+// Run from any directory with Node.js: node docs/audit/model.mjs
 // Asset-derived ledger plus conditional route estimates. No Unity writes or gameplay.
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const local = p => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
-const resources = "../Assets/Primal/Resources/";
+const resources = "../../Assets/Primal/Resources/";
 const recipes = local(resources + "Crafting/AgeI.json").recipes;
 const tech = ["AgeI", "Farming"].map(id => local(resources + "Knowledge/" + id + ".json"));
 const index = (items, key = "id") => Object.fromEntries(items.map(item => [item[key], item]));
