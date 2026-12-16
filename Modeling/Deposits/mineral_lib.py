@@ -35,8 +35,8 @@ class Mineral(Ore):
         d = yaw_dir(yaw, elev); x = Quaternion(d, math.radians(turn)) @ d.orthogonal().normalized(); y = d.cross(x); at = Vector(foot); U = self.U; pts = []
         for i in range(sides):
             a = (i + U(-.22, .22)) * math.tau / sides; e = x * math.cos(a) * wide + y * math.sin(a) * deep; pts += [at - d * .12 + e * U(.95, 1.12), at + d * length * (U(.5, .66) + slant * .3 * math.cos(a)) + e * U(.74, .95)]
-        s = U(-.15, .15); pts += [at + d * length + x * wide * (.42 + s), at + d * length * (1 - slant * .55) + x * wide * (-.34 + s) + y * deep * U(-.2, .2)]
-        self.solid(pts, d, 7, foot=at, length=length, r=wide)
+        s = U(-.15, .15); pts += [at + d * length + x * wide * (.5 + s) + y * deep * .3, at + d * length * U(.9, .97) + x * wide * (.36 + s) - y * deep * .36, at + d * length * (1 - slant * .55) + x * wide * (-.34 + s) + y * deep * U(-.2, .2)]
+        self.solid(pts, d, 12, foot=at, length=length, r=wide)
 
 
 def paint_pure(m, skin, tones, halo=.16):
@@ -70,31 +70,31 @@ def quartz_skin(m):
         q = np.floor(h * 46); mul(c, ~point & (_hash(np.stack([q, T.face, q * 0], -1), T.seed) > .86), .94)                      # growth lines across the prism
         at = per_face(T, 2) * .5 - .25; gleam = (np.abs(u - at) < .07) & (T.noise(5, 42) > -.35) & ~point & (h > .14) & (per_face(T, 3) > .3)
         mix(c, gleam * .6, (232, 233, 235)); mix(c, point & (per_face(T, 4) > .62), (222, 225, 229), 1 + T.grit(2, 43) * .02)
-        mix(c, (T.E < 1) & (T.grit(2, 44) > -.6), (234, 234, 233)); return c * (1 + T.grit(2, 45) * .018)[:, None]
+        mix(c, (T.E < 1) * np.where(T.noise(3.5, 44) > .05, .8, .25), (230, 230, 230)); return c * (1 + T.grit(2, 45) * .018)[:, None]
     return skin
 
 
-def glass_skin(m):
+def glass_skin(m, glint=.75):
     def skin(T, host):
         c = np.ones((len(T.P), 3)) * (25, 24, 29); k = per_face(T, 1); mix(c, k > .4, (33, 31, 38)); mix(c, k > .75, (42, 38, 50))      # flat, smooth breaks
         V = np.array([list(v) for v in m.p.v]); hit = np.array([V[f[i % len(f)]] for i, f in enumerate(m.p.f)])[T.face]                 # each break spreads from one corner
         r = np.linalg.norm(T.P - hit, axis=1) + T.noise(2.5, 50) * .03; step = .10 + .05 * per_face(T, 2); ring = (r / step) % 1
-        shell = (per_face(T, 3) > .45) & (r > .08) & (r < .25 + .4 * per_face(T, 4)); mix(c, (shell & (ring < .2)) * .5, (60, 52, 76)); mul(c, shell & (ring > .82), .85)
+        shell = (per_face(T, 3) > .5) & (r > .08) & (r < .16 + .2 * per_face(T, 4)) & (T.noise(4, 53) > -.15); mix(c, (shell & (ring < .18)) * .45, (58, 51, 72))
         sheen = np.abs((T.P @ np.array([.55, .35, .76]) * 1.6 + per_face(T, 5)) % 1 - .5); mix(c, ((sheen < .09) & (per_face(T, 6) > .5)) * .5, (66, 57, 84))
-        lit = T.noise(3, 51) + (per_face(T, 7) - .5); mix(c, (T.E < 1) * np.clip(lit * 1.6, 0, .75), (96, 88, 114)); return c * (1 + T.grit(2, 52) * .015)[:, None]
+        lit = T.noise(3, 51) + (per_face(T, 7) - .5); mix(c, (T.E < 1) * np.clip(lit * 1.6, 0, glint), (96, 88, 114)); return c * (1 + T.grit(2, 52) * .015)[:, None]
     return skin
 
 
 # ================================================================ the four base deposits, built one at a time with build_mineral('Coal')
 
 def coal(at):
-    with Mineral('Coal', at, 'rock_limestone', [((-.1, .05, .12), (1.2, .96, .74), [((.15, -.1, 1), .6), ((1, -.4, .2), .7), ((-.9, -.6, .3), .74), ((0, 1, .2), .76)], .17, 25),
-                                                ((.40, .22, .46), (.64, .60, .54), [((-.1, -.2, 1), .6), (X, .68), ((-.4, -1, .1), .66)], .14, -15)], 84, (.60, .59, .61)) as m:
+    with Mineral('Coal', at, 'rock_limestone', [((-.1, .05, .12), (1.10, .88, .68), [((.15, -.1, 1), .6), ((1, -.4, .2), .7), ((-.9, -.6, .3), .74), ((0, 1, .2), .76)], .17, 25),
+                                                ((.38, .20, .43), (.58, .55, .49), [((-.1, -.2, 1), .6), (X, .68), ((-.4, -1, .1), .66)], .14, -15)], 84, (.60, .59, .61)) as m:
         kw = dict(cuts=4, rough=.26)
-        m.chunk(-88, 38, (.38, .27, .33), turn=-22, tilt=(8, 10), out=-.12, aim=(-.15, 0, .25), **kw); m.chunk(-134, 22, (.27, .23, .29), turn=30, tilt=(-8, -6), out=-.16, aim=(-.2, 0, .2), **kw)
-        m.chunk(-38, 12, (.24, .20, .26), turn=12, out=-.16, aim=(.2, 0, .2), **kw); m.chunk(-70, 60, (.24, .19, .27), turn=40, out=-.12, aim=(.45, .15, .55), **kw)
+        m.chunk(-80, 36, (.34, .25, .32), turn=-22, tilt=(8, 10), out=-.12, aim=(-.05, 0, .22), **kw); m.chunk(-146, 24, (.25, .21, .28), turn=30, tilt=(-8, -6), out=-.16, aim=(-.2, 0, .2), **kw)
+        m.chunk(-34, 14, (.23, .20, .25), turn=55, tilt=(6, -8), out=-.16, aim=(.25, 0, .18), **kw); m.chunk(-70, 60, (.24, .19, .27), turn=40, out=-.12, aim=(.45, .15, .55), **kw)
         m.chunk(88, 30, (.28, .22, .28), turn=-12, out=-.2, **kw)
-        paint_ore(m, [((33, 33, 33), 4), ((42, 41, 41), 1.4), ((25, 25, 26), 1.6)], halo=.17, spots=[(-.45, -.75, .12, .24)], veins=[((-.8, -.5, .2), (.7, -.6, .24), .045)], stain=(66, 64, 63), edge=1.55, tone=.24, scale=4)
+        paint_ore(m, [((35, 35, 35), 4), ((45, 44, 43), 1.4), ((25, 25, 26), 1.6)], halo=.15, spots=[(-.45, -.75, .12, .2)], veins=[((-.8, -.5, .2), (.7, -.6, .24), .045)], stain=(66, 64, 63), edge=1.5, tone=.3, scale=4)
 
 
 def sulfur(at):
@@ -103,7 +103,8 @@ def sulfur(at):
         m.chunk(-84, 44, (.33, .25, .30), turn=24, tilt=(8, -8), out=-.24, aim=(-.3, 0, .4)); m.chunk(-124, 18, (.23, .2, .24), turn=-25, out=-.25, aim=(-.3, 0, .2))
         m.chunk(-62, 36, (.26, .21, .26), turn=15, tilt=(-6, 8), out=-.25, aim=(.6, -.1, .2)); m.chunk(-18, 12, (.17, .15, .19), turn=35, out=-.22, aim=(.5, -.1, .15))
         m.chunk(92, 26, (.27, .21, .25), turn=10, out=-.3, aim=(-.2, 0, .3))
-        paint_ore(m, [((186, 164, 72), 3), ((206, 190, 108), 1.5), ((163, 138, 58), 1.8), ((132, 112, 66), .8)], halo=.2, spots=[(.05, -.85, .12, .26)], veins=[((-.5, -.6, .5), (.6, -.6, .4), .045)], stain=(92, 86, 58), pure={3: (174, 150, 74)}, edge=1.12, tone=.1)
+        paint_ore(m, [((186, 172, 80), 3), ((208, 197, 120), 1.5), ((163, 146, 62), 1.8), ((132, 112, 66), .8)], halo=.2, spots=[(.05, -.85, .12, .26)], veins=[((-.5, -.6, .5), (.6, -.6, .4), .045)], stain=(92, 86, 58), pure={3: (174, 150, 74)}, edge=1.12, tone=.1)
+
 
 def quartz(at):
     with Mineral('Quartz', at, 'rock_granite_bare', [((0, 0, -.02), (1.0, .84, .42), [((.05, -.05, 1), .6), ((1, .3, .1), .78), ((-.4, -1, .1), .76)], .16, 15)], 44) as m:
@@ -115,13 +116,13 @@ def quartz(at):
 
 
 def obsidian(at):
-    with Mineral('Obsidian', at, 'rock_basalt', [((0, 0, -.02), (1.14, .94, .40), [((-.05, .05, 1), .6), ((1, -.4, .1), .76), ((-.8, -.8, .1), .78)], .2, 35)], 46, (1.7, 1.62, 1.6)) as m:
+    with Mineral('Obsidian', at, 'rock_basalt', [((0, 0, -.02), (1.04, .86, .38), [((-.05, .05, 1), .6), ((1, -.4, .1), .76), ((-.8, -.8, .1), .78)], .2, 35)], 46, (1.45, 1.52, 1.47)) as m:
         s = m.shard
-        s((.08, .08, -.05), 60, 80, .62, .50, 1.22, 15, .75); s((-.38, -.04, -.05), 170, 72, .46, .40, .98, 70, .7); s((.46, -.06, -.05), -20, 66, .42, .38, .74, -30, .8)
+        s((.08, .08, -.05), 60, 80, .56, .46, 1.18, 15, .75); s((-.38, -.04, -.05), 170, 72, .42, .36, .94, 70, .7); s((.46, -.06, -.05), -20, 66, .42, .38, .74, -30, .8)
         s((-.06, -.34, -.05), -100, 64, .46, .34, .70, 35, .8, 6); s((-.62, -.30, .0), -150, 42, .24, .20, .50, 75, .6); s((.48, -.44, .0), -50, 48, .22, .19, .50, 10, .6)
-        s((.02, .40, -.05), 95, 60, .48, .34, .82, -35, .7)
+        s((.02, .40, -.05), 95, 60, .42, .30, .76, -35, .7)
         paint_pure(m, glass_skin(m), [((30, 27, 36), 3), ((42, 36, 52), 1.3), ((24, 22, 28), 1.4)], halo=.17)
 
 
 MINERALS = dict(Coal=coal, Quartz=quartz, Sulfur=sulfur, Obsidian=obsidian)
-def build_minera
+def build_mineral(name): MINERALS[name]((list(MINERALS).index(name) * 3.4, 0, 0))

@@ -186,13 +186,22 @@ def bake(m, paint, width=256):
     for k, fs in charts.items():
         q = np.array([flat(i, V[v]) for i in fs for v in p.f[i]]); lo = np.floor(q.min(0)).astype(int) - 1; hi = np.ceil(q.max(0)).astype(int) + 1; boxes.append((hi - lo, lo, fs))
     boxes.sort(key=lambda b: (-b[0][1], -b[0][0])); W = width
-    while True:                                                   # lowest place each chart fits, over a skyline
+    def pack(boxes, W):                                           # lowest place each chart fits, over a skyline
         sky = np.zeros(W, int); spots = []
         for (w, h), lo, fs in boxes:
             tops = np.lib.stride_tricks.sliding_window_view(sky, w).max(1) if w <= W else np.array([9999]); x = int(tops.argmin()); spots.append((x, int(tops[x]))); sky[x:x + w] = tops[x] + h
-        H = sky.max()
+        return sky.max(), spots
+    while True:
+        H, spots = pack(boxes, W)
         if H <= W or W >= 512: break
         W *= 2
+    if W == 512 and H > 256:                                      # a few rows over half a sheet: look for an order that fits
+        shuf = random.Random(1); best = (H, boxes, spots)
+        for _ in range(600):
+            b = sorted(boxes, key=lambda q: -q[0][1] * shuf.uniform(.6, 1.4)); h2, s2 = pack(b, W)
+            if h2 < best[0]: best = (h2, b, s2)
+            if h2 <= 256: break
+        H, boxes, spots = best
     H = int(2 ** math.ceil(math.log2(max(H, 16))))
     score = np.full((H, W), -9.); face = np.full((H, W), -1)
     P = np.zeros((H, W, 3)); dU, dV = P.copy(), P.copy(); uvs = []
