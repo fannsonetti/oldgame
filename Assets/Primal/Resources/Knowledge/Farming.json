@@ -1,0 +1,37 @@
+{
+  "discoveries": [
+    {"id":"wheat.ears","kind":"property","item":"Wheat","name":"Grain in the ear","about":"Each ear holds rows of dry grain that shake loose when it is fully ripe. Many are lost when a stalk is pulled by hand."},
+    {"id":"wheatseeds.grain","kind":"property","item":"WheatSeeds","name":"Keeps while dry","about":"The grain is hard and dry. It lies unchanged for a long time and wakes only when it is wetted."},
+    {"id":"carrot.bolts","kind":"property","item":"Carrot","name":"Flowers when left","about":"The crown of an old root carries the stub of a flower stalk. A carrot left in the ground spends its sweetness on seed."},
+    {"id":"carrotseeds.small","kind":"property","item":"CarrotSeeds","name":"Sown shallow","about":"The seeds are light and bristled. They need only a thin cover of loose soil."},
+    {"id":"potato.eyes","kind":"property","item":"Potato","name":"Sprouts from its eyes","about":"Shoots grow from the small pits in the skin. A whole tuber will make a new plant without any seed."},
+    {"id":"onion.layers","kind":"property","item":"Onion","name":"Stores its strength","about":"The bulb is layer upon layer of stored food. Left in the ground, it is used up to raise a flower."},
+    {"id":"onionseeds.black","kind":"property","item":"OnionSeeds","name":"Set in the dry flower","about":"The black seeds sit loose in the dry flower head once it has faded."},
+    {"id":"poisonouspotato.bitter","kind":"property","item":"PoisonousPotato","name":"Green and bitter","about":"The green flesh burns the tongue and turns the stomach. A trace of it numbs, so it may be worth keeping."},
+    {"id":"technique.sowing","kind":"technique","name":"Sowing","about":"A seed or tuber pressed into loose, damp soil sends down a root. In trodden ground or dry dust it does nothing."},
+    {"id":"concept.agriculture","kind":"concept","name":"Agriculture","about":"Plants can be grown where they are wanted. The ground is opened, sown and watered, and part of every harvest is kept for the next."}
+  ],
+  "experiments": [
+    {"id":"wheat_thresh","name":"Ear examination","sample":"Wheat","seconds":5,"outcome":"destroy","reveals":["wheat.ears"],"about":"Rub a ripe ear between the palms and sort what falls out. The sample comes apart.","byproducts":[{"item":"WheatSeeds","count":1}]},
+    {"id":"wheatseeds_examine","name":"Grain examination","sample":"WheatSeeds","seconds":4,"outcome":"preserve","reveals":["wheatseeds.grain"],"about":"Crack, weigh and wet a few grains to see what they hold."},
+    {"id":"carrot_examine","name":"Root examination","sample":"Carrot","seconds":4,"outcome":"preserve","reveals":["carrot.bolts"],"about":"Compare the crown of the root with the faded plants around which it grew."},
+    {"id":"carrotseeds_examine","name":"Seed examination","sample":"CarrotSeeds","seconds":4,"outcome":"preserve","reveals":["carrotseeds.small"],"about":"Rub the bristles from the seeds and compare them with the soil they fell on."},
+    {"id":"potato_examine","name":"Tuber examination","sample":"Potato","seconds":4,"outcome":"preserve","reveals":["potato.eyes"],"about":"Study the pits in the skin and the pale shoots starting from them."},
+    {"id":"onion_examine","name":"Bulb examination","sample":"Onion","seconds":4,"outcome":"preserve","reveals":["onion.layers"],"about":"Peel back the outer skins and look for where the shoot begins."},
+    {"id":"onionseeds_examine","name":"Seed examination","sample":"OnionSeeds","seconds":4,"outcome":"preserve","reveals":["onionseeds.black"],"about":"Pick the seeds from a dry flower head and see how they were held."},
+    {"id":"poisonouspotato_taste","name":"Cautious tasting","sample":"PoisonousPotato","seconds":5,"outcome":"destroy","reveals":["poisonouspotato.bitter"],"about":"Touch a sliver of the green flesh to the tongue, then spit it out. The sample is thrown away."},
+    {"id":"wheatseeds_sprout","name":"Sprouting trial","sample":"WheatSeeds","seconds":8,"outcome":"destroy","reveals":["technique.sowing"],"about":"Keep a grain in damp earth and another in dry, and see which one wakes. The sample is used up.","requires":["wheatseeds.grain"]},
+    {"id":"wheatseeds_tend","name":"Growing trial","sample":"WheatSeeds","seconds":12,"outcome":"destroy","reveals":["concept.agriculture"],"about":"Plant a grain in packed ground and in broken ground, water each differently and compare them. The sample is used up.","requires":["technique.sowing","stone.heavy"]},
+    {"id":"carrotseeds_sprout","name":"Sprouting trial","sample":"CarrotSeeds","seconds":8,"outcome":"destroy","reveals":["technique.sowing"],"about":"Keep a seed in damp earth and another in dry, and see which one wakes. The sample is used up.","requires":["carrotseeds.small"]},
+    {"id":"carrotseeds_tend","name":"Growing trial","sample":"CarrotSeeds","seconds":12,"outcome":"destroy","reveals":["concept.agriculture"],"about":"Plant a seed in packed ground and in broken ground, water each differently and compare them. The sample is used up.","requires":["technique.sowing","stone.heavy"]},
+    {"id":"potato_sprout","name":"Sprouting trial","sample":"Potato","seconds":8,"outcome":"destroy","reveals":["technique.sowing"],"about":"Keep a tuber in damp earth and another in dry, and see which one wakes. The sample is used up.","requires":["potato.eyes"]},
+    {"id":"potato_tend","name":"Growing trial","sample":"Potato","seconds":12,"outcome":"destroy","reveals":["concept.agriculture"],"about":"Plant a tuber in packed ground and in broken ground, water each differently and compare them. The sample is used up.","requires":["technique.sowing","stone.heavy"]},
+    {"id":"onionseeds_sprout","name":"Sprouting trial","sample":"OnionSeeds","seconds":8,"outcome":"destroy","reveals":["technique.sowing"],"about":"Keep a seed in damp earth and another in dry, and see which one wakes. The sample is used up.","requires":["onionseeds.black"]},
+    {"id":"onionseeds_tend","name":"Growing trial","sample":"OnionSeeds","seconds":12,"outcome":"destroy","reveals":["concept.agriculture"],"about":"Plant a seed in packed ground and in broken ground, water each differently and compare them. The sample is used up.","requires":["technique.sowing","stone.heavy"]}
+  ],
+  "engrams": [
+    {"id":"stone_hoe","name":"Stone hoe","icon":"StoneHoe","requires":["concept.agriculture","technique.hafting","stone.heavy"],"reveal":["concept.agriculture"],"about":"A flat stone lashed across a long handle, to break grassland into soil that can be planted."},
+    {"id":"stone_sickle","name":"Stone sickle","icon":"StoneSickle","requires":["concept.agriculture","wheat.ears","flint.edge","technique.hafting"],"after":["stone_hoe"],"reveal":["concept.agriculture"],"about":"Flint teeth set in a curved handle. It reaps ripe wheat several stalks at a time."},
+    {"id":"watering_vessel","name":"Watering vessel","icon":"WateringVessel","requires":["concept.agriculture","wood.grain","technique.binding"],"after":["stone_hoe"],"reveal":["concept.agriculture"],"about":"A hollowed wooden vessel sealed with fat, to carry water to dry fields."}
+  ]
+}

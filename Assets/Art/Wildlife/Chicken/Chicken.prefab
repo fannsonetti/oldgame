@@ -1,0 +1,151 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1178036655136940740
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5728868231744580170}
+  - component: {fileID: 810814774070688963}
+  m_Layer: 0
+  m_Name: Chicken
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5728868231744580170
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1178036655136940740}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 349376912678702848}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &810814774070688963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1178036655136940740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48f483bdc748914488124ac10080e31f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hen: {fileID: 7633861255299695744}
+  rooster: {fileID: 455913732113416356}
+  roosterMaterial: {fileID: 2100000, guid: 03157b26855bee64fb5f9677c171728b, type: 2}
+  roosterScale: 1.1
+--- !u!1001 &239681500529993963
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5728868231744580170}
+    m_Modifications:
+    - target: {fileID: -8863015820834019249, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8863015820834019249, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8863015820834019249, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 57257549322d94c4592d5be5c179844a, type: 2}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1539270839599158165, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -1539270839599158165, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 57257549322d94c4592d5be5c179844a, type: 2}
+    - target: {fileID: 919132149155446097, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_Name
+      value: Chicken
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 7731dbea8f9afe842849641cfa8b34ac, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+--- !u!4 &349376912678702848 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+  m_PrefabInstance: {fileID: 239681500529993963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &455913732113416356 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -8863015820834019249, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+  m_PrefabInstance: {fileID: 239681500529993963}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &7633861255299695744 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -1539270839599158165, guid: 7ea9b74558e29d04e9b728fb691cf1de, type: 3}
+  m_PrefabInstance: {fileID: 239681500529993963}
+  m_PrefabAsset: {fileID: 0}

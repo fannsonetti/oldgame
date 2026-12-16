@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: storage_rack
+  m_EditorClassIdentifier: 
+  id: storage_rack
+  displayName: Storage rack
+  description: Lay logs and carcasses on its shelves, as many as will fit.
+  category: 6
+  order: 11
+  parts:
+  - shape: 0
+    center: {x: -0.7, y: 0.785, z: -0.25}
+    size: {x: 0.096, y: 1.673, z: 0.096}
+    euler: {x: 3.5322948, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.7, y: 0.785, z: -0.25}
+    size: {x: 0.096, y: 1.673, z: 0.096}
+    euler: {x: 3.5322948, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.7, y: 0.785, z: 0.25}
+    size: {x: 0.096, y: 1.673, z: 0.096}
+    euler: {x: -3.5322948, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.7, y: 0.785, z: 0.25}
+    size: {x: 0.096, y: 1.673, z: 0.096}
+    euler: {x: -3.5322948, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.3165, z: 0}
+    size: {x: 1.56, y: 0.093, z: 0.622}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.81649995, z: 0}
+    size: {x: 1.56, y: 0.093, z: 0.622}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 1.3165001, z: 0}
+    size: {x: 1.56, y: 0.093, z: 0.622}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 150
+  sockets: []
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 15
+  maxGap: 0.2
+  groundContact: 1
+  supportCost: 0.2
+  research: storage_rack
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: Camp/storage_rack_PS1
+  modelKey: 
+  modelTexture: Camp/camp_tex
+  fuelled: 0

@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: drying_rack
+  m_EditorClassIdentifier: 
+  id: drying_rack
+  displayName: Drying rack
+  description: Hang fresh meat and pelts on its three hooks to air-dry.
+  category: 6
+  order: 3
+  parts:
+  - shape: 0
+    center: {x: -1.276, y: 0.99, z: -0.175}
+    size: {x: 0.09, y: 2.1891012, z: 0.09}
+    euler: {x: 17.273039, y: 359.13193, z: 354.2894}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.276, y: 0.99, z: -0.175}
+    size: {x: 0.09, y: 2.1891012, z: 0.09}
+    euler: {x: 17.273039, y: 0.8680712, z: 5.7105913}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -1.3410001, y: 0.99, z: 0.175}
+    size: {x: 0.09, y: 2.1805925, z: 0.09}
+    euler: {x: 342.65744, y: 0.32756254, z: 357.85242}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.3410001, y: 0.99, z: 0.175}
+    size: {x: 0.09, y: 2.1805925, z: 0.09}
+    euler: {x: 342.65744, y: 359.67242, z: 2.1475842}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.00999999, y: 1.835, z: 0}
+    size: {x: 0.085, y: 2.98, z: 0.085}
+    euler: {x: 0, y: 0, z: 270}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.004999995, y: 0.358, z: 0}
+    size: {x: 0.06, y: 3.05, z: 0.06}
+    euler: {x: 0, y: 0, z: 270}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -1.429, y: 0.3, z: 0.01000002}
+    size: {x: 0.058, y: 1.0802239, z: 0.058}
+    euler: {x: 88.83299, y: 88.833176, z: 90.000084}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -1.38, y: 0.98, z: 0.010000005}
+    size: {x: 0.05, y: 0.60530984, z: 0.05}
+    euler: {x: 82.40542, y: 82.40536, z: 90}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.429, y: 0.3, z: 0.01000002}
+    size: {x: 0.058, y: 1.0802239, z: 0.058}
+    euler: {x: 88.83299, y: 271.1668, z: 269.9999}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.38, y: 0.98, z: 0.010000005}
+    size: {x: 0.05, y: 0.60530984, z: 0.05}
+    euler: {x: 82.40542, y: 277.59464, z: 270}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.74, y: 1.71, z: 0}
+    size: {x: 0.1, y: 0.17, z: 0.04}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 1.71, z: 0}
+    size: {x: 0.1, y: 0.17, z: 0.04}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.74, y: 1.71, z: 0}
+    size: {x: 0.1, y: 0.17, z: 0.04}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 120
+  sockets: []
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 15
+  maxGap: 0.2
+  groundContact: 1
+  supportCost: 0.2
+  research: hide_curing
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: Camp/drying_rack_PS1
+  modelTexture: Camp/camp_tex
+  fuelled: 0

@@ -1,0 +1,553 @@
+{
+ "G": [
+  {
+   "name": "M1 Hammer, research table, hand axe",
+   "exps": [
+    "flint_strike:5s",
+    "flint_inspect:4s"
+   ],
+   "learn": 1,
+   "crafts": {
+    "wooden_hammer": 1,
+    "cord": 4,
+    "hand_axe": 1
+   },
+   "raw": {
+    "Wood": 3,
+    "Stick": 5,
+    "Fiber": 12,
+    "Flint": 1
+   },
+   "wear": {
+    "WoodHammer": 1
+   },
+   "hits": 7.5
+  },
+  {
+   "name": "M2 Stone axe, spear, maul (hafting)",
+   "exps": [
+    "flint_haft:12s",
+    "flint_edge:5s",
+    "wood_split:5s",
+    "stick_break:4s",
+    "stick_bend:3s",
+    "wood_load:6s"
+   ],
+   "learn": 3,
+   "crafts": {
+    "measuring_cord": 1,
+    "cord": 7,
+    "stone_axe": 1,
+    "spear": 1,
+    "stone_maul": 1
+   },
+   "raw": {
+    "Stick": 6,
+    "Fiber": 21,
+    "Stone": 6,
+    "Flint": 2,
+    "Wood": 2
+   },
+   "wear": {
+    "HandAxe": 3,
+    "WoodHammer": 2,
+    "FlintKnife": 1,
+    "StoneAxe": 1,
+    "MeasuringCord": 2
+   },
+   "hits": 0
+  },
+  {
+   "name": "M3 Knives + ranged kit",
+   "exps": [
+    "bone_break:5s",
+    "bone_inspect:3s",
+    "stick_launch:15s",
+    "stick_string:5s"
+   ],
+   "learn": 5,
+   "crafts": {
+    "flint_knife": 1,
+    "cord": 7,
+    "bone_knife": 1,
+    "slingshot": 1,
+    "bow": 1,
+    "arrows": 4
+   },
+   "raw": {
+    "Flint": 5,
+    "Fiber": 29,
+    "Stick": 12,
+    "Bone": 1,
+    "Wood": 1
+   },
+   "wear": {
+    "FlintKnife": 7,
+    "WoodHammer": 1,
+    "StoneMaul": 1,
+    "StoneAxe": 1,
+    "MeasuringCord": 2
+   },
+   "hits": 0
+  },
+  {
+   "name": "M4 Butchery, curing, leather, boots",
+   "exps": [
+    "pelt_stretch:6s",
+    "driedpelt_scrape:7s",
+    "leather_impact:15s",
+    "leather_cut:5s",
+    "offcut_lace:10s",
+    "bone_grind:6s",
+    "leather_wind:6s"
+   ],
+   "learn": 5,
+   "crafts": {
+    "hide_boots": 1,
+    "dress_hide": 2,
+    "cord": 5,
+    "waterskin": 1
+   },
+   "raw": {
+    "DriedPelt": 2,
+    "Fiber": 18,
+    "Wood": 6,
+    "Log": 1
+   },
+   "wear": {
+    "BoneKnife": 9,
+    "StoneMaul": 1,
+    "FlintKnife": 3
+   },
+   "hits": 10
+  },
+  {
+   "name": "M5 Wood armour (4 pieces)",
+   "exps": [
+    "stick_weave:8s"
+   ],
+   "learn": 4,
+   "crafts": {
+    "wood_chest": 1,
+    "cord": 13,
+    "wood_bracers": 1,
+    "wood_leg_guards": 1,
+    "wood_helmet": 1
+   },
+   "raw": {
+    "Wood": 15,
+    "Fiber": 58
+   },
+   "wear": {
+    "FlintKnife": 7,
+    "BoneKnife": 1
+   },
+   "hits": 0
+  },
+  {
+   "name": "M6 Storage + farm tools",
+   "exps": [
+    "wood_box:10s",
+    "wood_notch:12s",
+    "wheatseeds_tend:12s",
+    "wheatseeds_sprout:8s",
+    "wheatseeds_examine:4s"
+   ],
+   "learn": 3,
+   "crafts": {
+    "stone_hoe": 1,
+    "cord": 6,
+    "watering_vessel": 1
+   },
+   "raw": {
+    "Stick": 3,
+    "Stone": 2,
+    "Fiber": 18,
+    "Wood": 12,
+    "AnimalFat": 1
+   },
+   "wear": {
+    "HandAxe": 1,
+    "FlintKnife": 2,
+    "WoodHammer": 1,
+    "StoneAxe": 2,
+    "MeasuringCord": 1
+   },
+   "hits": 10
+  }
+ ],
+ "res": {
+  "opt": {
+   "profile": "opt",
+   "cat": {
+    "gather": 334.28266666666667,
+    "process": 271.1396352000001,
+    "travel": 484.6371999734953,
+    "craft": 184.8,
+    "research": 294.56,
+    "build": 67.76,
+    "hunt": 450.24000000000007,
+    "survival": 148.9011370208218,
+    "wait": 460.096
+   },
+   "total": 2696.4166388609838,
+   "rows": [
+    {
+     "m": "M1 Hammer, research table, hand axe",
+     "exps": 2,
+     "learn": 1,
+     "crafts": 6,
+     "raw": {
+      "wood": 0,
+      "stone": 0,
+      "flint": 2,
+      "stick": 1,
+      "fiber": 10
+     }
+    },
+    {
+     "m": "M2 Stone axe, spear, maul (hafting)",
+     "exps": 6,
+     "learn": 3,
+     "crafts": 11,
+     "raw": {
+      "wood": 1,
+      "stone": 3,
+      "flint": 6,
+      "stick": 1,
+      "fiber": 21
+     }
+    },
+    {
+     "m": "M3 Knives + ranged kit",
+     "exps": 4,
+     "learn": 5,
+     "crafts": 15,
+     "raw": {
+      "wood": 0,
+      "stone": 0,
+      "flint": 5,
+      "stick": 7,
+      "fiber": 29
+     }
+    },
+    {
+     "m": "M4 Butchery, curing, leather, boots",
+     "exps": 7,
+     "learn": 5,
+     "crafts": 9,
+     "raw": {
+      "wood": 6,
+      "stone": 0,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 18
+     }
+    },
+    {
+     "m": "M5 Wood armour (4 pieces)",
+     "exps": 1,
+     "learn": 4,
+     "crafts": 17,
+     "raw": {
+      "wood": 15,
+      "stone": 0,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 58
+     }
+    },
+    {
+     "m": "M6 Storage + farm tools",
+     "exps": 5,
+     "learn": 3,
+     "crafts": 8,
+     "raw": {
+      "wood": 16,
+      "stone": 2,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 18
+     }
+    }
+   ],
+   "totals": {
+    "swings": 208,
+    "trees": 4,
+    "boulders": 0,
+    "toolsMade": 0,
+    "crafts": 66,
+    "exps": 25,
+    "learns": 21,
+    "gathers": 0,
+    "walkM": 2163.5589284531034,
+    "rabbits": 6,
+    "bushes": 32.083333333333336
+   },
+   "k": 0.055221858104139376,
+   "perBerry": 4.174772472672936,
+   "mins": 44.94027731434973,
+   "perMilestone": [
+    2.623615234591779,
+    9.785041427568588,
+    18.662397668044704,
+    31.14492902673116,
+    38.30964201486496,
+    44.94027731434973
+   ]
+  },
+  "ord": {
+   "profile": "ord",
+   "cat": {
+    "gather": 627.795,
+    "process": 629.65512,
+    "travel": 1177.6610683447207,
+    "craft": 445.50000000000006,
+    "research": 1244.1600000000003,
+    "build": 144.045,
+    "hunt": 1175.8500000000001,
+    "survival": 462.47232752821947,
+    "wait": 701.19
+   },
+   "total": 6608.328515872941,
+   "rows": [
+    {
+     "m": "M1 Hammer, research table, hand axe",
+     "exps": 2,
+     "learn": 1,
+     "crafts": 6,
+     "raw": {
+      "wood": 0,
+      "stone": 0,
+      "flint": 2,
+      "stick": 1,
+      "fiber": 10
+     }
+    },
+    {
+     "m": "M2 Stone axe, spear, maul (hafting)",
+     "exps": 6,
+     "learn": 3,
+     "crafts": 11,
+     "raw": {
+      "wood": 1,
+      "stone": 3,
+      "flint": 6,
+      "stick": 1,
+      "fiber": 21
+     }
+    },
+    {
+     "m": "M3 Knives + ranged kit",
+     "exps": 4,
+     "learn": 5,
+     "crafts": 15,
+     "raw": {
+      "wood": 0,
+      "stone": 0,
+      "flint": 5,
+      "stick": 7,
+      "fiber": 29
+     }
+    },
+    {
+     "m": "M4 Butchery, curing, leather, boots",
+     "exps": 7,
+     "learn": 5,
+     "crafts": 9,
+     "raw": {
+      "wood": 6,
+      "stone": 0,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 18
+     }
+    },
+    {
+     "m": "M5 Wood armour (4 pieces)",
+     "exps": 1,
+     "learn": 4,
+     "crafts": 17,
+     "raw": {
+      "wood": 15,
+      "stone": 0,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 58
+     }
+    },
+    {
+     "m": "M6 Storage + farm tools",
+     "exps": 5,
+     "learn": 3,
+     "crafts": 8,
+     "raw": {
+      "wood": 16,
+      "stone": 2,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 18
+     }
+    }
+   ],
+   "totals": {
+    "swings": 322,
+    "trees": 8,
+    "boulders": 2,
+    "toolsMade": 0,
+    "crafts": 66,
+    "exps": 25,
+    "learns": 21,
+    "gathers": 0,
+    "walkM": 3402.131975218082,
+    "rabbits": 6,
+    "bushes": 32.083333333333336
+   },
+   "k": 0.06998325316566503,
+   "perBerry": 5.2907339393242765,
+   "mins": 110.13880859788236,
+   "perMilestone": [
+    6.848367426694039,
+    22.538330652873075,
+    45.09131499163261,
+    74.99529279278107,
+    92.55372184892579,
+    110.13880859788235
+   ]
+  },
+  "str": {
+   "profile": "str",
+   "cat": {
+    "gather": 1413.09,
+    "process": 1448.9672727272725,
+    "travel": 3482.131975218082,
+    "craft": 1188,
+    "research": 5071.5,
+    "build": 346.5,
+    "hunt": 3135.6,
+    "survival": 2324.22273321341,
+    "wait": 1228.1399999999999
+   },
+   "total": 19638.151981158764,
+   "rows": [
+    {
+     "m": "M1 Hammer, research table, hand axe",
+     "exps": 2,
+     "learn": 1,
+     "crafts": 6,
+     "raw": {
+      "wood": 0,
+      "stone": 0,
+      "flint": 2,
+      "stick": 1,
+      "fiber": 10
+     }
+    },
+    {
+     "m": "M2 Stone axe, spear, maul (hafting)",
+     "exps": 6,
+     "learn": 3,
+     "crafts": 11,
+     "raw": {
+      "wood": 1,
+      "stone": 3,
+      "flint": 6,
+      "stick": 1,
+      "fiber": 21
+     }
+    },
+    {
+     "m": "M3 Knives + ranged kit",
+     "exps": 4,
+     "learn": 5,
+     "crafts": 15,
+     "raw": {
+      "wood": 0,
+      "stone": 0,
+      "flint": 5,
+      "stick": 7,
+      "fiber": 29
+     }
+    },
+    {
+     "m": "M4 Butchery, curing, leather, boots",
+     "exps": 7,
+     "learn": 5,
+     "crafts": 9,
+     "raw": {
+      "wood": 6,
+      "stone": 0,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 18
+     }
+    },
+    {
+     "m": "M5 Wood armour (4 pieces)",
+     "exps": 1,
+     "learn": 4,
+     "crafts": 17,
+     "raw": {
+      "wood": 15,
+      "stone": 0,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 58
+     }
+    },
+    {
+     "m": "M6 Storage + farm tools",
+     "exps": 5,
+     "learn": 3,
+     "crafts": 8,
+     "raw": {
+      "wood": 16,
+      "stone": 2,
+      "flint": 0,
+      "stick": 0,
+      "fiber": 18
+     }
+    }
+   ],
+   "totals": {
+    "swings": 322,
+    "trees": 8,
+    "boulders": 2,
+    "toolsMade": 0,
+    "crafts": 66,
+    "exps": 25,
+    "learns": 21,
+    "gathers": 0,
+    "walkM": 5803.553292030136,
+    "rabbits": 6,
+    "bushes": 32.083333333333336
+   },
+   "k": 0.11835241602383534,
+   "perBerry": 7.157954121121561,
+   "mins": 327.30253301931276,
+   "perMilestone": [
+    21.44370688221808,
+    71.03715821101838,
+    138.69922996262216,
+    227.17292359584496,
+    275.1606402923052,
+    327.30253301931276
+   ]
+  }
+ },
+ "treeS": {
+  "blows": 38,
+  "tools": 1,
+  "sh": 1
+ },
+ "treeH": {
+  "blows": 70,
+  "tools": 2,
+  "sh": 0
+ },
+ "stumpS": {
+  "blows": 4,
+  "tools": 1,
+  "sh": 0
+ }
+}

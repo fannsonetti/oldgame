@@ -1,0 +1,163 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: roof_corner
+  m_EditorClassIdentifier: 
+  id: roof_corner
+  displayName: Roof corner
+  description: 'A hipped corner: two coursed slopes meeting over a corner cell under
+    a straw hip roll.'
+  category: 3
+  order: 2
+  parts:
+  - shape: 0
+    center: {x: -0.125, y: 0.7275, z: -0.125}
+    size: {x: 0.18, y: 0.18, z: 4.8}
+    euler: {x: -19.46, y: 45, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 1.38, y: 0.7575, z: -0.125}
+    size: {x: 0.16, y: 0.16, z: 3.63}
+    euler: {x: -26.57, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.3625, z: -0.915}
+    size: {x: 0.16, y: 0.16, z: 1.87}
+    euler: {x: -26.57, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.125, y: 0.7575, z: 1.38}
+    size: {x: 0.16, y: 0.16, z: 3.63}
+    euler: {x: -26.57, y: 90, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.915, y: 0.3625, z: 0}
+    size: {x: 0.16, y: 0.16, z: 1.87}
+    euler: {x: -26.57, y: 90, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.5, y: 0.79, z: -0.3}
+    size: {x: 1.9, y: 0.06, z: 2.7}
+    euler: {x: -26.57, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 5
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.3, y: 0.79, z: 0.5}
+    size: {x: 1.9, y: 0.06, z: 2.7}
+    euler: {x: -26.57, y: 90, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.7, y: 0.8, z: -0.3}
+    size: {x: 1.6, y: 0.06, z: 2.4}
+    euler: {x: -26.57, y: 0, z: 0}
+    color: {r: 0.7, g: 0.62, b: 0.4, a: 1}
+    item: 8
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.3, y: 0.8, z: 0.7}
+    size: {x: 1.6, y: 0.06, z: 2.4}
+    euler: {x: -26.57, y: 90, z: 0}
+    color: {r: 0.7, g: 0.62, b: 0.4, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 2
+    center: {x: 0, y: 0.75, z: 0}
+    size: {x: 3, y: 1.5, z: 3}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 1, g: 0.86, b: 0.52, a: 1}
+    item: 7
+    count: 12
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 200
+  sockets:
+  - kind: 2
+    mates: 2
+    position: {x: 0, y: 0, z: -1.5}
+    euler: {x: 90, y: 0, z: 0}
+    anyYaw: 0
+  - kind: 2
+    mates: 2
+    position: {x: -1.5, y: 0, z: 0}
+    euler: {x: 90, y: 90, z: 0}
+    anyYaw: 0
+  allowTerrain: 0
+  allowOnFloors: 0
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 30
+  maxGap: 0.25
+  groundContact: 0
+  supportCost: 0.25
+  research: roofing
+  insulation: 0.6
+  shelter: 1
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: Camp/roof_corner_PS1
+  modelTexture: Camp/building_tex
+  fuelled: 0

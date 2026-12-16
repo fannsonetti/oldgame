@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: cooking_spit_1
+  m_EditorClassIdentifier: 
+  id: cooking_spit_1
+  displayName: Cooking spit (Tier 1)
+  description: A short spit for small carcasses and cuts of meat.
+  category: 6
+  order: 9
+  parts:
+  - shape: 0
+    center: {x: -0.58, y: 0.355, z: 0}
+    size: {x: 0.09, y: 0.71, z: 0.09}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 2
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.58, y: 0.355, z: 0}
+    size: {x: 0.09, y: 0.71, z: 0.09}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.71, z: 0}
+    size: {x: 1.46, y: 0.0585, z: 0.0585}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 100
+  sockets:
+  - kind: 128
+    mates: 64
+    position: {x: 0, y: 0, z: 0}
+    euler: {x: 0, y: 0, z: 0}
+    anyYaw: 1
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 30
+  maxGap: 0.25
+  groundContact: 1
+  supportCost: 0.2
+  research: spit_roasting
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  model: Camp/cooking_spit_1_PS1
+  modelTexture: Camp/camp_tex
+  fuelled: 0

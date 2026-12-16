@@ -1,0 +1,290 @@
+{
+ "research": {
+  "experiments": 25,
+  "engramsLearned": 22,
+  "seconds": 181,
+  "samples": {
+   "Flint": 3,
+   "Flint(kept)": 1,
+   "Wood": 3,
+   "Stick": 3,
+   "Stick(kept)": 2,
+   "Wood(kept)": 1,
+   "Bone": 2,
+   "Bone(kept)": 1,
+   "Pelt(kept)": 1,
+   "DriedPelt": 1,
+   "Leather": 2,
+   "HideOffcut": 1,
+   "WheatSeeds": 2,
+   "WheatSeeds(kept)": 1,
+   "Leather(kept)": 1
+  },
+  "wear": {
+   "WoodHammer": 4,
+   "FlintKnife": 6,
+   "HandAxe": 2,
+   "StoneAxe": 4,
+   "MeasuringCord": 5,
+   "StoneMaul": 2,
+   "BoneKnife": 3
+  },
+  "byproducts": {
+   "Stick": 6,
+   "HideOffcut": 3
+  }
+ },
+ "rawTotals": {
+  "Flint": 8,
+  "Fiber": 156,
+  "Stick": 26,
+  "Bone": 1,
+  "Stone": 8,
+  "Wood": 39,
+  "DriedPelt": 2,
+  "AnimalFat": 1,
+  "Log": 1
+ },
+ "craftsTotals": {
+  "hand_axe": 1,
+  "cord": 42,
+  "flint_knife": 1,
+  "bone_knife": 1,
+  "spear": 1,
+  "stone_axe": 1,
+  "stone_maul": 1,
+  "slingshot": 1,
+  "bow": 1,
+  "arrows": 4,
+  "wood_chest": 1,
+  "wood_bracers": 1,
+  "wood_leg_guards": 1,
+  "wood_helmet": 1,
+  "hide_boots": 1,
+  "dress_hide": 2,
+  "stone_hoe": 1,
+  "watering_vessel": 1,
+  "waterskin": 1,
+  "measuring_cord": 1,
+  "wooden_hammer": 1
+ },
+ "nCraft": 66,
+ "craftSeconds": 175.80000000000007,
+ "toolWear": {
+  "HandAxe": 4,
+  "WoodHammer": 5,
+  "FlintKnife": 20,
+  "BoneKnife": 10,
+  "StoneAxe": 4,
+  "MeasuringCord": 5,
+  "StoneMaul": 2
+ },
+ "replaced": {
+  "HandAxe": 1,
+  "WoodHammer": 1,
+  "FlintKnife": 1,
+  "BoneKnife": 1,
+  "StoneAxe": 1,
+  "MeasuringCord": null,
+  "StoneMaul": 1
+ },
+ "bills": {
+  "HandAxe": {
+   "Flint": 1,
+   "Fiber": 3
+  },
+  "FlintKnife": {
+   "Flint": 1,
+   "Fiber": 5
+  },
+  "BoneKnife": {
+   "Flint": 0,
+   "Fiber": 3,
+   "Stick": 1,
+   "Bone": 1
+  },
+  "Spear": {
+   "Flint": 1,
+   "Fiber": 3,
+   "Stick": 3,
+   "Bone": 0
+  },
+  "StoneAxe": {
+   "Flint": 1,
+   "Fiber": 6,
+   "Stick": 2,
+   "Bone": 0,
+   "Stone": 2
+  },
+  "StoneMaul": {
+   "Flint": 0,
+   "Fiber": 6,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 4,
+   "Wood": 2
+  },
+  "Slingshot": {
+   "Flint": 0,
+   "Fiber": 8,
+   "Stick": 2,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 0
+  },
+  "Bow": {
+   "Flint": 0,
+   "Fiber": 9,
+   "Stick": 1,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 1
+  },
+  "Arrow": {
+   "Flint": 4,
+   "Fiber": 4,
+   "Stick": 8,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 0
+  },
+  "WoodChest": {
+   "Flint": 0,
+   "Fiber": 18,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 6
+  },
+  "WoodBracers": {
+   "Flint": 0,
+   "Fiber": 8,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 2
+  },
+  "WoodLegGuards": {
+   "Flint": 0,
+   "Fiber": 20,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 4
+  },
+  "WoodHelmet": {
+   "Flint": 0,
+   "Fiber": 12,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 3
+  },
+  "HideBoots": {
+   "Flint": 0,
+   "Fiber": 9,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 0,
+   "DriedPelt": 1
+  },
+  "StoneHoe": {
+   "Flint": 0,
+   "Fiber": 6,
+   "Stick": 3,
+   "Bone": 0,
+   "Stone": 2,
+   "Wood": 0,
+   "DriedPelt": 0
+  },
+  "WateringVessel": {
+   "Flint": 0,
+   "Fiber": 6,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 4,
+   "DriedPelt": 0,
+   "AnimalFat": 1
+  },
+  "Waterskin": {
+   "Flint": 0,
+   "Fiber": 3,
+   "Stick": 0,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 0,
+   "DriedPelt": 1,
+   "AnimalFat": 0
+  },
+  "MeasuringCord": {
+   "Flint": 0,
+   "Fiber": 6,
+   "Stick": 1,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 0,
+   "DriedPelt": 0,
+   "AnimalFat": 0
+  },
+  "WoodHammer": {
+   "Flint": 0,
+   "Fiber": 3,
+   "Stick": 1,
+   "Bone": 0,
+   "Stone": 0,
+   "Wood": 1,
+   "DriedPelt": 0,
+   "AnimalFat": 0
+  }
+ },
+ "boulder": {
+  "bHand": {
+   "tools": 8,
+   "swings": 22,
+   "sharpens": 0
+  },
+  "bStone": {
+   "tools": 2,
+   "swings": 13,
+   "sharpens": 0
+  },
+  "bStoneS": {
+   "tools": 1,
+   "swings": 9,
+   "sharpens": 4
+  },
+  "pHand": {
+   "stone": 2,
+   "flint": 6
+  },
+  "pStone": {
+   "stone": 6,
+   "flint": 2
+  }
+ },
+ "tree": {
+  "treeStone": {
+   "blows": 47,
+   "tools": 1,
+   "sharpens": 2
+  },
+  "treeHand": {
+   "blows": 81,
+   "tools": 3,
+   "sharpens": 0
+  },
+  "stumpStone": {
+   "blows": 4,
+   "tools": 1,
+   "sharpens": 0
+  },
+  "stumpHand": {
+   "blows": 5,
+   "tools": 1,
+   "sharpens": 0
+  }
+ },
+ "learnable": 22
+}

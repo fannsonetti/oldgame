@@ -1,0 +1,9 @@
+{
+  "treatments": [
+    {"item": "Bandage", "kind": "Bandage", "seconds": 2.5, "clot": 1, "soak": 1, "dirt": 1},
+    {"item": "WoolBandage", "kind": "Bandage", "seconds": 2.5, "clot": 1.8, "soak": 0.55, "dirt": 0.6},
+    {"item": "Splint", "kind": "Splint", "seconds": 4, "support": 0.55, "knit": 1.25},
+    {"item": "HerbPoultice", "kind": "Medicine", "seconds": 2, "cure": 0.0007, "duration": 600, "guard": 0.3},
+    {"item": "FungusSalve", "kind": "Medicine", "seconds": 2, "cure": 0.0009, "duration": 900, "guard": 0.6}
+  ]
+}

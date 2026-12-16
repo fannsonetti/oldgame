@@ -1,0 +1,186 @@
+{
+  "envTrees": 0,
+  "envBush": 0,
+  "envRock": 0,
+  "worldWoodReference": 0.08576104,
+  "grassMaskBounds": [
+    397,
+    660,
+    338,
+    768
+  ],
+  "marks": [
+    {
+      "type": "RiverBoulder",
+      "count": 49,
+      "near": [
+        {
+          "name": "River Boulder",
+          "x": -280.1281,
+          "z": -148.4133
+        }
+      ]
+    },
+    {
+      "type": "Split",
+      "count": 1,
+      "near": [
+        {
+          "name": "Split Rock",
+          "x": 250,
+          "z": 150
+        }
+      ]
+    },
+    {
+      "type": "FallenTree",
+      "count": 35,
+      "near": [
+        {
+          "name": "Fallen Tree 10538",
+          "x": 143.926331,
+          "z": 299.325439
+        }
+      ]
+    },
+    {
+      "type": "SteppingStone",
+      "count": 20,
+      "near": [
+        {
+          "name": "Stepping stone",
+          "x": 40.00873,
+          "z": 393.497681
+        }
+      ]
+    },
+    {
+      "type": "Tor",
+      "count": 2,
+      "near": [
+        {
+          "name": "Hare Stones",
+          "x": 430,
+          "z": 280
+        }
+      ]
+    },
+    {
+      "type": "Arch",
+      "count": 2,
+      "near": [
+        {
+          "name": "Sky Arch",
+          "x": -110,
+          "z": 385
+        }
+      ]
+    },
+    {
+      "type": "DeadTree",
+      "count": 2,
+      "near": [
+        {
+          "name": "Grey Snag",
+          "x": -150,
+          "z": -330
+        }
+      ]
+    },
+    {
+      "type": "NotableTree",
+      "count": 5,
+      "near": [
+        {
+          "name": "Old Oak",
+          "x": -60,
+          "z": 190
+        }
+      ]
+    },
+    {
+      "type": "Boulder",
+      "count": 3,
+      "near": [
+        {
+          "name": "Waystone",
+          "x": 0,
+          "z": 330
+        }
+      ]
+    },
+    {
+      "type": "LogBridge",
+      "count": 2,
+      "near": [
+        {
+          "name": "Log Bridge 19839",
+          "x": 178.286652,
+          "z": 429.234253
+        }
+      ]
+    },
+    {
+      "type": "Erratics",
+      "count": 1,
+      "near": [
+        {
+          "name": "Giant's Marbles",
+          "x": -160,
+          "z": -60
+        }
+      ]
+    }
+  ],
+  "sceneDirty": false,
+  "stumps": [
+    {
+      "x": 49.120182,
+      "z": -31.8039856,
+      "r": 0.330553263,
+      "effort": 483
+    },
+    {
+      "x": 17.04224,
+      "z": 113.776543,
+      "r": 0.272332072,
+      "effort": 328
+    },
+    {
+      "x": 20.194664,
+      "z": -114.844521,
+      "r": 0.322006971,
+      "effort": 458
+    },
+    {
+      "x": 100.940216,
+      "z": -59.0173836,
+      "r": 0.150429443,
+      "effort": 121
+    },
+    {
+      "x": 74.72392,
+      "z": 90.11821,
+      "r": 0.176980659,
+      "effort": 139
+    },
+    {
+      "x": 45.79118,
+      "z": -111.974831,
+      "r": 0.2786259,
+      "effort": 343
+    },
+    {
+      "x": 50.53437,
+      "z": 112.857,
+      "r": 0.170154721,
+      "effort": 128
+    },
+    {
+      "x": 87.8883057,
+      "z": -88.16687,
+      "r": 0.336012751,
+      "effort": 499
+    }
+  ]
+}

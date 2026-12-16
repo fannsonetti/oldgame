@@ -1,0 +1,376 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98186a0edb336264cace2991b79f43f1, type: 3}
+  m_Name: Wolf
+  m_EditorClassIdentifier: 
+  displayName: Wolf
+  networkId: 1
+  prefab: {fileID: 5450636379592275708, guid: 4331b511e7390634d8196c6f067f45a7, type: 3}
+  population:
+    count: 6
+    maximumBodies: 4
+    respawnSeconds: 240
+    spawnMin: 35
+    spawnMax: 80
+    territory: 60
+    leftBehind: 180
+    packMin: 1
+    packMax: 3
+    loneChance: 0.6
+    packSpacing: 8
+    spawnWeight: 0.3
+    biomes:
+    - biome: Grassland
+      weight: 0.15
+      packMin: 1
+      packMax: 3
+      loneChance: 0.7
+    - biome: Taiga
+      weight: 1
+      packMin: 2
+      packMax: 6
+      loneChance: 0
+    - biome: Snow
+      weight: 0.5
+      packMin: 2
+      packMax: 6
+      loneChance: 0
+    - biome: Alpine Meadow
+      weight: 0.5
+      packMin: 2
+      packMax: 6
+      loneChance: 0
+  anatomy:
+    regions:
+    - name: Head
+      kind: 1
+      health: 120
+      resistance: 1
+      vital: 1
+      fractureDamage: 0
+    - name: Torso
+      kind: 3
+      health: 100
+      resistance: 1.1
+      vital: 1
+      fractureDamage: 0
+    - name: Legs
+      kind: 4
+      health: 70
+      resistance: 1
+      vital: 0
+      fractureDamage: 18
+    blunt: 1
+    cut: 1
+    pierce: 1
+    wounds: 1
+    bleedDrain: 0.6
+    stabBleed: 0.5
+    cutBleed: 0.35
+    clotRate: 0.004
+    fracturedMobility: 0.35
+    bruisedMobilityLoss: 0.3
+    minimumSupportingLimbs: 3
+    restTime: 20
+    recoveryRate: 0.2
+  body:
+    hitboxes:
+    - bone: Pelvis
+      to: Spine
+      radius: 0.2
+      region: 1
+      reach: 1
+      mass: 10
+      twist: 0
+      swing: 0
+    - bone: Spine
+      to: Chest
+      radius: 0.21
+      region: 1
+      reach: 1
+      mass: 9
+      twist: 10
+      swing: 15
+    - bone: Chest
+      to: Neck
+      radius: 0.22
+      region: 1
+      reach: 1
+      mass: 12
+      twist: 10
+      swing: 15
+    - bone: Neck
+      to: Head
+      radius: 0.13
+      region: 1
+      reach: 1
+      mass: 4
+      twist: 20
+      swing: 35
+    - bone: Head
+      to: Jaw
+      radius: 0.12
+      region: 0
+      reach: 2.5
+      mass: 4
+      twist: 25
+      swing: 30
+    - bone: UpperArm.L
+      to: Forearm.L
+      radius: 0.085
+      region: 2
+      reach: 1
+      mass: 3
+      twist: 10
+      swing: 40
+    - bone: Forearm.L
+      to: Paw.L
+      radius: 0.06
+      region: 2
+      reach: 1
+      mass: 1.5
+      twist: 5
+      swing: 40
+    - bone: Thigh.L
+      to: Shin.L
+      radius: 0.095
+      region: 2
+      reach: 1
+      mass: 3.5
+      twist: 10
+      swing: 40
+    - bone: Shin.L
+      to: Foot.L
+      radius: 0.065
+      region: 2
+      reach: 1
+      mass: 1.5
+      twist: 5
+      swing: 40
+    - bone: UpperArm.R
+      to: Forearm.R
+      radius: 0.085
+      region: 2
+      reach: 1
+      mass: 3
+      twist: 10
+      swing: 40
+    - bone: Forearm.R
+      to: Paw.R
+      radius: 0.06
+      region: 2
+      reach: 1
+      mass: 1.5
+      twist: 5
+      swing: 40
+    - bone: Thigh.R
+      to: Shin.R
+      radius: 0.095
+      region: 2
+      reach: 1
+      mass: 3.5
+      twist: 10
+      swing: 40
+    - bone: Shin.R
+      to: Foot.R
+      radius: 0.065
+      region: 2
+      reach: 1
+      mass: 1.5
+      twist: 5
+      swing: 40
+    localHits: 1
+    hitRadius: 0.5
+    hitHeight: 0.6
+    ragdoll: 1
+    ragdollAfter: 0.5416667
+    recoil: 14
+  movement:
+    walkSpeed: 0.7
+    runSpeed: 5.4
+    crawlSpeed: 0.2
+    turnSpeed: 240
+    injuredBelow: 0.75
+    canRunAbove: 0.4
+    crippledBelow: 0.15
+    injuredSpeedFloor: 0.35
+    castHeight: 0.55
+    castRadius: 0.25
+    castDistance: 1.3
+    slopeLength: 1.2
+    arcTurns: 1
+  animation:
+    walkClipSpeed: 0.7
+    runClipSpeed: 3
+    injuredWalkClipSpeed: 0.5
+    injuredRunClipSpeed: 2
+    crawlClipSpeed: 0.2
+    hitClipDamage: 15
+  behaviour:
+    temperament: 5
+    huntsWildlife: 1
+    idle:
+      weight: 2
+      minimum: 3
+      maximum: 7
+    wander:
+      weight: 3
+      minimum: 5
+      maximum: 12
+    rest:
+      weight: 1
+      minimum: 8
+      maximum: 18
+    eat:
+      weight: 0.5
+      minimum: 2
+      maximum: 5
+    drink:
+      weight: 0.5
+      minimum: 4
+      maximum: 8
+    wanderTurn: 110
+    drinkSearch: 40
+    crouching: 5
+    still: 9
+    walking: 14
+    sprinting: 22
+    alertRange: 1.6
+    aggroRadius: 14
+    pursuitSeconds: 16
+    endurance: 10
+    leash: 48
+    memorySeconds: 5
+    recovery: 9
+    stalkSeconds: 1.4
+    giveUpRadius: 28
+    biteReach: 1.7
+    biteDamage: 10
+    biteCooldown: 2
+    legBiteChance: 0.5
+    legBiteDamage: 14
+    fleeMinimum: 3
+    fleeMaximum: 6
+    fleeScatter: 30
+  yield:
+    item: 23
+    amount: 5
+    gatherTime: 1.2
+    radius: 0.5
+  carcass:
+    hauled: 1
+    wholeModel: Items/WolfWhole_PS1
+    skinnedModel: Items/WolfSkinned_PS1
+    peltModel: Items/WolfPelt_PS1
+    chunkModel: Items/RawMeat_PS1
+    wholeTexture: Items/WolfWholeFur
+    peltTexture: Items/WolfPeltFur
+    hook: Hook_Wolf
+    weight: 34
+    edibleWhole: 0
+    skinSeconds: 9
+    cutSeconds: 1.8
+    chunkMeat: 0.35
+    organMeat: 0.4
+    nutrition: 0.55
+    parts:
+    - name: Loin
+      label: Loin
+      attach: 
+      meat: 3.2
+      thickness: 0.15
+      fat: 0.15
+      bones: 1
+      animalFat: 1
+      organs: 1
+      chunks: 1
+      swing: 0
+      twist: 0
+      secured: 0
+    - name: Ribs
+      label: Ribs
+      attach: Loin
+      meat: 4.2
+      thickness: 0.13
+      fat: 0.2
+      bones: 2
+      animalFat: 1
+      organs: 1
+      chunks: 1
+      swing: 8
+      twist: 6
+      secured: 0
+    - name: Head
+      label: Head
+      attach: Ribs
+      meat: 0
+      thickness: 0.1
+      fat: 0
+      bones: 2
+      animalFat: 0
+      organs: 0
+      chunks: 0
+      swing: 16
+      twist: 10
+      secured: 0
+    - name: HindLeg_L
+      label: Hind leg
+      attach: Loin
+      meat: 2.6
+      thickness: 0.12
+      fat: 0.08
+      bones: 1
+      animalFat: 0
+      organs: 0
+      chunks: 0
+      swing: 35
+      twist: 10
+      secured: 1
+    - name: HindLeg_R
+      label: Hind leg
+      attach: Loin
+      meat: 2.6
+      thickness: 0.12
+      fat: 0.08
+      bones: 1
+      animalFat: 0
+      organs: 0
+      chunks: 0
+      swing: 35
+      twist: 10
+      secured: 1
+    - name: Foreleg_L
+      label: Front leg
+      attach: Ribs
+      meat: 1.8
+      thickness: 0.095
+      fat: 0.08
+      bones: 1
+      animalFat: 0
+      organs: 0
+      chunks: 0
+      swing: 45
+      twist: 12
+      secured: 0
+    - name: Foreleg_R
+      label: Front leg
+      attach: Ribs
+      meat: 1.8
+      thickness: 0.095
+      fat: 0.08
+      bones: 1
+      animalFat: 0
+      organs: 0
+      chunks: 0
+      swing: 45
+      twist: 12
+      secured: 0

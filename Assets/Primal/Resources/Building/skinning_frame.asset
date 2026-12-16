@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: skinning_frame
+  m_EditorClassIdentifier: 
+  id: skinning_frame
+  displayName: Skinning frame
+  description: Hang a carcass from it by the hocks, then skin it with a knife or
+    hand axe. Birds are plucked by hand.
+  category: 6
+  order: 5
+  parts:
+  - shape: 0
+    center: {x: -0.85, y: 1.31, z: -0.27}
+    size: {x: 0.09, y: 2.72, z: 0.09}
+    euler: {x: 12.5, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.85, y: 1.31, z: 0.27}
+    size: {x: 0.09, y: 2.72, z: 0.09}
+    euler: {x: -12.5, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.85, y: 1.31, z: -0.27}
+    size: {x: 0.09, y: 2.72, z: 0.09}
+    euler: {x: 12.5, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 3
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.85, y: 1.31, z: 0.27}
+    size: {x: 0.09, y: 2.72, z: 0.09}
+    euler: {x: -12.5, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 2.6, z: 0}
+    size: {x: 2.1, y: 0.13, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 31
+    count: 1
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 2.05, z: 0}
+    size: {x: 0.48, y: 0.04, z: 0.04}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 8
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 150
+  sockets: []
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 15
+  maxGap: 0.2
+  groundContact: 1
+  supportCost: 0.2
+  research: butchery
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  model: Camp/skinning_frame_PS1
+  modelTexture: Items/items_tex
+  fuelled: 0
