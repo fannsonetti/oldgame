@@ -12,7 +12,13 @@
 
 3. Open the folder in Unity Hub. The first import takes a long time.
 
-Using AI tools with the Unity MCP? Create your own `.mcp.json` (not committed, it holds a local path).
+AI tools that drive Unity use the shared `.mcp.json`. Once, install uv and download the server it pins
+(the config runs offline, so this has to happen first):
+
+    winget install astral-sh.uv
+    uvx --from mcpforunityserver==10.3.0 mcp-for-unity --help
+
+Then restart your AI tool, with Unity open.
 Project rules for agents are in `AGENTS.md` and `.claude/rules/`.
 
 ## Making a change
