@@ -61,27 +61,35 @@ def along(T, m):
     return (rel * ax).sum(1) / g('length', 1), (rel * side).sum(1) / g('r', 1), np.abs((T.N * ax).sum(1))
 
 
-def quartz_skin(m):
+def quartz_skin(m, lines=46):
     def skin(T, host):
         h, u, slope = along(T, m); n = len(h); c = np.ones((n, 3)) * (186, 184, 182); point = slope > .25                  # slope: the facets of the point lean towards the axis
         mix(c, np.clip(1.1 - h * 2.6, 0, 1) * .55, (150, 144, 138)); mix(c, np.clip(h * 1.5 - .7, 0, 1) * .5, (190, 197, 206))  # cloudy foot, clearer head
         c *= (.90 + .17 * per_face(T, 1))[:, None]
         veil = T.noise(4, 40) + .5 * T.noise(11, 41); mix(c, (veil > .5) * .45, (216, 214, 211)); mul(c, veil < -.62, .92)        # milky clouds inside
-        q = np.floor(h * 46); mul(c, ~point & (_hash(np.stack([q, T.face, q * 0], -1), T.seed) > .86), .94)                      # growth lines across the prism
+        q = np.floor(h * lines); mul(c, ~point & (_hash(np.stack([q, T.face, q * 0], -1), T.seed) > .86), .94)                      # growth lines across the prism
         at = per_face(T, 2) * .5 - .25; gleam = (np.abs(u - at) < .07) & (T.noise(5, 42) > -.35) & ~point & (h > .14) & (per_face(T, 3) > .3)
         mix(c, gleam * .6, (232, 233, 235)); mix(c, point & (per_face(T, 4) > .62), (222, 225, 229), 1 + T.grit(2, 43) * .02)
         mix(c, (T.E < 1) * np.where(T.noise(3.5, 44) > .05, .8, .25), (230, 230, 230)); return c * (1 + T.grit(2, 45) * .018)[:, None]
     return skin
 
 
-def glass_skin(m, glint=.75):
+def glass_skin(m):
+    """Volcanic glass with the quartz's depth: smoky clouds, a few flow bands, shell-shaped ripples and broken highlights. Black; only the sheen is purple."""
     def skin(T, host):
-        c = np.ones((len(T.P), 3)) * (25, 24, 29); k = per_face(T, 1); mix(c, k > .4, (33, 31, 38)); mix(c, k > .75, (42, 38, 50))      # flat, smooth breaks
-        V = np.array([list(v) for v in m.p.v]); hit = np.array([V[f[i % len(f)]] for i, f in enumerate(m.p.f)])[T.face]                 # each break spreads from one corner
-        r = np.linalg.norm(T.P - hit, axis=1) + T.noise(2.5, 50) * .03; step = .10 + .05 * per_face(T, 2); ring = (r / step) % 1
-        shell = (per_face(T, 3) > .5) & (r > .08) & (r < .16 + .2 * per_face(T, 4)) & (T.noise(4, 53) > -.15); mix(c, (shell & (ring < .18)) * .45, (58, 51, 72))
-        sheen = np.abs((T.P @ np.array([.55, .35, .76]) * 1.6 + per_face(T, 5)) % 1 - .5); mix(c, ((sheen < .09) & (per_face(T, 6) > .5)) * .5, (66, 57, 84))
-        lit = T.noise(3, 51) + (per_face(T, 7) - .5); mix(c, (T.E < 1) * np.clip(lit * 1.6, 0, glint), (96, 88, 114)); return c * (1 + T.grit(2, 52) * .015)[:, None]
+        h, u, slope = along(T, m); n = len(h); k = per_face(T, 1); tip = slope > .3
+        c = np.ones((n, 3)) * (21, 21, 25); mix(c, k > .4, (28, 27, 32)); mix(c, k > .74, (37, 35, 43))                                # each break catches the sky differently
+        mix(c, np.clip(.75 - h * 1.8, 0, 1) * .6, (15, 15, 18)); mix(c, np.clip(h * 1.5 - .7, 0, 1) * .4, (47, 42, 57))                 # black at the foot, smoky towards the thin end
+        veil = T.noise(3.4, 40) + .4 * T.noise(8, 41); mix(c, (veil > .4) * .45, (48, 43, 58)); mix(c, (veil > .72) * .4, (63, 56, 75)); mul(c, veil < -.5, .7)   # clouds inside
+        q = h * 7 + T.noise(1.6, 46) * 1.3; band = _hash(np.stack([np.floor(q), T.face * 0, T.face * 0 + 9], -1), T.seed); line = (q % 1) < .16
+        mix(c, (line & (band > .6) & ~tip) * .3, (74, 67, 88)); mul(c, line & (band < .25), .72)                                       # flow bands, bent like the lava was
+        V = np.array([list(v) for v in m.p.v]); hit = np.array([V[f[i % len(f)]] for i, f in enumerate(m.p.f)])[T.face]              # each break spreads from one corner
+        r = np.linalg.norm(T.P - hit, axis=1) + T.noise(2.5, 50) * .02; step = .085 + .04 * per_face(T, 2); ring = (r / step) % 1
+        shell = (per_face(T, 3) > .55) & (r > .07) & (r < .16 + .18 * per_face(T, 4)) & (T.noise(4, 53) > -.15); mix(c, (shell & (ring < .22)) * .4, (80, 72, 96))
+        at = per_face(T, 5) * .6 - .3; gleam = (np.abs(u - at) < .06) & (T.noise(5, 42) > -.2) & ~tip & (h > .18) & (per_face(T, 6) > .4)
+        mix(c, gleam * .55, (112, 106, 128)); mix(c, (gleam & (T.noise(7, 47) > .3)) * .55, (168, 164, 180))                          # a broken streak of light, its core almost white
+        mix(c, (tip & (per_face(T, 7) > .6)) * .45, (70, 64, 82)); mix(c, (T.grit(1, 48) > .993) * .5, (122, 115, 138))                  # lit breaks, glints
+        mix(c, (T.E < 1) * np.where(T.noise(3.5, 44) + (per_face(T, 8) - .5) * .5 > .12, .6, .12), (106, 99, 122)); return c * (1 + T.grit(2, 45) * .02)[:, None]
     return skin
 
 

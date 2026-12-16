@@ -93,16 +93,17 @@ VARIANTS = {
 }
 
 
-def build_variant(name, size):
+def build_variant(name, size, dress=None):
     v = VARIANTS[name][size]; full = name + '_' + size; at = (5 + 2.6 * list(VARIANTS[name]).index(size), 3.0 * list(VARIANTS).index(name), 0)
     with Mineral(full, at, HOST[name], v['stone'], v['tris'], TONE.get(name, (1, 1, 1))) as m:
         m.group = 'Deposit variants'; m.info['base'] = 'Deposit_' + name
+        if dress: dress(m)
         for yaw, elev, half, kw in v.get('chunks', ()): m.chunk(yaw, elev, half, **kw)
         if name == 'Quartz':
             for *a, kw in v['crystals']: m.quartz(*a, **kw)
             paint_pure(m, quartz_skin(m), [((176, 172, 167), 3), ((200, 197, 192), 1.5), ((150, 145, 139), 1.6), ((126, 116, 102), .6)], halo=v['halo'])
         elif name == 'Obsidian':
             for a in v['crystals']: m.shard(*a)
-            paint_pure(m, glass_skin(m, .32), [((30, 27, 36), 3), ((42, 36, 52), 1.3), ((24, 22, 28), 1.4)], halo=v['halo'])
+            paint_pure(m, glass_skin(m), [((30, 27, 36), 3), ((42, 36, 52), 1.3), ((24, 22, 28), 1.4)], halo=v['halo'])
         else:
-            tones, look = PAINT[name]; paint_ore(m, tones, halo=v['halo'], spots=v.get('spots', ()), veins=v.get('veins', ()), **look)
+            tones, look = PAINT[name]; look = dict(look, stain=getattr(m, "stain", look["stain"])); paint_ore(m, tones, halo=v['halo'], spots=v.get('spots', ()), veins=v.get('veins', ()), **look)

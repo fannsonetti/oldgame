@@ -223,7 +223,7 @@ def bake(m, paint, width=256):
         else: x, y = s * A, B; pos = np.stack([x, y, o.z - (n.x * (x - o.x) + n.y * (y - o.y)) / n.z], -1); u = (s * st, 0, -n.x * s * st / n.z); v = (0, st, -n.y * st / n.z)
         new = d > score[y0:y0 + h, x0:x0 + w]; ys, xs = ys[new], xs[new]
         score[ys, xs] = d[new]; face[ys, xs] = i; P[ys, xs] = pos[new]; dU[ys, xs] = u; dV[ys, xs] = v
-    ok = (face >= 0) & (score > -3); T = Texels(sum(map(ord, m.tex))); ys, xs = np.nonzero(ok)
+    ok = (face >= 0) & (score > -3); T = Texels(sum(map(ord, getattr(m, "pattern", m.tex)))); ys, xs = np.nonzero(ok)
     T.P, T.U, T.V, T.face, T.E, T.xy = P[ok], dU[ok], dV[ok], face[ok], np.maximum(score[ok], 0), np.stack([xs, ys], -1)
     T.N = np.array([tuple(n) for n in fn])[T.face]; T.tag = tags[T.face]; T.tags = m.tags
     img = np.ones((H, W, 3)) * 60.; img[ok] = np.clip(paint(T), 0, 255); img[~ok] = img[ok].mean(0)
