@@ -6,7 +6,7 @@ namespace Primal.EditorTools
     /// <summary>PS1 import rules for Assets/Art: point-filtered, unmipped textures; legacy looping character clips.</summary>
     public class PrimalAssetPostprocessor : AssetPostprocessor
     {
-        public override uint GetVersion() => 14; // bump when import output changes
+        public override uint GetVersion() => 15; // bump when import output changes
         static bool InProps(string path) => path.StartsWith("Assets/Primal/Resources/Items/") || path.StartsWith("Assets/Primal/Resources/Camp/") || path.StartsWith("Assets/Primal/Resources/Vegetation/") || InFindings(path);
         static bool InFindings(string path) => path.StartsWith("Assets/Primal/Resources/Findings/");
         static bool InArt(string path) => path.StartsWith("Assets/Art/") || path.StartsWith("Assets/Resources/Characters/Bodies/");
@@ -70,7 +70,7 @@ namespace Primal.EditorTools
             m.materialImportMode = ModelImporterMaterialImportMode.None;
             m.bakeAxisConversion = true;
             m.importCameras = false; m.importLights = false;
-            m.importBlendShapes = false;
+            m.importBlendShapes = assetPath.StartsWith("Assets/Resources/Characters/Bodies/"); // the survivors' body-part morphs (none active yet)
             m.isReadable = true; // hands are measured from their skin weights at runtime
         }
 
@@ -82,7 +82,7 @@ namespace Primal.EditorTools
             {
                 var mesh = smr.sharedMesh; if (!mesh) continue;
                 int Find(string n) => System.Array.FindIndex(smr.bones, b => b && b.name == n);
-                if (Find("Hips") < 0) continue;
+                if (Find("Hips") < 0 || Find("FingerTip1.L") >= 0) continue; // the survivors have finger bones and nothing to tuck away
                 if (System.IO.Path.GetFileName(assetPath).StartsWith("Loincloth_"))
                     FitLoincloth(mesh, Find("Hips"), new[] { Find("UpperLeg.L"), Find("UpperLeg.R") });
                 else

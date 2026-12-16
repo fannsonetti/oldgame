@@ -125,7 +125,7 @@ namespace Primal.Gameplay
             seen = Learned;
             // only what this survivor has learned is listed; the knowledge page hints at the rest
             var known = KnownTo();
-            var next = Recipe.All.Where(recipe => CraftingCatalog.Required(recipe) == context
+            var next = Recipe.All.Where(recipe => Workbench.Serves(context, CraftingCatalog.Required(recipe))
                 && CraftingRules.Locked(recipe, CraftingCatalog.Required(recipe), known) == null).ToArray();
             if (same && next.SequenceEqual(scope))
             {

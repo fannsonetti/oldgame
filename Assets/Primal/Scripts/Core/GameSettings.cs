@@ -45,6 +45,8 @@ namespace Primal
         public int autosave = 2;            // off / 5 / 10 / 15 min
         public float fieldOfView = 70f;
         public float cameraDistance = 1.9f; // metres from the player's shoulder to the camera
+        public float cameraSmoothing = 0.2f; // third person: how softly the view follows the mouse, 0 = at once
+        public bool firstPerson;            // the view last chosen with Change View
         public float cameraShoulderOffset = 0.6f; // metres the camera pivot sits right of the player (character shifts left on screen)
         public bool cameraShake = true, subtitles = true, hints = true;
 
@@ -64,7 +66,7 @@ namespace Primal
             new KeyBinding("Jump", KeyCode.Space), new KeyBinding("Interact", KeyCode.E),
             new KeyBinding("Inventory", KeyCode.Tab), new KeyBinding("Crafting", KeyCode.C),
             new KeyBinding("Empty Hands", KeyCode.Z), new KeyBinding("Drop Item", KeyCode.Q),
-            new KeyBinding("Knowledge", KeyCode.K),
+            new KeyBinding("Knowledge", KeyCode.K), new KeyBinding("Change View", KeyCode.V),
         };
     }
 
@@ -96,6 +98,7 @@ namespace Primal
             if (!data.bindings.Exists(b => b.action == "Empty Hands")) data.bindings.Add(new KeyBinding("Empty Hands", KeyCode.Z));
             if (!data.bindings.Exists(b => b.action == "Drop Item")) data.bindings.Add(new KeyBinding("Drop Item", KeyCode.Q));
             if (!data.bindings.Exists(b => b.action == "Knowledge")) data.bindings.Add(new KeyBinding("Knowledge", KeyCode.K));
+            if (!data.bindings.Exists(b => b.action == "Change View")) data.bindings.Add(new KeyBinding("Change View", KeyCode.V));
         }
 
         /// <summary>Call after editing Data. Applies immediately; disk write happens on Save().</summary>

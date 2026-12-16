@@ -33,7 +33,7 @@ namespace Primal.Gameplay
         /// <summary>Where the LegBite clip holds its jaws, metres ahead of and above the wolf's feet.</summary>
         public const float MouthAhead = .92f, MouthHeight = .31f;
 
-        public struct Blow { public int id, hitbox; public ItemId weapon; public float damage; public Vector3 offset, impulse; public bool piercing, thrown; }
+        public struct Blow { public int id, hitbox; public ItemId weapon; public float damage; public Vector3 offset, impulse; public bool piercing, thrown, wild; public string guest; }
 
         sealed class Stock { public int spawned; public float next; }
         readonly Dictionary<AnimalSpecies, Stock> stock = new Dictionary<AnimalSpecies, Stock>();
@@ -376,7 +376,7 @@ namespace Primal.Gameplay
             var rules = a.species.behaviour; var to = prey.transform.position - a.transform.position; to.y = 0;
             if (to.magnitude > rules.biteReach + .6f || Vector3.Dot(Quaternion.Euler(0, a.heading, 0) * Vector3.forward, to.normalized) < .4f) return;
             float damage = a.brain.Activity == AnimalActivity.LegBite ? rules.legBiteDamage : rules.biteDamage;
-            Strike(new Blow { id = prey.id, hitbox = -1, weapon = ItemId.BoneKnife, damage = damage, offset = Vector3.up * .5f - to.normalized * .3f, impulse = to.normalized * 4 });
+            Strike(new Blow { id = prey.id, hitbox = -1, weapon = ItemId.BoneKnife, damage = damage, offset = Vector3.up * .5f - to.normalized * .3f, impulse = to.normalized * 4, wild = true });
         }
 
         /// <summary>Fleece grows back over <see cref="AnimalSpecies.WoolConfig.regrowDays"/> of world time.</summary>
@@ -614,6 +614,7 @@ namespace Primal.Gameplay
             var point = a.transform.position + Vector3.ClampMagnitude(blow.offset, 3);
             var impulse = Vector3.ClampMagnitude(blow.impulse, 25);
             float lost = a.anatomy.Damage(region, blow.damage, Combat.KindOf(blow.weapon, blow.piercing));
+            if (!blow.wild && lost > 0) { a.hunted = true; a.hunter = blow.guest; } // whoever drew blood last gets the kill
             Alarm(a);
             if (a.anatomy.Dead) { Die(a, blow.hitbox, point, impulse); return lost; }
             a.Recoil(blow.hitbox, point, impulse);
@@ -634,9 +635,13 @@ namespace Primal.Gameplay
             a.anatomy.Kill(); Die(a, -1, default, default);
         }
 
+        /// <summary>Host or alone: an animal some survivor hunted has died. Raised once.</summary>
+        public event System.Action<Animal> Slain;
+
         void Die(Animal a, int hitbox, Vector3 point, Vector3 impulse)
         {
             a.dead = true; a.motion = new AnimalMotion { dead = true };
+            if (authority && a.hunted) Slain?.Invoke(a);
             a.driver.Drive(a, a.motion, 1);   // the Death clip starts...
             if (a.species.body.ragdoll && a.species.body.hitboxes.Length > 0) a.CollapseAfter(a.species.body.ragdollAfter, hitbox, point, impulse); // ...and the ragdoll takes it on
             var loot = a.species.yield;

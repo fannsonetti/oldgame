@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f3a4e3bdec1f0e4e85b813849227fa4, type: 3}
+  m_Name: primitive_workbench
+  m_EditorClassIdentifier: 
+  id: primitive_workbench
+  displayName: Primitive workbench
+  description: A flat stone on a rough plank. Enough to knap and bind the first hafted
+    tools.
+  category: 6
+  order: 4
+  parts:
+  - shape: 0
+    center: {x: -0.45, y: 0.36, z: -0.22}
+    size: {x: 0.1, y: 0.72, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 2
+    count: 4
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.45, y: 0.36, z: -0.22}
+    size: {x: 0.1, y: 0.72, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: -0.45, y: 0.36, z: 0.22}
+    size: {x: 0.1, y: 0.72, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0.45, y: 0.36, z: 0.22}
+    size: {x: 0.1, y: 0.72, z: 0.1}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.74, g: 0.6, b: 0.42, a: 1}
+    item: 0
+    count: 0
+    join: 1
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.76, z: 0}
+    size: {x: 1.08, y: 0.09, z: 0.6}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.48, b: 0.34, a: 1}
+    item: 1
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  - shape: 0
+    center: {x: 0, y: 0.85, z: 0}
+    size: {x: 0.55, y: 0.09, z: 0.4}
+    euler: {x: 0, y: 0, z: 0}
+    color: {r: 0.62, g: 0.62, b: 0.6, a: 1}
+    item: 3
+    count: 2
+    join: 0
+    minLogDiameter: 0
+    maxLogDiameter: 0
+  maxHealth: 90
+  sockets: []
+  allowTerrain: 1
+  allowOnFloors: 1
+  requireSnap: 0
+  alignToSurface: 0
+  maxSlope: 15
+  maxGap: 0.2
+  groundContact: 1
+  supportCost: 0.2
+  research: primitive_workbench
+  insulation: 0
+  shelter: 0
+  sleepQuality: 0
+  openable: 0
+  hinge: {x: 0, y: 0, z: 0}
+  bay:
+    shelves:
+    - 0.363
+    - 0.863
+    - 1.363
+    shelfThickness: 0.093
+    topClear: 0.5
+    shelfHalfDepth: 0.311
+    postX: 0.65
+    postHalfDepth: 0.252
+    taper: 0.0617
+    maxLength: 2.6
+    gap: 0.02
+  model: 
+  modelTexture: 
+  fuelled: 0

@@ -337,7 +337,7 @@ namespace Primal.Gameplay
         void BuildSurvivor(RectTransform sheet)
         {
             survivorTab = Tab(sheet, "Survivor", "", Pad);
-            findingsTab = Tab(sheet, "Findings", KeyName("Knowledge"), Pad + survivorTab.hit.sizeDelta.x + 28);
+            findingsTab = Tab(sheet, "Engrams", KeyName("Knowledge"), Pad + survivorTab.hit.sizeDelta.x + 28);
             var mind = inventory.GetComponent<PlayerKnowledge>();
             knowledgePage = new EngramPanel(Box(sheet, "Engrams", 0, Head, SurvW, SurvH - Head), mind);
             findingsPage = new FindingsPanel(Box(sheet, "Findings", 0, Head, SurvW, SurvH - Head), mind, engram =>
@@ -352,7 +352,7 @@ namespace Primal.Gameplay
             climateLine = Label(panel, "", Theme.Sans, 14, Faint, SurvW - Pad - 320, Head + 6, 320, 20, TextAnchor.MiddleRight); climateLine.supportRichText = true;
             // the figure ends above the vitals row, so nothing is drawn over it
             float bottom = SurvH - VitalsH;
-            previewArea = Box(panel, "Preview", 1, Head + 1, SurvW - 2, bottom - Head - 2);
+            previewArea = Box(panel, "Preview", 1, Head + 1, SurvW - 2, bottom - Head - 38); // 36 for the level strip under it
             previewImage = Add<RawImage>(UIFactory.Stretch(previewArea, "Character"));
             float column = Stride * (LeftSlots.Length - 1) + SlotSize, top = Head + (bottom - Head - column) / 2;
             for (int i = 0; i < LeftSlots.Length; i++)
@@ -362,6 +362,12 @@ namespace Primal.Gameplay
             }
 
             UIFactory.StretchLabel(UIFactory.Image(Box(panel, "Vitals rule", Pad - 6, bottom, SurvW - 2 * Pad + 12, 1), "Line", HudStyle.InkRule).rectTransform);
+            // level and experience, between the gear columns just above the vitals
+            float levelX = Pad + SlotSize + 16, levelW = SurvW - 2 * levelX;
+            levelLine = Label(panel, "", Theme.Sans, 14, Ink, levelX, bottom - 32, levelW, 20, TextAnchor.MiddleCenter);
+            var levelTrack = UIFactory.Image(Box(panel, "Experience", levelX, bottom - 10, levelW, 4), "Track", HudStyle.InkRule);
+            UIFactory.StretchLabel(levelTrack.rectTransform);
+            levelFill = UIFactory.Image(levelTrack.transform, "Fill", Ink).rectTransform; UIFactory.StretchLabel(levelFill);
             float w = (SurvW - 2 * Pad - 2 * 20) / 3;
             food = Vital(panel, "Food", Pad, bottom + 10, w); water = Vital(panel, "Water", Pad + w + 20, bottom + 10, w); energy = Vital(panel, "Stamina", Pad + 2 * (w + 20), bottom + 10, w);
 
@@ -435,7 +441,7 @@ namespace Primal.Gameplay
             if (page == 0) FrameFigure();
             findingsTab.key.text = KeyName("Knowledge");
             Style(survivorTab, page == 0, false);
-            Style(findingsTab, page == 2, false);
+            Style(findingsTab, page == 1, false);
         }
 
         /// <summary>The engrams (1) or findings (2) on whichever sheet is open.</summary>
@@ -533,7 +539,7 @@ namespace Primal.Gameplay
             bool knowledgeKey = !typing && LocalPlayerInput.Pressed("Knowledge");
             if (!Open)
             {
-                if ((inventoryKey || craftingKey || knowledgeKey) && MayOpen) { SetOpen(true, craftingKey); if (knowledgeKey) ShowSurvivorTab(2); }
+                if ((inventoryKey || craftingKey || knowledgeKey) && MayOpen) { SetOpen(true, craftingKey); if (knowledgeKey) ShowSurvivorTab(1); }
                 else
                 {
                     if (crafter.Destination >= 0 && crafter.Destination < Inventory.HotbarSize)
@@ -548,8 +554,8 @@ namespace Primal.Gameplay
             }
             else if (knowledgeKey && station == null)
             {
-                if (survivorShown == 2 && pressedRecipe == null) { SetOpen(false); return; }
-                ShowSurvivorTab(2);
+                if (survivorShown == 1 && pressedRecipe == null) { SetOpen(false); return; }
+                ShowSurvivorTab(1);
             }
             else if (inventoryKey || craftingKey)
             {
@@ -604,10 +610,10 @@ namespace Primal.Gameplay
             if (station == null)
             {
                 bool overSurvivor = Over(survivorTab.hit), overFindings = Over(findingsTab.hit);
-                int page = overSurvivor ? 0 : overFindings ? 2 : survivorShown;
+                int page = overSurvivor ? 0 : overFindings ? 1 : survivorShown;
                 if (click && page != survivorShown) ShowSurvivorTab(page);
                 Style(survivorTab, survivorShown == 0, overSurvivor);
-                Style(findingsTab, survivorShown == 2, overFindings);
+                Style(findingsTab, survivorShown == 1, overFindings);
                 return;
             }
 
@@ -1050,6 +1056,16 @@ namespace Primal.Gameplay
 
         // ---------- live preview ----------
 
+        Text levelLine; RectTransform levelFill;
+        void ShowLevel()
+        {
+            var state = inventory.GetComponent<PlayerKnowledge>().State;
+            int level = state.Level; bool top = level == KnowledgeState.MaxLevel;
+            double from = KnowledgeState.XpFor(level), to = KnowledgeState.XpFor(level + 1);
+            levelLine.text = top ? $"Level {level}  ·  {state.xp:0.#} XP" : $"Level {level}  ·  {state.xp:0.#} / {to:0} XP";
+            levelFill.anchorMax = new Vector2(top ? 1 : Mathf.Clamp01((float)((state.xp - from) / (to - from))), 1);
+        }
+
         void FrameFigure()
         {
             var renderers = inventory.GetComponentsInChildren<SkinnedMeshRenderer>();
@@ -1061,6 +1077,7 @@ namespace Primal.Gameplay
         void LateUpdate()
         {
             if (!inventory || !Open || station != null) return;
+            ShowLevel();
             var body = inventory.transform;
             var focus = body.position + Vector3.up * figureHeight * .5f;
             float distance = figureHeight * .6f / Mathf.Tan(previewCamera.fieldOfView * .5f * Mathf.Deg2Rad);

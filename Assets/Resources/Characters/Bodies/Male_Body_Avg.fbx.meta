@@ -33,9 +33,9 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: Male_Body_Avg_Rig|Idle_M
-      takeName: Male_Body_Avg_Rig|Idle_M
-      internalID: -7684074443692192742
+      name: Idle_M
+      takeName: Idle_M
+      internalID: 2158162497743893969
       firstFrame: 0
       lastFrame: 96
       wrapMode: 2
@@ -62,9 +62,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Male_Body_Avg_Rig|Sit_M
-      takeName: Male_Body_Avg_Rig|Sit_M
-      internalID: -7205746829963405350
+      name: Sit_M
+      takeName: Sit_M
+      internalID: 5482901641763194338
       firstFrame: 0
       lastFrame: 96
       wrapMode: 2
@@ -100,7 +100,7 @@ ModelImporter:
     sortHierarchyByName: 1
     importPhysicalCameras: 1
     importVisibility: 1
-    importBlendShapes: 0
+    importBlendShapes: 1
     importCameras: 0
     importLights: 0
     nodeNameCollisionStrategy: 1

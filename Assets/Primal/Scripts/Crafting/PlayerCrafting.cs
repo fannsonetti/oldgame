@@ -34,7 +34,7 @@ namespace Primal.Gameplay
         {
             var world = BuildingWorld.Instance;
             if (!world || site == 0 || !world.pieces.TryGetValue(site, out var piece) || !piece || !piece.Complete
-                || CraftingCatalog.Station(piece.def.id) != station) return false;
+                || !Workbench.Serves(CraftingCatalog.Station(piece.def.id), station)) return false;
             var near = position + Vector3.up;
             for (int i = 0; i < piece.Count; i++)
                 if (piece.DistanceTo(i, near) <= PlayerBuilder.InteractReach) return true;
@@ -215,7 +215,7 @@ namespace Primal.Gameplay
             else if (result != null) inventory.CompleteCraft(result, mask);
             else inventory.ReleaseCraft();
             Changed?.Invoke();
-            if (refusal == null && result != null) Made?.Invoke(recipe);
+            if (refusal == null && result != null) { GetComponent<PlayerKnowledge>()?.Gain(Progression.Craft(recipe)); Made?.Invoke(recipe); }
         }
 
         void OnDisable()

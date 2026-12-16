@@ -371,7 +371,7 @@ namespace Primal.Gameplay
             bool mouseHeld = Input.GetMouseButton(0) && !mouseClaimed && !buildBusy && !ThrowAiming, gatherHeld = LocalPlayerInput.Held("Interact") && !interactClaimed;
             if (input.view)
             {
-                var sight = new Ray(input.view.transform.position, input.view.transform.forward);
+                var sight = input.view.Aim;
                 Looked = field.LookedAt(sight, transform.position, EffectiveReach);
                 if (Looked == null) LookedArrow = ArrowShot.LookedAt(sight, transform.position, EffectiveReach + .4f);
                 LookedTimber = field.Timber.Aimed(sight, transform.position, EffectiveReach, out timberPoint);
@@ -421,7 +421,7 @@ namespace Primal.Gameplay
                 else
                 {
                     var reward = field.UseBush(Target, harvest);
-                    if (!reward.Empty) Give(new[] { reward });
+                    if (!reward.Empty) { Earn(Target); Give(new[] { reward }); }
                 }
                 // picking stops with the last berry: stripping the bush takes a fresh press
                 if (lastBerry) { harvestTarget = null; harvestEnded = true; }
@@ -443,7 +443,7 @@ namespace Primal.Gameplay
             if (arrow && Vector3.Distance(arrow.transform.position, transform.position) > EffectiveReach + .8f) return false;
             picking = source; pickingArrow = arrow; pickupActive = true; pickupRequested = false; pickupReward = null;
             pickupStarted = Time.time; pickupReturnAt = -1;
-            pickupPoint = arrow ? arrow.transform.position : source.timber && input.view ? source.timber.Nearest(new Ray(input.view.transform.position, input.view.transform.forward)) : ResourceField.Centre(source, out _);
+            pickupPoint = arrow ? arrow.transform.position : source.timber && input.view ? source.timber.Nearest(input.view.Aim) : ResourceField.Centre(source, out _);
             ClearHarvest(); swingAt = impactAt = -1; Progress = 0;
             Face(pickupPoint - transform.position);
             if (body) body.GatherPickup(pickupPoint, 0, source?.timber);
@@ -473,6 +473,7 @@ namespace Primal.Gameplay
                     {
                         var visual = picking.visual;
                         bool ok = field.Use(picking, transform.position, out var reward, ItemId.None, pickupPoint);
+                        if (ok) Earn(picking);
                         PickupResult(picking.id, ok ? reward : null, visual);
                     }
                 }
@@ -609,6 +610,7 @@ void FaceAttack(Vector3 direction) => Face(direction); // every weapon, spear in
                 {
                     for (int i = 0; health.creative && i < 20; i++) field.Timber.Strike(log, choppedAt, transform.position, hits, edge);
                     WearHeld(StruckMaterial.Wood);
+                    Earn(Progression.Tool(body.Held));
                     if (cut > 0) Mark(choppedAt, cut);
                 }
                 return;
@@ -757,14 +759,18 @@ void FaceAttack(Vector3 direction) => Face(direction); // every weapon, spear in
         void Take(ResourceField.Source source, Vector3 point = default, float keen = 1)
         {
             if (field.Request != null) field.Request(source, point, keen); // the host answers with the reward
-            else if (field.Use(source, transform.position, out var reward, body ? body.Held : ItemId.None, point, keen)) Give(reward);
+            else if (field.Use(source, transform.position, out var reward, body ? body.Held : ItemId.None, point, keen)) { Earn(source, body ? body.Held : ItemId.None); Give(reward); }
         }
+
+        // a guest's own call does nothing: the host counts their experience
+        void Earn(ResourceField.Source source, ItemId tool = ItemId.None) => Earn(ResourceField.XpFor(source, tool));
+        void Earn(double xp) { if (TryGetComponent(out PlayerKnowledge mind)) mind.Gain(xp); }
 
         /// <summary>Where the view meets a source's own colliders, or nothing.</summary>
         Vector3 StrikePoint(ResourceField.Source source)
         {
             if (!input.view || source == null || !source.visual) return default;
-            var view = new Ray(input.view.transform.position, input.view.transform.forward);
+            var view = input.view.Aim;
             foreach (var hit in Physics.RaycastAll(view, 12, ~0, QueryTriggerInteraction.Ignore))
                 if (hit.collider.transform.IsChildOf(source.visual.transform)) return hit.point;
             // a near miss still notches at the height looked at, if that is on the trunk

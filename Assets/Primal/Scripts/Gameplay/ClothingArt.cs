@@ -9,11 +9,11 @@ namespace Primal.Gameplay
     /// 3D clothing built at runtime as a shell over the bare body: the body's triangles are cut along straight planes,
     /// pushed outward and skinned with the weights they came from, so one rule fits both sexes and every shape.
     /// Each piece has its own small hide texture, wrapped around the torso and limbs.
-    /// An item's model is that same shell (the loincloth is its own modelled mesh).
+    /// An item's model is that same shell.
     /// </summary>
     public static class ClothingArt
     {
-        /// <summary>Body blend shape that draws the small separate body details inside the hips (added on import).</summary>
+        /// <summary>Blend shape the importer adds to the older bodies.</summary>
         public const string Tuck = "Tuck";
         const float ModelSize = .32f; // largest side of the item as carried
         const float Under = .008f, Over = .017f, Raised = .004f; // metres off the skin; bands sit proud of their garment
@@ -22,12 +22,10 @@ namespace Primal.Gameplay
 
         static readonly Dictionary<(string, Outfit), Mesh> garments = new Dictionary<(string, Outfit), Mesh>();
         static readonly Dictionary<Outfit, Texture2D> textures = new Dictionary<Outfit, Texture2D>();
-        static Texture2D loincloth;
 
         public static bool IsClothing(ItemId id) => id != ItemId.None && Items.Get(id).kind == "Clothing";
 
-        public static Texture2D ItemTexture(ItemId id) =>
-            id != ItemId.Loincloth ? Cloth(CharacterOutfit.PieceOf(id)) : loincloth ? loincloth : loincloth = Skin();
+        public static Texture2D ItemTexture(ItemId id) => Cloth(CharacterOutfit.PieceOf(id));
 
         /// <summary>The garment as worn on one body shape, skinned to that body's bones. Shared: do not destroy.</summary>
         public static Mesh Garment(string bodyName, Outfit piece)
@@ -37,6 +35,11 @@ namespace Primal.Gameplay
             if (!body) { Debug.LogError("[Primal] Missing body for clothing: " + bodyName); return null; }
             return garments[(bodyName, piece)] = CharacterOutfit.Modelled(piece, out var set, out var name) ? Armor(body, bodyName, set, name) : Tailor(body, bodyName, piece);
         }
+
+        static readonly Dictionary<(string, string), Mesh> grown = new Dictionary<(string, string), Mesh>();
+        /// <summary>A body shape's own "Hair" or "Beard", skinned to its bones. Shared: do not destroy.</summary>
+        public static Mesh Grown(string bodyName, string mesh) =>
+            grown.TryGetValue((bodyName, mesh), out var cached) && cached ? cached : grown[(bodyName, mesh)] = Armor(Body(bodyName), bodyName, "Survivor", mesh);
 
         // ---------- modelled armour ----------
 
@@ -90,8 +93,8 @@ namespace Primal.Gameplay
         public static Mesh Model(ItemId id)
         {
             string bodyName = id == ItemId.HideDress ? "Female_Body_Avg" : "Male_Body_Avg";
-            var body = Body(id == ItemId.Loincloth ? "Loincloth_" + bodyName : bodyName);
-            var source = !body ? null : id == ItemId.Loincloth ? body.sharedMesh : Garment(bodyName, CharacterOutfit.PieceOf(id));
+            var body = Body(bodyName);
+            var source = !body ? null : Garment(bodyName, CharacterOutfit.PieceOf(id));
             if (!source) { Debug.LogError("[Primal] Missing clothing model " + id); return new Mesh { name = id.ToString() }; }
 
             var matrix = body.transform.localToWorldMatrix;
@@ -99,8 +102,7 @@ namespace Primal.Gameplay
             if (Items.Get(id).wear == Wear.Hands || Items.Get(id).wear == Wear.Neck) // one of the pair: it sits an arm span apart and would draw as two specks
                 for (int i = triangles.Count - 3; i >= 0; i -= 3)
                     if (matrix.MultiplyPoint3x4(vertices[triangles[i]]).x < 0) triangles.RemoveRange(i, 3);
-            var bodyRig = Body(bodyName);
-            var turn = Quaternion.Euler(0, Front(bodyRig) > 0 ? 180 : 0, 0);
+            var turn = Quaternion.Euler(0, Front(body) > 0 ? 180 : 0, 0);
             var map = new Dictionary<int, int>(); var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<Vector2>(); var c = new List<Color>();
             for (int i = 0; i < triangles.Count; i++)
             {
@@ -109,7 +111,7 @@ namespace Primal.Gameplay
                 {
                     map[old] = index = v.Count;
                     v.Add(turn * matrix.MultiplyPoint3x4(vertices[old])); n.Add(turn * matrix.MultiplyVector(normals[old]).normalized);
-                    t.Add(old < uv.Length ? uv[old] : Vector2.zero); c.Add(old < colors.Length && id != ItemId.Loincloth ? colors[old] : Color.white);
+                    t.Add(old < uv.Length ? uv[old] : Vector2.zero); c.Add(old < colors.Length ? colors[old] : Color.white);
                 }
                 triangles[i] = index;
             }
@@ -148,7 +150,7 @@ namespace Primal.Gameplay
         {
             var panels = new List<Panel>();
             Vector3 J(string bone) => Joint(body, bone);
-            // everything on the legs and torso meets at the top of this shape's loincloth
+            // everything on the legs and torso meets at this shape's waist
             float waist = Waist(bodyName);
             // a garment from low to high, with a darker band along each edge that has a width
             void Tube(string[] bones, Func<Vector3, float> along, float low, float high, float off, float lowBand, float highBand, params Func<Vector3, float>[] sides)
@@ -208,15 +210,8 @@ namespace Primal.Gameplay
             return panels;
         }
 
-        // the top of this shape's loincloth
-        static float Waist(string bodyName)
-        {
-            var cloth = Body("Loincloth_" + bodyName);
-            if (!cloth) return Joint(Body(bodyName), "Hips").y + .06f;
-            float top = 0; var m = cloth.transform.localToWorldMatrix;
-            foreach (var p in cloth.sharedMesh.vertices) top = Mathf.Max(top, m.MultiplyPoint3x4(p).y);
-            return top;
-        }
+        // where the survivors' waistbands sit
+        static float Waist(string bodyName) => Joint(Body(bodyName), "Hips").y + .07f;
 
         // ---------- tailoring ----------
 
@@ -236,10 +231,6 @@ namespace Primal.Gameplay
                 var key = Key(vertices[i]); smooth.TryGetValue(key, out var sum);
                 smooth[key] = sum + matrix.MultiplyVector(normals[i]).normalized;
             }
-            // the tucked-away body details get no cloth of their own
-            var detail = new Vector3[mesh.vertexCount]; int tuck = mesh.GetBlendShapeIndex(Tuck);
-            if (tuck >= 0) mesh.GetBlendShapeFrameVertices(tuck, 0, detail, null, null);
-            var hair = piece != Outfit.Headband && bodyName.StartsWith("Female") ? Hair(bodyName, mesh.uv, tris) : null; // only long hair lies over clothes
 
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var u = new List<Vector2>(); var w = new List<BoneWeight>(); var t = new List<int>();
             float front = Front(body), armX = Mathf.Abs(Joint(body, "UpperArm.L").x);
@@ -276,8 +267,6 @@ namespace Primal.Gameplay
                 for (int k = 0; k < tris.Length; k += 3)
                 {
                     var bone = names[weights[tris[k]].boneIndex0];
-                    // long hair never reaches the arms: skin there that shifts with the hair colour must not leave holes
-                    if (detail[tris[k]] != Vector3.zero || hair != null && hair[k / 3] && !bone.Contains("Arm") && !bone.StartsWith("Hand")) continue;
                     if (!Array.Exists(panel.bones, prefix => bone.StartsWith(prefix))) continue;
                     var shape = new List<Point>(8);
                     for (int j = 0; j < 3; j++)
@@ -318,26 +307,6 @@ namespace Primal.Gameplay
         static Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 5000);
         static bool Before(Vector3Int a, Vector3Int b) => a.x != b.x ? a.x < b.x : a.y != b.y ? a.y < b.y : a.z < b.z;
 
-        // hair shares the skin mesh; it is the part of the atlas that changes with the hair colour
-        static bool[] Hair(string bodyName, Vector2[] uv, int[] tris)
-        {
-            var look = new CharacterAppearance(0, 0, 0);
-            var kind = bodyName.StartsWith("Female") ? CharacterKind.Cavewoman : CharacterKind.Caveman;
-            var map = look.FaceMap(kind); var palette = look.Palette(kind);
-            var hair = new bool[tris.Length / 3];
-            if (!map || !palette) return hair;
-            var index = map.GetPixels32(); var colors = palette.GetPixels32(); int rows = palette.height / 20;
-            for (int t = 0; t < hair.Length; t++)
-            {
-                var centre = (uv[tris[t * 3]] + uv[tris[t * 3 + 1]] + uv[tris[t * 3 + 2]]) / 3;
-                var entry = index[Mathf.Clamp((int)(centre.y * map.height), 0, map.height - 1) * map.width + Mathf.Clamp((int)(centre.x * map.width), 0, map.width - 1)];
-                Color32 At(int choice) => colors[(palette.height - 1 - entry.g - choice * rows) * palette.width + entry.r];
-                Color32 first = At(0), second = At(5); // same skin, another hair colour
-                hair[t] = first.r != second.r || first.g != second.g || first.b != second.b;
-            }
-            return hair;
-        }
-
         // Sutherland-Hodgman against one cut; the cuts are planes, so a straight interpolation lands exactly on them
         static List<Point> Clip(List<Point> shape, Func<Vector3, float> cut)
         {
@@ -376,7 +345,7 @@ namespace Primal.Gameplay
         public static Texture2D Cloth(Outfit piece)
         {
             if (textures.TryGetValue(piece, out var cached) && cached) return cached;
-            if (CharacterOutfit.Modelled(piece, out var set, out _)) return textures[piece] = Resources.Load<Texture2D>(ArmorPath + (set == "HeavyAssault" ? "heavy" : set.ToLowerInvariant()) + "_tex");
+            if (CharacterOutfit.Modelled(piece, out var set, out _)) return textures[piece] = Resources.Load<Texture2D>(ArmorPath + (set == "HeavyAssault" ? "heavy" : set == "Survivor" ? "linen" : set.ToLowerInvariant()) + "_tex");
             var random = new System.Random((int)piece * 131);
             var coarse = Lattice(random, 8); var fine = Lattice(random, 16);
             Color tone = piece == Outfit.HideVest ? new Color(.45f, .30f, .18f) : piece == Outfit.HideDress ? new Color(.66f, .48f, .27f)
@@ -440,18 +409,5 @@ namespace Primal.Gameplay
             return Mathf.Lerp(Mathf.Lerp(values[x0, y0], values[x1, y0], tx), Mathf.Lerp(values[x0, y1], values[x1, y1], tx), ty);
         }
 
-        // the loincloth is drawn from the body's own atlas: decode the first male look into a plain texture
-        static Texture2D Skin()
-        {
-            var look = new CharacterAppearance(0, 0, 0);
-            var map = look.FaceMap(CharacterKind.Caveman); var palette = look.Palette(CharacterKind.Caveman);
-            if (!map || !palette) { Debug.LogError("[Primal] Missing M appearance layers."); return null; }
-            var index = map.GetPixels32(); var colors = palette.GetPixels32();
-            for (int i = 0; i < index.Length; i++)
-                index[i] = colors[(palette.height - 1 - index[i].g) * palette.width + index[i].r];
-            var texture = new Texture2D(map.width, map.height, TextureFormat.RGBA32, false) { name = "Loincloth cloth", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            texture.SetPixels32(index); texture.Apply();
-            return texture;
-        }
     }
 }

@@ -159,8 +159,9 @@ namespace Primal.EditorTools
             save.Dress(); inventory.Load(save.inventory);
             int legs = Inventory.Carry + (int)Wear.Legs - 1, torso = Inventory.Carry + (int)Wear.Torso - 1;
             body.Worn = CharacterOutfit.Of(inventory.slots);
+            body.Worn = Outfit.Loincloth; body.Worn = CharacterOutfit.Of(inventory.slots); // under the shift the braies are put away
             var cloth = body.Body.transform.Find("Loincloth").GetComponent<SkinnedMeshRenderer>();
-            Require(cloth.sharedMesh.vertexCount == Resources.Load<GameObject>("Characters/Bodies/Loincloth_" + body.look.BodyName(kind)).GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh.vertexCount, "Matching shape");
+            Require(cloth.sharedMesh.vertexCount == ClothingArt.Garment(body.look.BodyName(kind), Outfit.Loincloth).vertexCount, "Matching shape");
             foreach (var bone in cloth.bones) Require(Array.IndexOf(body.Body.bones, bone) >= 0, "Shared skeleton");
             Require(cloth.sharedMaterial == body.ownedMaterial, "Shared appearance and injury material");
             Require(inventory.Move(legs, 0), "Loincloth moves into pack");
@@ -178,7 +179,7 @@ namespace Primal.EditorTools
             Require(inventory.Move(0, legs), "Re-equip loincloth");
             if (kind == CharacterKind.Cavewoman) Require(inventory.Move(1, torso), "Re-equip dress");
             body.Worn = CharacterOutfit.Of(inventory.slots);
-            Require(cloth.gameObject.activeSelf && cloth == body.Body.transform.Find("Loincloth").GetComponent<SkinnedMeshRenderer>(), "Re-equip reuses renderer");
+            Require(cloth.gameObject.activeSelf == (kind == CharacterKind.Caveman) && cloth == body.Body.transform.Find("Loincloth").GetComponent<SkinnedMeshRenderer>(), "Re-equip reuses renderer");
             Require(body.Worn == CharacterOutfit.For(kind), "Starting outfit restored");
         }
 

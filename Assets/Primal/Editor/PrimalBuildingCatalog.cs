@@ -405,8 +405,15 @@ namespace Primal.EditorTools
             var benchParts = new List<BuildPart>();
             for (int i = 0; i < 4; i++) { var c = V(i % 2 == 0 ? -.6f : .6f, .37f, i < 2 ? -.3f : .3f); benchParts.Add(i == 0 ? Box(c, V(.13f, .75f, .14f), LogTint, ItemId.Wood, 2) : Join(c, V(.13f, .75f, .14f), LogTint)); }
             benchParts.Add(Box(V(0, .79f, 0), V(1.42f, .13f, .8f), Pole, ItemId.Wood, 3)); benchParts.Add(Box(V(.3f, .92f, 0), V(.45f, .13f, .4f), StoneTint, ItemId.Stone, 3));
-            var bench = Def("crafting_station", "Primitive workbench", "A work surface with an anvil stone for knapping flint, shaping tools and dressing hides.", BuildCategory.Camp, 4, 150, benchParts, null);
+            var bench = Def("crafting_station", "Smithy", "A work surface with an anvil stone for knapping flint, shaping tools and dressing hides.", BuildCategory.Camp, 4, 150, benchParts, null);
             bench.maxSlope = 15; bench.maxGap = .2f; bench.model = "Camp/crafting_station_PS1"; bench.modelTexture = "Camp/camp_tex"; yield return bench;
+
+            // the primitive workbench: a flat stone on a plank across four sticks, the Smithy's lesser forerunner
+            var roughParts = new List<BuildPart>();
+            for (int i = 0; i < 4; i++) { var c = V(i % 2 == 0 ? -.45f : .45f, .36f, i < 2 ? -.22f : .22f); roughParts.Add(i == 0 ? Box(c, V(.1f, .72f, .1f), Pole, ItemId.Stick, 4) : Join(c, V(.1f, .72f, .1f), Pole)); }
+            roughParts.Add(Box(V(0, .76f, 0), V(1.08f, .09f, .6f), LogTint, ItemId.Wood, 2)); roughParts.Add(Box(V(0, .85f, 0), V(.55f, .09f, .4f), StoneTint, ItemId.Stone, 2));
+            var rough = Def("primitive_workbench", "Primitive workbench", "A flat stone on a rough plank. Enough to knap and bind the first hafted tools.", BuildCategory.Camp, 4, 90, roughParts, null);
+            rough.maxSlope = 15; rough.maxGap = .2f; rough.research = "primitive_workbench"; yield return rough;
 
             // an A-frame at each end under a crossbar; the corded bars and hooks the carcass hangs from go in last
             var frameParts = new List<BuildPart>();

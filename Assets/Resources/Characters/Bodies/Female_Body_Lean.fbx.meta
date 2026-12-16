@@ -33,9 +33,9 @@ ModelImporter:
     extraUserProperties: []
     clipAnimations:
     - serializedVersion: 16
-      name: Female_Body_Lean_Rig|Idle_F
-      takeName: Female_Body_Lean_Rig|Idle_F
-      internalID: 68290856816528565
+      name: Idle_F
+      takeName: Idle_F
+      internalID: -1635362104836407844
       firstFrame: 0
       lastFrame: 96
       wrapMode: 2
@@ -62,9 +62,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Female_Body_Lean_Rig|Sit_F
-      takeName: Female_Body_Lean_Rig|Sit_F
-      internalID: 6765724379999008671
+      name: Sit_F
+      takeName: Sit_F
+      internalID: -4797195901824099328
       firstFrame: 0
       lastFrame: 96
       wrapMode: 2
@@ -100,7 +100,7 @@ ModelImporter:
     sortHierarchyByName: 1
     importPhysicalCameras: 1
     importVisibility: 1
-    importBlendShapes: 0
+    importBlendShapes: 1
     importCameras: 0
     importLights: 0
     nodeNameCollisionStrategy: 1

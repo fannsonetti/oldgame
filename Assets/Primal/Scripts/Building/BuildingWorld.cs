@@ -61,6 +61,8 @@ namespace Primal.Gameplay
         /// <summary>Raised on the authority after a piece is created or changes, and when one is gone.</summary>
         public event Action<BuildingPiece> Changed;
         public event Action<uint> Removed;
+        /// <summary>Authority: a survivor's last strike finished a structure (the guest's id, or "" for the host's own).</summary>
+        public event Action<BuildingPiece, string> Built;
         /// <summary>Materials handed back to the local player (a refused fit, or a dismantle).</summary>
         public event Action<ItemId, int, TimberData> Refunded;
 
@@ -245,6 +247,7 @@ namespace Primal.Gameplay
                     piece.state.seated++;
                     if (piece.Complete) { piece.state.health = piece.def.maxHealth; StarterFuel(piece); Recompute(); }
                     Store(piece);
+                    if (piece.Complete) Built?.Invoke(piece, actor); // only once: a finished piece has nothing loose to strike
                     break;
                 }
                 case BuildOpKind.Wreck:

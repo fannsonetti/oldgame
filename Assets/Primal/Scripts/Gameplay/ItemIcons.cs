@@ -183,6 +183,7 @@ namespace Primal.Gameplay
         public static Texture2D Get(ItemId id)
         {
             if (id == ItemId.None) return null;
+            if (DummyItems.Is(id)) return DummyItems.Icon;
             if (cache.TryGetValue(id, out var t) && t) return t;
             return cache[id] = Render(id);
         }

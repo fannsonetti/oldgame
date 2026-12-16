@@ -152,8 +152,10 @@ namespace Primal
             Add(UIFactory.Toggle(body, "Interaction Tooltips", D.interactionTooltips, v => { D.interactionTooltips = v; Changed(); }));
             Add(UIFactory.Option(body, "Autosave", new[] { "Off", "Every 5 min", "Every 10 min", "Every 15 min" }, D.autosave, v => { D.autosave = v; Changed(); }));
             Add(UIFactory.Slider(body, "Field of View", D.fieldOfView, 50, 100, 1, v => { D.fieldOfView = v; Changed(); }, v => v.ToString("0") + "°"));
-            Add(UIFactory.Slider(body, "Camera Distance", D.cameraDistance, 1.2f, 3.5f, 0.1f, v => { D.cameraDistance = v; Changed(); }, v => v.ToString("0.0") + " m"));
+            Add(UIFactory.Option(body, "View", new[] { "Third Person", "First Person" }, D.firstPerson ? 1 : 0, v => { D.firstPerson = v == 1; Changed(); }));
+            Add(UIFactory.Slider(body, "Camera Distance", D.cameraDistance, 1.2f, 5f, 0.1f, v => { D.cameraDistance = v; Changed(); }, v => v.ToString("0.0") + " m"));
             Add(UIFactory.Slider(body, "Camera Shoulder Offset", D.cameraShoulderOffset, 0, 1f, 0.05f, v => { D.cameraShoulderOffset = v; Changed(); }, v => v.ToString("0.00") + " m"));
+            Add(UIFactory.Slider(body, "Camera Smoothing", D.cameraSmoothing, 0, 1f, 0.1f, v => { D.cameraSmoothing = v; Changed(); }, v => v <= 0 ? "Off" : v.ToString("0%")));
             Add(UIFactory.Toggle(body, "Camera Shake", D.cameraShake, v => { D.cameraShake = v; Changed(); }));
             Add(UIFactory.Toggle(body, "Subtitles", D.subtitles, v => { D.subtitles = v; Changed(); }));
             Add(UIFactory.Toggle(body, "Tutorial Hints", D.hints, v => { D.hints = v; Changed(); }));

@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Primal.Gameplay
 {
-    /// <summary>aim: face the camera yaw (drawing a bow) instead of the way being walked. attacking: hold the facing the blow was started with.</summary>
-    public struct PlayerCommand { public Vector2 move; public float cameraYaw; public bool sprint, jump, crouch, aim, attacking; }
+    /// <summary>aim: face the camera yaw (drawing a bow) instead of the way being walked. attacking: hold the facing the blow was started with. faceView: first person, the body turns with the view; it changes nothing else.</summary>
+    public struct PlayerCommand { public Vector2 move; public float cameraYaw; public bool sprint, jump, crouch, aim, attacking, faceView; }
     public struct MotorState
     {
         public bool grounded, crouching, sprinting;
@@ -127,10 +127,10 @@ namespace Primal.Gameplay
             float response=Vector3.Dot(horizontal,target)<0?reversalAcceleration:acceleration;
             horizontal = Vector3.MoveTowards(horizontal, target, (direction.sqrMagnitude > 0 ? response * control : deceleration) * (Grounded ? 1 : airControl) * dt);
             velocity.x = horizontal.x; velocity.z = horizontal.z;
-            if ((command.aim || !command.attacking && direction.sqrMagnitude > .01f) && !health.IsIncapacitated)
+            if ((command.aim || !command.attacking && (command.faceView || direction.sqrMagnitude > .01f)) && !health.IsIncapacitated)
             {
-                var facing = command.aim ? Quaternion.Euler(0, command.cameraYaw, 0) : Quaternion.LookRotation(direction);
-                var turn = Quaternion.Slerp(transform.rotation, facing, 1 - Mathf.Exp(-rotationSpeed * (command.aim ? Mathf.Max(control, .5f) * 1.5f : control) * dt));
+                var facing = command.aim || command.faceView ? Quaternion.Euler(0, command.cameraYaw, 0) : Quaternion.LookRotation(direction);
+                var turn = Quaternion.Slerp(transform.rotation, facing, 1 - Mathf.Exp(-rotationSpeed * (command.aim || command.faceView ? Mathf.Max(control, .5f) * 1.5f : control) * dt));
                 transform.rotation = carryingLog ? Quaternion.RotateTowards(transform.rotation, turn, 120 * dt) : turn;
             }
             hopCooldown=Mathf.Max(0,hopCooldown-dt);

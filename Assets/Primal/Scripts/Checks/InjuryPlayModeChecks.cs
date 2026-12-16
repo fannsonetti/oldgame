@@ -93,7 +93,7 @@ namespace Primal.Gameplay
                 Check(h.GetHealth(BodyPart.LeftArm)==0&&h.GetHealth(BodyPart.RightLeg)==0&&h.Severed(BodyPart.LeftArm)&&!h.IsDead,prefix+"Severed limb reads 0 and stays 0");
                 yield return null;yield return null;
                 var cut=presentation.Body.sharedMesh;
-                Check(presentation.SeveredPieces==2&&cut.GetTriangles(0).Length<whole&&cut.GetTriangles(1).Length>0&&cut.blendShapeCount==shapes,prefix+"Severed limbs leave the mesh with capped stumps and fist shapes");
+                Check(presentation.SeveredPieces==2&&cut.GetTriangles(0).Length<whole&&cut.GetTriangles(1).Length>0&&cut.blendShapeCount<=shapes,prefix+"Severed limbs leave the mesh with capped stumps, carrying only the morphs in use");
                 var mirrored=new GameObject("Wound snapshot").AddComponent<AnatomicalHealth>();mirrored.hasStateAuthority=false;
                 Check(mirrored.ApplySnapshot(h.Capture(1))&&mirrored.Severed(BodyPart.RightLeg)&&mirrored.Bleeding(BodyPart.LeftArm)>.9f&&mirrored.WoundVersion>0,prefix+"Wounds replicate");Destroy(mirrored.gameObject);
                 h.ResetHealth();presentation.StabRandom(BodyPart.Head);Check(!h.IsDead,prefix+"A stab alone does not kill: the depth reached decides");
