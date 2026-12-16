@@ -43,3 +43,12 @@ Thumbs.db
 
 # Local MCP config (machine-specific path)
 .mcp.json
+
+# Kept on the owner's machine only, never pushed
+/Modeling/
+/ArtSource/
+/Renders/
+/WikiSite/
+/primal-site.tar.gz
+graphify-out/
+graphify-out.meta

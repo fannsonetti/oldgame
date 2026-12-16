@@ -46,3 +46,9 @@ Project rules for agents are in `AGENTS.md` and `.claude/rules/`.
 LFS keeps a **full copy** of every version of a file. `Game.unity` is about 480 MB, and GitHub's free
 allowance is about 10 GB of storage and 10 GB of downloads a month. So commit the scene only when it
 really changed, and once per finished piece of work, not after every save.
+
+## Models
+
+`Modeling/` and `ArtSource/` are not in git. The owner does the modelling and commits the exported files under
+`Assets/`. Ask for model changes instead of editing exported `.fbx` files. Editor menus that read from
+`Modeling/` (for example the environment model builder) only work on the owner's machine.
