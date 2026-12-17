@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Primal.WorldGen;
 using UnityEditor;
 using UnityEngine;
@@ -19,8 +21,8 @@ namespace Primal.EditorTools
         [MenuItem("PRIMAL/World/Check World Generator")]
         public static void Run()
         {
-            results.Clear();
-            foreach (var group in new Action[] { Settings, Noise })
+            results.Clear(); plans.Clear();
+            foreach (var group in new Action[] { Settings, Noise, Land })
             {
                 try { group(); }
                 catch (Exception e) { Check(false, group.Method.Name + " threw " + e); }
@@ -74,6 +76,117 @@ namespace Primal.EditorTools
             bool unit = true; for (int i = -500; i < 500; i++) { double u = GenNoise.Unit(4, i, -i * 3); unit &= u >= 0 && u < 1; }
             Check(unit, "Unit values are 0..1");
         }
+
+        const int Seeds = 20;
+        static readonly Dictionary<string, WorldPlan> plans = new Dictionary<string, WorldPlan>();
+
+        /// <summary>A plan at default settings with one change, built once per run.</summary>
+        static WorldPlan Plan(int seed, string field = null, int value = 0)
+        {
+            string key = seed + field + value;
+            if (plans.TryGetValue(key, out var plan)) return plan;
+            return plans[key] = WorldGenerator.Build(seed, With(field, value));
+        }
+
+        static WorldSettings With(string field, int value)
+        {
+            var s = WorldSettings.Procedural();
+            if (field != null) typeof(WorldSettings).GetField(field).SetValue(s, value);
+            return s;
+        }
+
+        /// <summary>Sizes, in cells, of the connected groups of cells that pass.</summary>
+        static List<int> Groups(WorldPlan p, Func<int, bool> passes)
+        {
+            var seen = new bool[p.N * p.N]; var sizes = new List<int>(); var open = new Stack<int>();
+            for (int s = 0; s < seen.Length; s++)
+            {
+                if (seen[s] || !passes(s)) continue;
+                int size = 0; open.Push(s); seen[s] = true;
+                while (open.Count > 0)
+                {
+                    int i = open.Pop(), x = i % p.N, z = i / p.N; size++;
+                    for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= p.N || nz >= p.N) continue;
+                            int j = nz * p.N + nx; if (seen[j] || !passes(j)) continue;
+                            seen[j] = true; open.Push(j);
+                        }
+                }
+                sizes.Add(size);
+            }
+            return sizes;
+        }
+
+        static int Count(WorldPlan p, Func<int, bool> passes) => Enumerable.Range(0, p.N * p.N).Count(passes);
+
+        static void Land()
+        {
+            var first = Plan(1);
+            Check(first.Checksum == WorldGenerator.Build(1, WorldSettings.Procedural()).Checksum, "The same seed and settings give the same world");
+            Check(first.Checksum == Task.Run(() => WorldGenerator.Build(1, WorldSettings.Procedural())).Result.Checksum, "A background thread gives the same world");
+            Check(first.Checksum != Plan(2).Checksum, "Different seeds give different worlds");
+            Check(first.N == 252 && first.Side == 4032, "16 km2 is 252 cells a side");
+            Check(first.Index(first.Centre(777).x, first.Centre(777).z) == 777 && first.Index(-1e6, 1e6) == (first.N - 1) * first.N, "Positions and cells convert both ways and clamp");
+
+            foreach (int sea in new[] { 15, 45, 80 })
+            {
+                double worst = 0; bool edge = true;
+                for (int seed = 1; seed <= Seeds; seed++)
+                {
+                    var p = Plan(seed, "sea", sea); worst = Math.Max(worst, Math.Abs(p.SeaShare - sea / 100.0));
+                    for (int k = 0; k < p.N; k++)
+                        edge &= p.height[k] < 0 && p.height[(p.N - 1) * p.N + k] < 0 && p.height[k * p.N] < 0 && p.height[k * p.N + p.N - 1] < 0;
+                }
+                Check(worst < .03, $"Sea {sea} % gives about that much sea (worst {worst:0.000} off)");
+                Check(edge, $"Sea {sea} %: every edge of the world is sea");
+            }
+
+            int mountain = 0, scattered = 0, few = 0, many = 0; double gentlest = 1;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var p = Plan(seed); Func<int, bool> high = i => p.Metres(i) > 90;
+                var groups = Groups(p, high); mountain += groups.Sum(); scattered += groups.Where(g => g * 256 < 50000).Sum();
+                int land = Count(p, i => p.height[i] >= 0);
+                gentlest = Math.Min(gentlest, Count(p, i => p.height[i] >= 0 && p.Slope(i) < 5) / (double)land);
+                var none = Plan(seed, "mountains", 0); few += Count(none, i => none.Metres(i) > 90);
+                var all = Plan(seed, "mountains", 100); many += Count(all, i => all.Metres(i) > 90);
+            }
+            Check(mountain > 0 && scattered < mountain * .1, $"Mountains form ranges ({scattered} of {mountain} cells are scattered)");
+            Check(few < many * .25, $"Mountain Density changes the mountains ({few} against {many} cells)");
+            Check(gentlest > .35, $"There is plenty of gentle land (least {gentlest:0.00})");
+
+            // A square continent has most of its coast the same distance from the world's edge.
+            double square = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var p = Plan(seed); var rings = new int[26]; int coast = 0;
+                for (int z = 1; z < p.N - 1; z++)
+                    for (int x = 1; x < p.N - 1; x++)
+                    {
+                        int i = z * p.N + x; if (p.IsSea(i) || !(p.IsSea(i - 1) || p.IsSea(i + 1) || p.IsSea(i - p.N) || p.IsSea(i + p.N))) continue;
+                        coast++; rings[Math.Min(Math.Min(x, p.N - 1 - x), Math.Min(z, p.N - 1 - z)) * 50 / p.N]++;
+                    }
+                square += rings.Zip(rings.Skip(1), (a, b) => a + b).Max() / (double)coast / Seeds;
+            }
+            Check(square < .35, $"Coasts do not follow the square edge of the world ({square:0.00} of the coast in one narrow ring)");
+
+            int noIslands = 0, allIslands = 0, oneLand = 0, fiveLands = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                int Lands(WorldPlan p, int least) => Groups(p, i => !p.IsSea(i)).Count(g => g >= least);
+                noIslands += Lands(Plan(seed, "islands", 0), 4); allIslands += Lands(Plan(seed, "islands", 100), 4);
+                oneLand += Lands(Plan(seed, "continents", 100), 800); fiveLands += Lands(Plan(seed, "continents", 0), 800);
+            }
+            Check(allIslands > noIslands * 1.5, $"Island Frequency adds islands ({noIslands} to {allIslands} over {Seeds} worlds)");
+            Check(fiveLands > oneLand * 1.5, $"Continent Scale changes how many large lands there are ({fiveLands} to {oneLand} over {Seeds} worlds)");
+
+            var stop = new CancellationTokenSource(); stop.Cancel(); bool stopped = false;
+            try { WorldGenerator.Build(1, WorldSettings.Procedural(), stop.Token); } catch (OperationCanceledException) { stopped = true; }
+            Check(stopped, "Building can be cancelled");
+        }
+
 
     }
 }
