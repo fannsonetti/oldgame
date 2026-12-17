@@ -24,6 +24,9 @@ namespace Primal
         public AmbienceDirector ambience;
         [Tooltip("Scene loaded from the world lobby. Must be in Build Settings.")]
         public string gameSceneName = "Game";
+        [Tooltip("Scene for worlds made as a looping planet. Must be in Build Settings.")]
+        public string planetSceneName = "PlanetPrototype";
+        string SceneOf(SaveData save) => save != null && save.IsPlanet ? planetSceneName : gameSceneName;
 
         [Header("Look & sound")]
         public Font serifFont;
@@ -49,6 +52,7 @@ namespace Primal
             EnsureEventSystem();
             BuildCanvas();
             if (!lobby) lobby = FindObjectOfType<LobbyService>();
+            if (!lobby) lobby = Planet.LocalLobby.ForMenu();
             if (!lobby) lobby = SteamLobbyService.TryCreate();
             if (!lobby)
             {
@@ -164,7 +168,7 @@ namespace Primal
             if (busy) return;
             if (!CanManageWorlds) { ShowStatus("Only the party leader can start a world."); return; }
             if (!lobby.PartyReady) { ShowStatus("Waiting for everyone to ready up."); return; }
-            if (!Application.CanStreamedLevelBeLoaded(gameSceneName)) { ShowStatus($"World saved. Gameplay scene '{gameSceneName}' is not configured."); return; }
+            if (!Application.CanStreamedLevelBeLoaded(SceneOf(save))) { ShowStatus($"World saved. Gameplay scene '{SceneOf(save)}' is not configured."); return; }
             if (!lobby.PrepareWorld(save, out var error)) { ShowStatus(error); return; }
             save.lastPlayedTicks = System.DateTime.UtcNow.Ticks;
             foreach (var member in lobby.Members) save.Remember(member.id, member.username, member.character, member.appearance);
@@ -189,14 +193,15 @@ namespace Primal
             if (ambience) StartCoroutine(ambience.FadeOut(1.6f));
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.6f) { blackout.alpha = t; yield return null; }
             blackout.alpha = 1;
-            if (Application.CanStreamedLevelBeLoaded(gameSceneName))
+            string scene = SceneOf(SaveSystem.Current);
+            if (Application.CanStreamedLevelBeLoaded(scene))
             {
-                var loading = SceneManager.LoadSceneAsync(gameSceneName);
+                var loading = SceneManager.LoadSceneAsync(scene);
                 while (!loading.isDone) yield return null;
                 yield break;
             }
-            Debug.LogWarning($"[Primal] World '{SaveSystem.Current.worldName}' saved, but scene '{gameSceneName}' is not in Build Settings yet.");
-            ShowStatus($"World saved. Add a scene named “{gameSceneName}” to Build Settings to enter it.");
+            Debug.LogWarning($"[Primal] World '{SaveSystem.Current.worldName}' saved, but scene '{scene}' is not in Build Settings yet.");
+            ShowStatus($"World saved. Add a scene named “{scene}” to Build Settings to enter it.");
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0 ? SceneManager.GetActiveScene().buildIndex : 0);
         }
 

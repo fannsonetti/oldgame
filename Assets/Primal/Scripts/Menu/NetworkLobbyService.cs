@@ -8,6 +8,15 @@ using UnityEngine.SceneManagement;
 
 namespace Primal
 {
+    /// <summary>A running world that players can join while it is played: the game's <see cref="SharedWorld"/>, or a planet.</summary>
+    public interface ILiveWorld
+    {
+        /// <summary>Host: makes room for a player who joins or returns. False if there is none.</summary>
+        bool Admit(LobbyMember member);
+        /// <summary>Host: everything the world file does not tell a player who has just joined.</summary>
+        void SendJoinState(string to);
+    }
+
     /// <summary>
     /// An online lobby without the platform: the acknowledged host-to-guest world handoff, the launch signal and the
     /// message channel gameplay uses. Subclasses supply membership and delivery (<see cref="SteamLobbyService"/>).
@@ -34,7 +43,7 @@ namespace Primal
 
         SaveData world, offer, launch;
         WorldPacket received;
-        SharedWorld activeWorld;
+        ILiveWorld activeWorld;
         readonly HashSet<string> awaiting = new HashSet<string>();
         string[] offered;
         string offeredRoster;
@@ -65,7 +74,7 @@ namespace Primal
         protected abstract void OpenSession();
         protected abstract void CloseSession();
         protected abstract void Transmit(string to, byte[] data, bool reliable);
-        internal string[] BindWorld(SharedWorld running)
+        internal string[] BindWorld(ILiveWorld running)
         {
             activeWorld = running;
             var slots = new string[GameplaySession.MaximumPlayers];
@@ -73,7 +82,7 @@ namespace Primal
             return Party = slots;
         }
 
-        internal void UnbindWorld(SharedWorld running)
+        internal void UnbindWorld(ILiveWorld running)
         {
             if (activeWorld == running) activeWorld = null;
         }
@@ -168,7 +177,7 @@ namespace Primal
             if (type == Hello)
             {
                 if (world != null && Party == null) SendWorld(from, world, new[] { LocalId, from }, 0);
-                else if (activeWorld && activeWorld.Admit(Find(from)))
+                else if (activeWorld as UnityEngine.Object && activeWorld.Admit(Find(from)))
                 {
                     int liveRevision = ++revision;
                     SendWorld(from, SaveSystem.Current, Party, liveRevision, true);
@@ -274,7 +283,7 @@ namespace Primal
             RunAtMenu();
         }
 
-        void RunAtMenu()
+        protected virtual void RunAtMenu()
         {
             if (atMenu == null) return;
             var menu = FindObjectOfType<MenuController>();

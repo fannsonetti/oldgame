@@ -38,6 +38,12 @@ namespace Primal
         public string id;
         public string worldName;
         public string seed;
+        /// <summary>How this world's land is made. Saves from before procedural worlds have none and open as the preset map.</summary>
+        public WorldGen.WorldSettings world = new WorldGen.WorldSettings();
+        /// <summary>True for a looping planet, false for the handcrafted map.</summary>
+        public bool IsPlanet => world != null && world.mode == WorldGen.WorldMode.Procedural;
+        /// <summary>What players changed on a looping planet, and where they were. Empty on the handcrafted map.</summary>
+        public Planet.PlanetState planet = new Planet.PlanetState();
         public CharacterKind character;
         public CharacterAppearance appearance;
         public int difficulty;
@@ -226,14 +232,15 @@ namespace Primal
         public static bool HasAnySave() => ListSaves().Count > 0;
         public static SaveData MostRecent() => ListSaves().FirstOrDefault();
 
-        public static SaveData Create(string worldName, string seed, int difficulty)
+        public static SaveData Create(string worldName, string seed, int difficulty, WorldGen.WorldSettings world = null)
         {
             var now = DateTime.UtcNow.Ticks;
             var save = new SaveData
             {
                 id = Guid.NewGuid().ToString("N"),
                 worldName = string.IsNullOrWhiteSpace(worldName) ? "Untamed Valley" : worldName.Trim(),
-                seed = seed,
+                seed = seed?.Trim(),
+                world = world ?? new WorldGen.WorldSettings(),
                 difficulty = difficulty,
                 version = SaveData.CurrentVersion,
                 createdTicks = now,

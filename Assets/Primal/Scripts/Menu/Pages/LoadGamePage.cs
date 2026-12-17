@@ -102,7 +102,7 @@ namespace Primal
                 UIFactory.StretchLabel(none.rectTransform);
             }
 
-            Line(b.transform, $"Day {save.daysSurvived + 1}  ·  {Difficulty.Of(save.difficulty).name}", Theme.Sans, 19, Theme.Text, 56);
+            Line(b.transform, $"Day {save.daysSurvived + 1}  ·  {(save.IsPlanet ? "Looping planet" : Difficulty.Of(save.difficulty).name)}", Theme.Sans, 19, Theme.Text, 56);
             string survivors = save.survivors.Count == 0 ? "No survivors yet"
                 : string.Join(",  ", save.survivors.Select(s => $"{s.name} ({(menu.showcase ? menu.showcase.NameOf((int)s.character) : s.character.ToString())})"));
             Line(b.transform, survivors, Theme.Sans, 15, Theme.Muted, 88).horizontalOverflow = HorizontalWrapMode.Wrap;
