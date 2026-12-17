@@ -12,6 +12,7 @@ namespace Primal.WorldGen
         {
             var plan = new WorldPlan(seed, settings.Clamped());
             LandStage.Run(plan, cancel);
+            WaterStage.Run(plan, cancel);
             return plan;
         }
     }

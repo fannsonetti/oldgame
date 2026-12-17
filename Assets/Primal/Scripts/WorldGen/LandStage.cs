@@ -13,7 +13,7 @@ namespace Primal.WorldGen
     {
         // Feature streams. Append only: a new number leaves the old features where they were.
         const int Continent = 1, WarpX = 2, WarpZ = 3, Coast = 4, Chain = 5, Islet = 6, Rim = 7, Range = 8, BendX = 9, BendZ = 10, Crag = 11,
-            Character = 12, Hill = 13, Plateau = 14, CliffCoast = 15, Detail = 16, Floor = 17, RangeNoise = 18;
+            Character = 12, Hill = 13, Plateau = 14, CliffCoast = 15, Detail = 16, Floor = 17, RangeNoise = 18, Valley = 19;
 
         public static void Run(WorldPlan p, CancellationToken cancel)
         {
@@ -199,7 +199,7 @@ namespace Primal.WorldGen
         static void Heights(WorldPlan p, bool[] sea, double[] ranges, CancellationToken cancel)
         {
             int n = p.N; int S(int k) => GenNoise.Stream(p.Seed, k);
-            int crag = S(Crag), character = S(Character), hill = S(Hill), plateau = S(Plateau), cliff = S(CliffCoast), detail = S(Detail), floor = S(Floor), swell = S(RangeNoise);
+            int crag = S(Crag), character = S(Character), hill = S(Hill), plateau = S(Plateau), cliff = S(CliffCoast), detail = S(Detail), floor = S(Floor), swell = S(RangeNoise), valley = S(Valley);
             double peak = 140 + p.Side * .01, rough = p.Settings.roughness / 100.0;
             Rows(n, cancel, row =>
             {
@@ -226,6 +226,9 @@ namespace Primal.WorldGen
                         double rock = .6 + .4 * GenNoise.Ridged(crag, x / 420, z / 420, 4) + .12 * GenNoise.Fbm(swell, x / 160, z / 160, 2);
                         h += peak * m * (.45 + .75 * m) * rock * Math.Min(1, .25 + d / 260);
                     }
+                    // Noise passes through zero along winding, joined-up lines: those become the valleys that gather rivers.
+                    double v = Math.Abs(GenNoise.Fbm(valley, x / 1150, z / 1150, 4));
+                    h *= 1 - .55 * (1 - Smooth(.02, .3, m)) * (1 - Smooth(0, .17, v));
                     p.height[i] = WorldPlan.Quantise(Math.Max(.5, h));
                 }
             });

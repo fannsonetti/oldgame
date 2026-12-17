@@ -23,6 +23,16 @@ namespace Primal.WorldGen
         public readonly short[] height;
         /// <summary>Distance to the nearest coast in <see cref="GridTools.Distance"/> units, on land and at sea alike.</summary>
         internal int[] shore;
+        /// <summary>Rainfall, 0..255.</summary>
+        public byte[] rain;
+        /// <summary>The cell that water leaves this one for; -1 in the sea.</summary>
+        public int[] down;
+        /// <summary>Rain gathered from everything upstream, this cell included.</summary>
+        public int[] flow;
+        /// <summary>Surface of a river or lake, in the units of <see cref="height"/>; short.MinValue where there is no fresh water.</summary>
+        public short[] water;
+        /// <summary>River width in metres; 0 where there is no river.</summary>
+        public byte[] river;
 
         internal WorldPlan(int seed, WorldSettings settings)
         {
@@ -32,6 +42,7 @@ namespace Primal.WorldGen
 
         public double Metres(int i) => height[i] / (double)Steps;
         public bool IsSea(int i) => height[i] < 0;
+        public bool IsLake(int i) => water[i] != short.MinValue && river[i] == 0;
         public double ShoreMetres(int i) => shore[i] * GridTools.Unit * Cell;
 
         internal static short Quantise(double metres)
@@ -66,7 +77,7 @@ namespace Primal.WorldGen
             {
                 if (summed) return checksum;
                 ulong h = 14695981039346656037;
-                foreach (short v in height) Add(ref h, v);
+                for (int i = 0; i < height.Length; i++) { Add(ref h, height[i]); Add(ref h, rain[i]); Add(ref h, down[i]); Add(ref h, flow[i]); Add(ref h, water[i]); Add(ref h, river[i]); }
                 checksum = h; summed = true; return h;
             }
         }

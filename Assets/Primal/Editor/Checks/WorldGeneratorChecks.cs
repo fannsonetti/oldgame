@@ -22,7 +22,7 @@ namespace Primal.EditorTools
         public static void Run()
         {
             results.Clear(); plans.Clear();
-            foreach (var group in new Action[] { Settings, Noise, Land })
+            foreach (var group in new Action[] { Settings, Noise, Land, Water })
             {
                 try { group(); }
                 catch (Exception e) { Check(false, group.Method.Name + " threw " + e); }
@@ -186,6 +186,55 @@ namespace Primal.EditorTools
             try { WorldGenerator.Build(1, WorldSettings.Procedural(), stop.Token); } catch (OperationCanceledException) { stopped = true; }
             Check(stopped, "Building can be cancelled");
         }
+
+        static IEnumerable<int> Around(WorldPlan p, int i)
+        {
+            int x = i % p.N, z = i / p.N;
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if ((dx != 0 || dz != 0) && x + dx >= 0 && z + dz >= 0 && x + dx < p.N && z + dz < p.N) yield return i + dz * p.N + dx;
+        }
+
+        static void Water()
+        {
+            int endless = 0, uphill = 0, narrowing = 0, buried = 0, uneven = 0, floating = 0, below = 0, lakes = 0, longRivers = 0, some = 0, most = 0, none = 0;
+            foreach (int rivers in new[] { 50, 100 })
+                for (int seed = 1; seed <= Seeds; seed++)
+                {
+                    var p = Plan(seed, "rivers", rivers); var length = new int[p.N * p.N]; int longest = 0;
+                    for (int i = 0; i < length.Length; i++)
+                    {
+                        if (p.IsSea(i)) { if (p.water[i] != short.MinValue || p.river[i] != 0 || p.down[i] != -1) below++; continue; }
+                        if (p.water[i] == short.MinValue) { if (p.river[i] != 0) buried++; continue; }
+                        if (p.water[i] <= p.height[i]) buried++;
+                        foreach (int j in Around(p, i))
+                        {
+                            if (p.IsLake(i) && p.IsLake(j) && p.water[i] != p.water[j]) uneven++;
+                            if (p.water[j] == short.MinValue && (p.IsSea(j) ? p.IsLake(i) : p.height[j] <= p.water[i])) floating++;
+                        }
+                        if (p.IsLake(i)) { lakes++; continue; }
+                        if (rivers == 100) most++; else some++;
+                        int d = p.down[i];
+                        if (!p.IsSea(d)) { if (p.water[d] > p.water[i]) uphill++; if (p.river[d] != 0 && p.river[d] < p.river[i]) narrowing++; }
+                        int steps = 0, at = i; while (at >= 0 && !p.IsSea(at) && steps <= length.Length) { at = p.down[at]; steps++; }
+                        if (at < 0 || steps > length.Length) endless++; else longest = Math.Max(longest, steps);
+                    }
+                    if (rivers == 50 && longest * WorldPlan.Cell > 1000) longRivers++;
+                }
+            for (int seed = 1; seed <= Seeds; seed++) none += Plan(seed, "rivers", 0).river.Count(r => r != 0);
+            Check(endless == 0, $"Every river reaches the sea ({endless} cells do not)");
+            Check(uphill == 0, $"No river runs uphill ({uphill} cells do)");
+            Check(narrowing == 0, $"Rivers never narrow downstream ({narrowing} cells do)");
+            Check(buried == 0, $"Fresh water lies above its bed ({buried} cells do not)");
+            Check(uneven == 0, $"Each lake is level ({uneven} steps found)");
+            Check(floating == 0, $"Dry ground beside fresh water is higher than the water ({floating} places are not)");
+            Check(below == 0, $"The sea holds no fresh water ({below} cells do)");
+            Check(none == 0 && some > 0 && most > some, $"River Density changes the rivers ({none}, {some}, {most} cells)");
+            Check(longRivers >= 18, $"Most worlds have a long river ({longRivers} of {Seeds})");
+            Check(lakes > 0, $"There are lakes ({lakes} cells)");
+            int wet = Plan(1).rain.Sum(r => r); Check(Plan(1, "humidity", 0).rain.Sum(r => r) < wet && Plan(1, "humidity", 100).rain.Sum(r => r) > wet, "Humidity changes the rain");
+        }
+
 
 
     }
