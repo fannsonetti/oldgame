@@ -10,8 +10,8 @@ ITEM = {n: n if n in MINERALS else n + 'Ore' for n in VARIANTS}                 
 
 class Piece(Mineral):
     def __init__(self, name, at):
-        Deposit.__init__(self, 'Item_' + ITEM[name], at, 'item_' + ITEM[name].lower()); self.group = 'Resource items'; self.info['kind'] = 'Item'; self.hosts = 0; self.bvh = None
-        self.mats[ITEM[name]] = self.mats.pop('Rock'); self.parts[ITEM[name]] = self.parts.pop('Rock'); self.shells = []
+        Deposit.__init__(self, 'Item_' + ITEM.get(name, name), at, 'item_' + ITEM.get(name, name).lower()); self.group = 'Resource items'; self.info['kind'] = 'Item'; self.hosts = 0; self.bvh = None
+        self.mats[ITEM.get(name, name)] = self.mats.pop('Rock'); self.parts[ITEM.get(name, name)] = self.parts.pop('Rock'); self.shells = []
 
     def prune(self, start): pass
 
@@ -93,11 +93,11 @@ def build_item(name):
     with Piece(name, (i % 7 * 1.2, -(i // 7) * 1.2, 0)) as m: PIECES[name](m); m.settle(); paint_piece(m, name)
 
 
-def export_items(folder=None):
+def export_items(folder=None, names=None, scene="Resource items"):
     """One FBX and one PNG each, at hand size: a lone mesh named like its file, the way Stone_PS1 is."""
     import shutil
-    folder = folder or ROOT + r'\Export\Items'; os.makedirs(folder, exist_ok=True); sc = bpy.data.scenes['Resource items']; vl = sc.view_layers[0]
-    for it in ITEM.values():
+    folder = folder or ROOT + r'\Export\Items'; os.makedirs(folder, exist_ok=True); sc = bpy.data.scenes[scene]; vl = sc.view_layers[0]
+    for it in names or ITEM.values():
         me = bpy.data.objects['Item_' + it].children[0].data.copy(); me.transform(Matrix.Scale(SCALE, 4)); o = bpy.data.objects.new(it + '_PS1', me); assert o.name == it + '_PS1', o.name
         sc.collection.objects.link(o)
         try:
