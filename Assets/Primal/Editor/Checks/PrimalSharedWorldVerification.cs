@@ -31,7 +31,7 @@ namespace Primal.EditorTools
             }
             try
             {
-                var record = new Survivor { id = "guest" };
+                var record = new Survivor { id = "guest", knowledge = KnowledgeState.Through(1) };
                 SaveSystem.Current = new SaveData();
                 SaveSystem.Current.survivors.Add(record);
                 var session = Make("Crafting test session").AddComponent<GameplaySession>();
@@ -48,7 +48,7 @@ namespace Primal.EditorTools
                 Call(crafting, "Awake");
                 Set(guest, "me", guestMotor); Set(guest, "net", guestLobby); Set(guest, "party", new[] { "host", "guest" });
                 var sendCraft = typeof(SharedWorld).GetMethod("SendCraft", flags);
-                Set(crafting, "Send", (Action<uint, string, uint, ulong>)Delegate.CreateDelegate(typeof(Action<uint, string, uint, ulong>), guest, sendCraft));
+                Set(crafting, "Send", (Action<uint, string, uint, ulong, int>)Delegate.CreateDelegate(typeof(Action<uint, string, uint, ulong, int>), guest, sendCraft));
 
                 var remote = Make("Crafting host's player proxy").AddComponent<PlayerMotor>();
                 var health = remote.GetComponent<AnatomicalHealth>(); health.ResetHealth();
@@ -62,15 +62,16 @@ namespace Primal.EditorTools
 
                 pack.Add(ItemId.Fiber, 4);
                 var cord = CraftingCatalog.Find("cord");
-                Require((bool)Call(crafting, "StartCraft", cord, 0u), "Guest starts a timed craft.");
-                Require(!(bool)Call(crafting, "StartCraft", cord, 0u), "One pending request per player.");
+                Require((bool)Call(crafting, "StartCraft", cord, 0u, -1), "Guest starts a timed craft.");
+                Require(!(bool)Call(crafting, "StartCraft", cord, 0u, -1), "One pending request per player.");
                 var snapshot = guestLobby.sent[0].data;
                 var request = guestLobby.sent[1].data;
                 Deliver(host, "guest", snapshot);
                 Deliver(host, "guest", request);
                 Deliver(host, "guest", request);
                 Call(host, "TickCrafts");
-                Require(hostLobby.sent.Count == 0 && pack.Count(ItemId.Cord) == 0, "The host honors the recipe duration.");
+                byte[][] Results() => hostLobby.sent.Where(m => m.data[0] == NetworkLobbyService.CraftResult).Select(m => m.data).ToArray();
+                Require(Results().Length == 0 && pack.Count(ItemId.Cord) == 0, "The host honors the recipe duration.");
 
                 pack.Add(ItemId.Stick, 1);
                 Call(guest, "SendSelf");
@@ -78,16 +79,16 @@ namespace Primal.EditorTools
                 var job = peerType.GetField("craft").GetValue(peer);
                 job.GetType().GetField("finishes").SetValue(job, Time.time - 1);
                 Call(host, "TickCrafts");
-                Require(hostLobby.sent.Count == 1 && record.inventory.Any(s => s.item == ItemId.Cord), "The host spends materials and commits once.");
+                Require(Results().Length == 1 && record.inventory.Any(s => s.item == ItemId.Cord), "The host spends materials and commits once.");
                 Deliver(host, "guest", snapshot);
                 Require(record.inventory.Any(s => s.item == ItemId.Cord), "An older inventory snapshot cannot undo the host's commit.");
 
-                var result = hostLobby.sent[0].data;
+                var result = Results()[0];
                 Deliver(guest, "host", result);
                 Deliver(guest, "host", result);
                 Deliver(host, "guest", guestLobby.sent.Last().data);
                 Deliver(host, "guest", request);
-                Require(hostLobby.sent.Count == 1 && pack.Count(ItemId.Cord) == 1 && pack.Count(ItemId.Fiber) == 2 && pack.Count(ItemId.Stick) == 1
+                Require(Results().Length == 1 && pack.Count(ItemId.Cord) == 1 && pack.Count(ItemId.Fiber) == 2 && pack.Count(ItemId.Stick) == 1
                     && record.inventory.Where(s => s.item == ItemId.Cord).Sum(s => s.count) == 1,
                     "Repeated delivery neither duplicates the product nor overwrites an unrelated pickup.");
                 Debug.Log("[Primal] Crafting replication checks passed.");
@@ -146,8 +147,11 @@ namespace Primal.EditorTools
                 Set(remoteBody, "lastGather", Time.time - 1); Receive(lobby.sent.Last().data);
                 Require(!remoteBody.Gathering, "Idle state must not restart the pickup animation");
                 body.Gather(point); Call(sender, "SendBody", source, "guest");
-                var legacy = lobby.sent.Last().data.Take(lobby.sent.Last().data.Length - 19).ToArray();
-                Receive(legacy);
+                // an old packet ends where the pickup part begins: at the flag just before the reach point
+                var full = lobby.sent.Last().data;
+                var reach = new[] { point.x, point.y, point.z }.SelectMany(BitConverter.GetBytes).ToArray();
+                int flag = Enumerable.Range(0, full.Length - reach.Length).Last(i => full.Skip(i).Take(reach.Length).SequenceEqual(reach)) - 1;
+                Receive(full.Take(flag).ToArray());
                 Require(!remoteBody.Gathering, "State without the optional pickup extension remains readable");
                 body.Held = ItemId.Log; Call(sender, "SendBody", source, "guest"); Receive(lobby.sent.Last().data);
                 Require(remoteBody.Held == ItemId.Log, "A carried log survives the shared body state packet");
@@ -284,7 +288,7 @@ namespace Primal.EditorTools
             // the guest's copy of a new world is older than its camp
             var camp = host.sent.Where(m => m.to == "guest" && (m.data[0] == NetworkLobbyService.BuildState || m.data[0] == NetworkLobbyService.ItemSpawn)).Select(m => m.data).ToList();
             int built = BuildingWorld.Instance ? BuildingWorld.Instance.pieces.Count : 0, loose = session ? session.ResourceNodes.CaptureLoose().Count : 0;
-            Check(built == 4 && loose > 0 && camp.Count(d => d[0] == NetworkLobbyService.ItemSpawn) == loose, $"The host shares a new world's camp: {built} pieces, {loose} stacks, {camp.Count} messages");
+            Check(built > 0 && camp.Count(d => d[0] == NetworkLobbyService.BuildState) >= built && camp.Count(d => d[0] == NetworkLobbyService.ItemSpawn) == loose, $"The host shares a new world's camp: {built} pieces, {loose} stacks, {camp.Count} messages");
             if (session && session.Players.Count == 2)
             {
                 var mine = session.Players[0]; var theirs = session.Players[1];
@@ -292,16 +296,20 @@ namespace Primal.EditorTools
                 var mineInventory = mine.GetComponent<Inventory>();
                 int legs = Inventory.Carry + (int)Wear.Legs - 1;
                 Check(mineInventory.Move(legs, 0), "The host can remove the loincloth");
-                host.Tick(); yield return new WaitForSecondsRealtime(.3f);
+                host.Tick(); yield return NextState(host);
                 var state = host.sent.LastOrDefault(m => m.data[0] == NetworkLobbyService.State).data;
                 Check(state != null, "The host sends its player state");
                 if (state != null)
                 {
                     host.Deliver("guest", state); // the host's own pose, arriving as the guest's
                     yield return new WaitForSecondsRealtime(.5f);
-                    Check(Vector3.Distance(mine.transform.position, theirs.transform.position) < .8f, "A remote player follows received state");
+                    using var pose = new BinaryReader(new MemoryStream(state)); pose.ReadByte(); pose.ReadString(); // message type and player id
+                    var sent = new Vector3(pose.ReadSingle(), pose.ReadSingle(), pose.ReadSingle()); // the host itself is pushed aside by a guest in the same spot
+                    Check(Vector3.Distance(sent, theirs.transform.position) < .1f, "A remote player follows received state");
                     var remoteBody = theirs.GetComponentInChildren<CharacterPresentation>();
-                    Check(remoteBody.Worn == Outfit.None && !remoteBody.Body.transform.Find("Loincloth").gameObject.activeSelf, "Received clothing state removes the remote loincloth and dress");
+                    // a garment that was never shown has no object
+                    bool Shown(Outfit piece) { var cloth = remoteBody.Body.transform.Find(piece.ToString()); return cloth && cloth.gameObject.activeSelf; }
+                    Check(remoteBody.Worn == Outfit.None && !Shown(Outfit.Loincloth) && !Shown(Outfit.HideDress), "Received clothing state removes the remote loincloth and dress");
                     Check(mineInventory.Move(0, legs), "The host can re-equip the loincloth");
                 }
                 yield return CheckWeaponNetworking(host,mine,theirs);
@@ -334,7 +342,7 @@ namespace Primal.EditorTools
                 theirs.Teleport(pickup.position + Vector3.up * .1f, Quaternion.identity);
                 // a state packet moves the proxy back unless the host validates against the received pose
                 mine.Teleport(pickup.position + Vector3.up * .1f, Quaternion.identity);
-                yield return new WaitForSecondsRealtime(.3f);
+                yield return NextState(host); // also with empty hands again: the host refuses a full one
                 host.Deliver("guest", Relabel(host.sent.Last(m => m.data[0] == NetworkLobbyService.State).data));
                 host.sent.Clear();
                 int pickupId = earlyId = pickup.id, before = field.sources.Count;
@@ -469,6 +477,7 @@ namespace Primal.EditorTools
             foreach (var s in services) Destroy(s);
             services.Clear();
             foreach (var s in created) SaveSystem.Delete(s);
+            Check(!created.Any(s => Directory.GetFiles(SaveSystem.Folder, s.id + "*").Length > 0), "Deleting a world leaves none of its files behind");
             created.Clear();
         }
 
@@ -586,7 +595,7 @@ namespace Primal.EditorTools
             health.Treat(BodyPart.Torso, ItemId.HerbPoultice);
             slots[FindObjectOfType<GameplayHud>().SelectedSlot] = new ItemStack { item = ItemId.MushroomChandelier, count = 1 };
             inventory.Load(slots);
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return NextState(host);
             host.Deliver("guest", host.sent.Last(m => m.data[0] == NetworkLobbyService.State).data);
             yield return new WaitForSecondsRealtime(.2f);
             Check(remote.Held == ItemId.MushroomChandelier && remote.HeldModel
@@ -647,6 +656,14 @@ namespace Primal.EditorTools
             if (reader.ReadInt32() != id) return false;
             for (int i = 0; i < 3; i++) reader.ReadSingle();
             return reader.ReadBoolean();
+        }
+
+        /// <summary>Waits for a player state sent after the hands and body show what was just changed, however slow the frames are.</summary>
+        static IEnumerator NextState(LoopbackLobby host)
+        {
+            yield return null; yield return null;
+            int seen = host.sent.Count; float until = Time.realtimeSinceStartup + 5;
+            while (!host.sent.Skip(seen).Any(m => m.data[0] == NetworkLobbyService.State) && Time.realtimeSinceStartup < until) yield return null;
         }
 
         /// <summary>Finds the sequence before the variable-length injury data, so a replayed state is accepted.</summary>

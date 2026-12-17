@@ -45,8 +45,9 @@ namespace Primal.Gameplay
                     }
                 }
 
+                int spent = cord.materials.Single().count;
                 inventory.Load(null);
-                inventory.Add(ItemId.Fiber, 4);
+                inventory.Add(ItemId.Fiber, spent + 1);
                 Require(CraftPlan.Prepare(inventory.slots, cord, false, out var craft).Ready, "Make cord with sufficient fibre.");
                 inventory.Reserve(craft);
                 int ingredient = Array.FindIndex(inventory.slots, slot => slot.item == ItemId.Fiber);
@@ -59,10 +60,10 @@ namespace Primal.Gameplay
                     && !craft.Matches(inventory.slots), "Commit retains the pickup and the same plan cannot be applied twice.");
 
                 for (int i = 0; i < Inventory.Carry; i++) inventory.slots[i] = new ItemStack { item = ItemId.Stone, count = 30 };
-                inventory.slots[6] = new ItemStack { item = ItemId.Fiber, count = 4 };
-                Require(CraftPlan.Prepare(inventory.slots, cord, false, out _).State == CraftState.Space && inventory.Count(ItemId.Fiber) == 4,
+                inventory.slots[6] = new ItemStack { item = ItemId.Fiber, count = spent + 1 };
+                Require(CraftPlan.Prepare(inventory.slots, cord, false, out _).State == CraftState.Space && inventory.Count(ItemId.Fiber) == spent + 1,
                     "An output that cannot fit leaves ingredients untouched.");
-                inventory.slots[6].count = 3;
+                inventory.slots[6].count = spent;
                 Require(CraftPlan.Prepare(inventory.slots, cord, false, out craft).Ready && craft.After[6].item == ItemId.Cord,
                     "Spent materials release space for the output.");
 
