@@ -166,7 +166,7 @@ namespace Primal.Planet
                 if (Flat(Local.At - Local.Region.Frame.Bay) > Drift) Shift(Local.Region, Local.At);
                 Local.Place = Local.Region.Frame.Canonical(Local.At, Local.Body.eulerAngles.y); Local.Velocity = Local.Region.Frame.ToCanonical(Local.Motor.ActualVelocity, Local.At); Local.Heard = Time.unscaledTime;
             }
-            foreach (var p in Players) if (!p.Local) Follow(p);
+            if (Authority) foreach (var r in Regions) FollowTogether(r); else foreach (var p in Players) if (!p.Local) Follow(p, Local != null ? Local.At : p.At); // a guest sees the copy of a player nearest to itself
             if (Authority)
             {
                 foreach (var r in Regions) { if (Local != null && r == Local.Region) continue; var p = Players.Find(q => q.Region == r); if (p != null && Flat(p.At - r.Frame.Bay) > Drift) Shift(r, p.At); }
@@ -183,10 +183,27 @@ namespace Primal.Planet
 
         static float Flat(Vector3 v) => Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.z));
 
-        /// <summary>Walks a remote body to where its player was last heard to be, looking a little ahead.</summary>
-        void Follow(PlanetPlayer p)
+        readonly List<PlanetPlayer> unplaced = new List<PlanetPlayer>(), placed = new List<PlanetPlayer>();
+
+        /// <summary>
+        /// Host: places the players of a region beside each other, outward from the first, each in the copy of the ground nearest to the closest
+        /// player placed before. Their own last positions will not do: after a sudden move, or a walk round a fold point, that copy may be far from everyone.
+        /// </summary>
+        void FollowTogether(PlanetRegion region)
         {
-            Vector3 near = p.At; if (!Authority && Local != null) near = Local.At; // a guest sees the copy of a player nearest to itself
+            unplaced.Clear(); placed.Clear(); foreach (var p in Players) if (p.Region == region) unplaced.Add(p); if (unplaced.Count == 0) return;
+            var next = Local != null && Local.Region == region ? Local : unplaced[0]; if (!next.Local) Follow(next, next.At);
+            while (true)
+            {
+                unplaced.Remove(next); placed.Add(next); if (unplaced.Count == 0) return; PlanetPlayer by = null; double least = double.MaxValue;
+                foreach (var p in unplaced) foreach (var q in placed) { double d = Apart(p, q); if (d < least) { least = d; next = p; by = q; } }
+                Follow(next, by.At);
+            }
+        }
+
+        /// <summary>Walks a remote body to where its player was last heard to be, looking a little ahead, in the copy of the ground nearest to a point.</summary>
+        void Follow(PlanetPlayer p, Vector3 near)
+        {
             var to = p.Region.Frame.Local(p.Place, near, out float yaw) + p.Region.Frame.ToLocal(p.Velocity, p.Place, near) * Mathf.Clamp(Time.unscaledTime - p.Heard, 0, .25f); var facing = Quaternion.Euler(0, yaw, 0);
             float k = 1 - Mathf.Exp(-18 * Time.deltaTime); bool far = p.Fresh || (to - p.At).sqrMagnitude > 100; p.Fresh = false;
             p.Body.SetPositionAndRotation(far ? to : Vector3.Lerp(p.At, to, k), far ? facing : Quaternion.Slerp(p.Body.rotation, facing, k));

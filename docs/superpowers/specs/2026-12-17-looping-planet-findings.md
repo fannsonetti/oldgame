@@ -12,7 +12,8 @@ Checkpoint report for the [design](2026-12-17-looping-planet-design.md). Everyth
 | Projection | 34 of 34 checks. Angles exact, poles at 0.96x scale |
 | Flat ground | 17 of 17 checks. Shared tile edges are identical to the bit, folds included |
 | Walking round, east-west and over both poles, at 4, 32, 64 and 128 km² | 160 of 160 checks. Each lap ends on its starting place within 0.4 mm |
-| Five players in five programs, at 16 and 128 km², and at 4 km² with 80 ms delay and 5 % loss | 600 of 600 checks |
+| Five players in five programs, at 16 and 128 km², and at 4 km² with 80 ms delay and 5 % loss | 2,398 of 2,400 checks in 12 runs. The two misses are one runner who stopped 45 m away where the trial allows just under 45 m |
+| Players shown in the right place on the host (the `group` trial), at 4 and 16 km² | 12 of 12 checks |
 | Handcrafted map | Loads without errors and can be walked. The game's own checks give the same results as before this work (section 5) |
 
 **Walking** used the game's own `PlayerMotor`, at 8 to 14 times running speed for whole laps and at normal speed over each pole. No step, physics body or camera jumped at a fold, a pole or a moved origin. Placed blocks and felled trees were still right after their ground had been unloaded and loaded again. A rolling ball crossed the seams, and an origin move, without a jump.
@@ -32,6 +33,7 @@ Checkpoint report for the [design](2026-12-17-looping-planet-design.md). Everyth
 - The existing framework was enough. It needed one small change: any running world can now be joined through the lobby, not only `SharedWorld`.
 - **Small planets limit separation.** At 4 km² players share a region up to 555 m apart instead of 760 m, so five players cannot all have ground of their own. This only affects how the host groups them.
 - With 80 ms delay and 5 % loss, the worst correction of another player at running speed was 0.19 m beyond a normal step.
+- **One fault was found and fixed while repeating the trials.** The host could show a player a whole lap away, or on the far side of a fold point, although the two stood side by side. It happened after a sudden long move by someone at the end of a chain of players, and after circling a fold point. The host now places players beside each other, outward from its own. The `group` trial covers both cases: it failed before the change and passes after it.
 - The host sent about 2.3 to 2.6 MB in a whole trial of about four minutes at 16 and 128 km², and 4.7 MB at 4 km², where everyone is always near everyone.
 - **In the game today the host sends every animal to every guest.** That must become "only what is near", as in the prototype, before players can spread out over a planet.
 - **Proximity voice chat does not exist in the project**, so there is nothing to preserve or test. It would use the same canonical distances.
@@ -62,6 +64,7 @@ These numbers do **not** include the game's grass, trees, animals, water or terr
 - Steam's relay, real internet delay, reordered messages, and five real computers.
 - The real wildlife, building, combat, water, weather and vegetation on a planet. The prototype uses blocks, balls and simple walkers.
 - Sessions longer than about ten minutes.
+- One jump of 0.46 m by another player, seen once in 13 runs with delay and loss before the last fix, while the computer was busy. It was not explained. In seven such runs since, the largest was 0.17 m.
 - The starting place over hundreds of seeds (20 of 20 were good: grassland, with fresh water within 500 m).
 - The globe preview, Mercator map, `locate` command and orbital view: not built, as agreed.
 

@@ -182,9 +182,9 @@ namespace Primal.Planet
             {
                 case 0: case 6:
                     World.Send(Mine, c.x + 3 * me, c.z); yield return Settle(); yield return Rest(5); Act(); yield return Rest(1.5f);
-                    Check(World.Players.Count == Crowd && World.Players.All(p => Seen("Player " + p.Id) == 1 && (p.At - Mine.At).magnitude < 40), $"{name}: sees all {World.Players.Count} players close by, each once");
+                    Check(World.Players.Count == Crowd && World.Players.All(p => Seen("Player " + p.Id) == 1 && (p.At - Mine.At).magnitude < 40), $"{name}: sees all {World.Players.Count} players close by, each once ({string.Join(", ", World.Players.Where(p => !p.Local).Select(p => $"{p.Id} {(p.At - Mine.At).magnitude:0} m, on the planet {World.Surface.Distance(p.Place.x, p.Place.z, Mine.Place.x, Mine.Place.z):0}"))})");
                     if (session.Host) { Check(World.Regions.Count == 1, $"{name}: the host holds them in one region ({World.Regions.Count})"); Note($"{World.Regions.Sum(r => r.Patches)} patches"); } else Check(session.MovingSeen > 0, $"{name}: sees the host's animals nearby ({session.MovingSeen})");
-                    if (stage == 6) yield return Chop(name);
+                    if (stage == 6) { yield return Rest(4); yield return Chop(name); } // nobody leaves before everyone has looked round
                     break;
                 case 1: case 2:
                     {
@@ -258,7 +258,7 @@ namespace Primal.Planet
         void Report(string name, Look l, bool others)
         {
             Check(!l.stuck, $"{name}: walked {l.walked:0} m"); Check(l.drift < .01 && l.holes == 0, $"{name}: no drift ({l.drift * 1000:0.00} mm) and no missing ground"); if (!others) return;
-            Check(l.least == Crowd - 1 && l.twice == 0, $"{name}: saw all the others on every one of {l.frames} frames ({l.least} at least), and nobody twice ({l.twice})"); Check(l.jump < (session.Lobby.loss > 0 ? .35 : .12), $"{name}: nobody jumped ({Math.Max(0, l.jump):0.00} m beyond a runner's step at most)"); Check(l.gap < 1.5, $"{name}: others stand as far away as they are on the planet (within {l.gap:0.00} m, movement included)");
+            Check(l.least == Crowd - 1 && l.twice == 0, $"{name}: saw all the others on every one of {l.frames} frames ({l.least} at least), and nobody twice ({l.twice})"); bool calm = l.jump < (session.Lobby.loss > 0 ? .35 : .12); Check(calm, $"{name}: nobody jumped ({Math.Max(0, l.jump):0.00} m beyond a runner's step at most{(calm ? "" : ": " + l.worst)})"); Check(l.gap < 1.5, $"{name}: others stand as far away as they are on the planet (within {l.gap:0.00} m, movement included)");
         }
     }
 }

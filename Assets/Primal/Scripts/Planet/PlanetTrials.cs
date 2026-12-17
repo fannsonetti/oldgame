@@ -21,7 +21,7 @@ namespace Primal.Planet
 
         IEnumerator Run(string name)
         {
-            var steps = name == "walk" ? Walk() : name == "perf" ? Perf() : name == "look" ? Photograph() : null; if (steps == null) { Note("No trial named " + name); yield break; }
+            var steps = name == "walk" ? Walk() : name == "perf" ? Perf() : name == "look" ? Photograph() : name == "group" ? Group() : null; if (steps == null) { Note("No trial named " + name); yield break; }
             var stack = new Stack<IEnumerator>(); stack.Push(steps);
             while (stack.Count > 0)
             {
@@ -170,6 +170,27 @@ namespace Primal.Planet
         }
 
         double Level(double x, double z, int dx, int dz) { double least = 1e9, most = -1e9; for (int s = 0; s <= 40; s += 4) { double h = world.Ground.Height(x + dx * s, z + dz * s, out double w); least = Math.Min(least, h); most = Math.Max(most, h); } return most - least + (least < .5 ? 50 : 0); }
+
+        // ------------------------------------------------------------------ other players
+        /// <summary>Host: a player who comes to stand beside the local one is shown there, however they came.</summary>
+        IEnumerator Group()
+        {
+            var me = world.Local; var c = world.Plan.Centre(world.Plan.start); double step = world.Meet * .92, h = world.Surface.Half; yield return Settle(); var others = new List<PlanetPlayer>();
+            Place Spot(double x, double z) { var f = world.Surface.Fold(x, z); return new Place { x = f.x, z = f.z, y = world.HeightAt(x, z) + .1f }; }
+            for (int i = 1; i <= 4; i++) others.Add(world.Add("guest" + i, false, Spot(c.x + i * step, c.z)));
+            IEnumerator Stay(float seconds, Func<bool> until) { float end = Time.realtimeSinceStartup + seconds; while (Time.realtimeSinceStartup < end && !until()) { foreach (var p in others) world.Hear(p, p.Place, Vector3.zero); Simulate(Vector3.zero, false, 1); yield return null; } }
+            yield return Stay(40, () => world.Regions.Count == 1); Check(world.Regions.Count == 1, $"Five players in a row, {step:0} m apart, share one region ({world.Regions.Count})");
+            for (int i = 4; i >= 1; i--)
+            {
+                var p = others[i - 1]; world.Hear(p, Spot(c.x + 3 * i, c.z), Vector3.zero); yield return Stay(2, () => false); float gap = (p.At - me.At).magnitude;
+                Check(gap < 3 * i + 5, $"{p.Id}, {i * step:0} m along the row, comes to the host at once and is shown beside them ({gap:0} m away, {world.Surface.Distance(p.Place.x, p.Place.z, me.Place.x, me.Place.z):0} m on the planet)");
+            }
+            while (others.Count > 1) { world.Remove(others[1]); others.RemoveAt(1); }
+            world.Send(me, h + 60, h); yield return Settle(); world.Hear(others[0], Spot(h + 64, h), Vector3.zero); yield return Stay(10, () => world.Regions.Count == 1 && (others[0].At - me.At).magnitude < 12); double far = 0;
+            for (double a = 0; a < Math.PI; a += .01) { world.Hear(others[0], Spot(h + 64 * Math.Cos(a), h + 64 * Math.Sin(a)), Vector3.zero); Simulate(Vector3.zero, false, 1); yield return null; far = Math.Max(far, world.Surface.Distance(others[0].Place.x, others[0].Place.z, me.Place.x, me.Place.z)); }
+            world.Hear(others[0], Spot(h - 64, h), Vector3.zero); yield return Stay(2, () => false); float near = (others[0].At - me.At).magnitude; double real = world.Surface.Distance(others[0].Place.x, others[0].Place.z, me.Place.x, me.Place.z);
+            Check(Math.Abs(near - real) < 5, $"A player who went round a fold point, up to {far:0} m away, is shown beside the host again ({near:0} m away, {real:0} m on the planet)");
+        }
 
         // ------------------------------------------------------------------ pictures
         /// <summary>Photographs the places where the world is joined to itself, from a player's height and from above.</summary>
