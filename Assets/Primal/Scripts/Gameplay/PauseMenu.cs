@@ -60,7 +60,8 @@ namespace Primal.Gameplay
             if (!open && settings.IsOpen) CloseSettings();
             root.SetActive(open); input.UiOpen = open;
             var shared = FindObjectOfType<SharedWorld>();
-            Time.timeScale = open && (!shared || !shared.IsMultiplayer) ? 0 : TimeScale;
+            bool running = shared ? shared.IsMultiplayer : FindObjectOfType<Planet.PlanetSession>();
+            Time.timeScale = open && !running ? 0 : TimeScale;
             Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = open;
             if (open) Nav.Select(first);
         }

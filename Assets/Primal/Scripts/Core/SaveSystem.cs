@@ -40,6 +40,10 @@ namespace Primal
         public string seed;
         /// <summary>How this world's land is made. Saves from before procedural worlds have none and open as the preset map.</summary>
         public WorldGen.WorldSettings world = new WorldGen.WorldSettings();
+        /// <summary>True for a looping planet, false for the handcrafted map.</summary>
+        public bool IsPlanet => world != null && world.mode == WorldGen.WorldMode.Procedural;
+        /// <summary>What players changed on a looping planet, and where they were. Empty on the handcrafted map.</summary>
+        public Planet.PlanetState planet = new Planet.PlanetState();
         public CharacterKind character;
         public CharacterAppearance appearance;
         public int difficulty;

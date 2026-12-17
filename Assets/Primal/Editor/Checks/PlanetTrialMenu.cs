@@ -9,6 +9,7 @@ namespace Primal.EditorTools
     public static class PlanetTrialMenu
     {
         const string Scene = "Assets/Scenes/PlanetPrototype.unity";
+        public const string Playable = "Builds/PrimalPlanet/Primal.exe";
         public const string Program = "Builds/PlanetPrototype/PlanetPrototype.exe";
 
         static void Play(string trial, int size, int seed = 1)
@@ -19,6 +20,14 @@ namespace Primal.EditorTools
 
         [MenuItem("PRIMAL/World/Play Planet Prototype")] static void Try() => Play("", 16);
         [MenuItem("PRIMAL/World/Try Walking Round a Planet (4 km2)")] static void Walk() => Play("walk", 4, 3);
+
+        /// <summary>The main menu and the looping planet without the handcrafted map, small enough to hand to a friend.</summary>
+        [MenuItem("PRIMAL/World/Build Menu and Planet")]
+        public static void BuildPlayable()
+        {
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/Scenes/MainMenu.unity", Scene }, locationPathName = Playable, target = BuildTarget.StandaloneWindows64 });
+            if (report.summary.result == BuildResult.Succeeded) Debug.Log("[Planet] Built " + Playable); else Debug.LogError("[Planet] The build failed: " + report.summary.totalErrors + " errors");
+        }
 
         [MenuItem("PRIMAL/World/Build Planet Prototype")]
         public static void Build()

@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Game.unity
     guid: e7d2bdeba47a0944ca478d8f8f7a9932
+  - enabled: 1
+    path: Assets/Scenes/PlanetPrototype.unity
+    guid: d7e8e4b621ea99348aaf2030108110fa
   m_configObjects: {}

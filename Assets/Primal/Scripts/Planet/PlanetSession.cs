@@ -14,11 +14,16 @@ namespace Primal.Planet
     public sealed class PlanetSession : MonoBehaviour, ILiveWorld
     {
         // Message types of the prototype, after the game's own.
-        const byte Walks = 60, Joined = 61, FellAsk = 62, Felled = 63, PutAsk = 64, Put = 65, Moving = 66, Away = 67, HitAsk = 68, HitYou = 69, Push = 70, Left = 71, Match = 72, Phase = 73, Say = 74;
+        const byte Walks = 60, Joined = 61, FellAsk = 62, Felled = 63, PutAsk = 64, Put = 65, Moving = 66, Away = 67, HitAsk = 68, HitYou = 69, Push = 70, Left = 71, Match = 72, Phase = 73, Say = 74, Here = 75;
         // Players are heard often from a little further than they are seen, so nobody comes into sight at an old place.
         const float Often = 1f / 15, Seldom = .5f, Near = PlanetWorld.ShownWithin + 80, Interest = 300, Reach = 4;
 
+        /// <summary>The lobby of a trial; null in a world opened from the menu.</summary>
         public LocalLobby Lobby { get; private set; }
+        /// <summary>What carries the messages: the trial's lobby or the game's. Null when playing alone without Steam.</summary>
+        NetworkLobbyService net; float askAt, saveAt; PlanetWorld opened;
+        /// <summary>Why this world cannot be entered, or null.</summary>
+        public string Problem { get; private set; }
         public PlanetWorld World => proto.World;
         public bool Host { get; private set; }
         public string[] Party { get; private set; }
@@ -34,7 +39,7 @@ namespace Primal.Planet
 
         public void Begin(PlanetPrototype owner, bool host)
         {
-            proto = owner; Host = host; me = host ? "host" : PlanetPrototype.Option("name", "guest"); Lobby = new GameObject("Local lobby").AddComponent<LocalLobby>(); if (int.TryParse(PlanetPrototype.Option("port"), out int port)) Lobby.port = port;
+            proto = owner; Host = host; me = host ? "host" : PlanetPrototype.Option("name", "guest"); net = Lobby = new GameObject("Local lobby").AddComponent<LocalLobby>(); if (int.TryParse(PlanetPrototype.Option("port"), out int port)) Lobby.port = port;
             Lobby.delay = int.Parse(PlanetPrototype.Option("delay", "0")) / 1000f; Lobby.loss = int.Parse(PlanetPrototype.Option("loss", "0")) / 100f; Lobby.Message += Hear; Lobby.Entered += save => Build(save); Lobby.Changed += Roster; Lobby.Lost += () => Debug.Log("[Planet] Lost the host");
             if (host)
             {
@@ -43,21 +48,42 @@ namespace Primal.Planet
             gameObject.AddComponent<PlanetTogether>().Begin(proto, this);
         }
 
+        /// <summary>Enters a world that was started in the menu, alone or with the party of its lobby.</summary>
+        public void Play(PlanetPrototype owner, SaveData save)
+        {
+            proto = owner; net = NetworkLobbyService.Instance; if (!net || net.Party == null) net = null;
+            me = net ? net.LocalId : "local"; Host = !net || net.IsLeader; if (net) { net.Message += Hear; net.Changed += Roster; }
+            Build(save);
+        }
+
+        public string NameOf(string id) => (net ? net.Find(id)?.username : null) ?? entered?.Find(id)?.name ?? id;
+
+        /// <summary>The host writes the world file; a guest's copy is never written.</summary>
+        void Save()
+        {
+            if (Lobby || !Host || opened is null || !bound) return;
+            try { entered.planet = opened.Capture(); entered.lastPlayedTicks = DateTime.UtcNow.Ticks; SaveSystem.Write(entered); }
+            catch (Exception e) { Debug.LogError("[Planet] Could not save the world: " + e.Message); }
+        }
+
         void Build(SaveData save) { entered = save; int seed = SaveSystem.SeedToInt(save.seed); var settings = save.world; clock = System.Diagnostics.Stopwatch.StartNew(); building = Task.Run(() => WorldGenerator.Build(seed, settings)); }
 
-        void OnDestroy() { if (Lobby) { Lobby.Message -= Hear; Lobby.UnbindWorld(this); } }
+        void OnDestroy() { Save(); if (net) { net.Message -= Hear; net.Changed -= Roster; net.UnbindWorld(this); } }
 
         void Update()
         {
-            if (!Host && entered == null && Time.unscaledTime >= tryAt) { tryAt = Time.unscaledTime + 1; if (Lobby.Members.Count == 0) { try { Lobby.Join(me); } catch (Exception) { Lobby.Leave(); } } }
+            if (Lobby && !Host && entered == null && Time.unscaledTime >= tryAt) { tryAt = Time.unscaledTime + 1; if (Lobby.Members.Count == 0) { try { Lobby.Join(me); } catch (Exception) { Lobby.Leave(); } } }
+            if (building != null && building.IsFaulted) { Debug.LogException(building.Exception); building = null; Problem = "The planet could not be made."; }
             if (building != null && building.IsCompleted)
             {
-                var plan = building.Result; building = null; BuildMs = clock.Elapsed.TotalMilliseconds; Checksum = plan.Checksum; proto.Open(plan); World.Authority = Host; Party = Lobby.BindWorld(this); bound = true;
-                if (Host) { if (PlanetPrototype.Option("load") == "1" && File.Exists(StateFile)) World.Restore(JsonUtility.FromJson<PlanetState>(File.ReadAllText(StateFile))); World.Felled += id => Tell(Felled, w => w.Write(id)); World.Placed += t => Tell(Put, w => Write(w, t)); proto.Arrive(me, World.Left(me, out var was) ? was : (Place?)null); }
-                else while (early.Count > 0) { var (from, data) = early.Dequeue(); using var r = new BinaryReader(new MemoryStream(data)); Hear(from, r.ReadByte(), r); }
+                var plan = building.Result; building = null; BuildMs = clock.Elapsed.TotalMilliseconds; Checksum = plan.Checksum; opened = proto.Open(plan); World.Authority = Host; Party = net ? net.BindWorld(this) : new[] { me, null, null, null, null }; bound = true; saveAt = Time.unscaledTime + 60;
+                if (Host) { if (PlanetPrototype.Option("load") == "1" && File.Exists(StateFile)) World.Restore(JsonUtility.FromJson<PlanetState>(File.ReadAllText(StateFile))); if (!Lobby && entered.planet != null) World.Restore(entered.planet); World.Felled += id => Tell(Felled, w => w.Write(id)); World.Placed += t => Tell(Put, w => Write(w, t)); proto.Arrive(me, World.Left(me, out var was) || World.Left("local", out was) ? was : (Place?)null); }
+                while (early.Count > 0) { var (from, data) = early.Dequeue(); using var r = new BinaryReader(new MemoryStream(data)); Hear(from, r.ReadByte(), r); }
             }
-            if (!Ready) return;
-            if (Time.unscaledTime >= often) { often = Time.unscaledTime + Often; bool slow = Time.unscaledTime >= seldom; if (slow) seldom = Time.unscaledTime + Seldom; if (Host) HostTell(slow); else Lobby.Send("host", Walks, w => { w.Write((byte)1); Write(w, World.Local); }, false); }
+            // a guest whose program was still loading missed the host's word
+            if (!Host && bound && !Ready && Problem == null && Time.unscaledTime >= askAt) { askAt = Time.unscaledTime + 2; net.Send(net.LeaderId, Here); }
+            if (!Ready) return; if (Time.unscaledTime >= saveAt) { saveAt = Time.unscaledTime + 60; Save(); }
+            if (Time.unscaledTime >= often) { often = Time.unscaledTime + Often; bool slow = Time.unscaledTime >= seldom; if (slow) seldom = Time.unscaledTime + Seldom; if (Host) HostTell(slow); else net.Send(net.LeaderId, Walks, w => { w.Write((byte)1); Write(w, World.Local); }, false); }
             if (!Host) Forget();
         }
 
@@ -71,18 +97,18 @@ namespace Primal.Planet
         double Apart(in Place a, in Place b) => World.Surface.Distance(a.x, a.z, b.x, b.z);
         bool Sane(in Place p) => p.x >= 0 && p.x < World.Surface.Period && p.z >= 0 && p.z <= World.Surface.Half && !float.IsNaN(p.y + p.yaw) && !float.IsInfinity(p.y + p.yaw);
 
-        void Tell(byte type, Action<BinaryWriter> write) { foreach (var p in World.Players) if (!p.Local) Lobby.Send(p.Id, type, write); }
+        void Tell(byte type, Action<BinaryWriter> write) { foreach (var p in World.Players) if (!p.Local) net.Send(p.Id, type, write); }
 
         /// <summary>Every player hears often of players and moving things near them and seldom of players far away; of far things not at all.</summary>
         void HostTell(bool slow)
         {
             foreach (var to in World.Players)
             {
-                if (to.Local) continue; var about = World.Players.FindAll(p => p != to && (slow || Apart(p.Place, to.Place) < Near)); if (about.Count > 0) Lobby.Send(to.Id, Walks, w => { w.Write((byte)about.Count); foreach (var p in about) Write(w, p); }, false);
+                if (to.Local) continue; var about = World.Players.FindAll(p => p != to && (slow || Apart(p.Place, to.Place) < Near)); if (about.Count > 0) net.Send(to.Id, Walks, w => { w.Write((byte)about.Count); foreach (var p in about) Write(w, p); }, false);
                 if (!told.TryGetValue(to.Id, out var known)) told.Add(to.Id, known = new HashSet<int>()); var things = new List<Thing>(); var leaving = new List<int>();
                 foreach (var t in World.Things.Values) { if (t.Kind == ThingKind.Block) continue; bool near = t.View && Apart(t.Place, to.Place) < (known.Contains(t.Id) ? Interest + 30 : Interest); if (near) { things.Add(t); known.Add(t.Id); } else if (known.Remove(t.Id)) leaving.Add(t.Id); }
-                if (things.Count > 0) Lobby.Send(to.Id, Moving, w => { w.Write((ushort)things.Count); foreach (var t in things) Write(w, t); }, false);
-                foreach (int id in leaving) Lobby.Send(to.Id, Away, w => w.Write(id));
+                if (things.Count > 0) net.Send(to.Id, Moving, w => { w.Write((ushort)things.Count); foreach (var t in things) Write(w, t); }, false);
+                foreach (int id in leaving) net.Send(to.Id, Away, w => w.Write(id));
             }
         }
 
@@ -97,30 +123,32 @@ namespace Primal.Planet
 
         void ILiveWorld.SendJoinState(string to)
         {
-            var c = World.Plan.Centre(World.Plan.start); if (!World.Left(to, out var at)) { var f = World.Surface.Fold(c.x + 3 * Array.IndexOf(Party, to), c.z); at = new Place { x = f.x, z = f.z, y = World.HeightAt(f.x, f.z) + .1f }; }
-            var json = JsonUtility.ToJson(World.Capture()); World.Add(to, false, at); told.Remove(to); Lobby.Send(to, Joined, w => { w.Write(WorldGenerator.Version); w.Write(Checksum); w.Write(json); Write(w, at); w.Write(Stage); }); foreach (var p in World.Players) if (!p.Local && p.Id != to) Lobby.Send(p.Id, Say, w => { w.Write("party"); w.Write(string.Join(",", Party)); });
-            Lobby.Send(to, Say, w => { w.Write("party"); w.Write(string.Join(",", Party)); });
+            var known = World.Find(to); var c = World.Plan.Centre(World.Plan.start); Place at; if (known != null) at = known.Place; else if (!World.Left(to, out at)) { var f = World.Surface.Fold(c.x + 3 * Array.IndexOf(Party, to), c.z); at = new Place { x = f.x, z = f.z, y = World.HeightAt(f.x, f.z) + .1f }; }
+            var json = JsonUtility.ToJson(World.Capture()); if (known == null) World.Add(to, false, at); told.Remove(to); net.Send(to, Joined, w => { w.Write(WorldGenerator.Version); w.Write(Checksum); w.Write(json); Write(w, at); w.Write(Stage); }); foreach (var p in World.Players) if (!p.Local && p.Id != to) net.Send(p.Id, Say, w => { w.Write("party"); w.Write(string.Join(",", Party)); });
+            net.Send(to, Say, w => { w.Write("party"); w.Write(string.Join(",", Party)); });
         }
 
         void Roster()
         {
-            if (!Host || !bound) return; foreach (var p in World.Players.ToArray()) if (!p.Local && Lobby.Find(p.Id) == null) { int slot = Array.IndexOf(Party, p.Id); Party[slot] = null; Matches.Remove(p.Id); World.Remove(p); Tell(Left, w => w.Write((byte)slot)); }
+            if (!Host || !bound || !World) return;
+            for (int i = 1; i < Party.Length; i++) if (Party[i] != null && net.Find(Party[i]) == null && World.Find(Party[i]) == null) Party[i] = null; // left before arriving
+            foreach (var p in World.Players.ToArray()) if (!p.Local && net.Find(p.Id) == null) { int slot = Array.IndexOf(Party, p.Id); Party[slot] = null; Matches.Remove(p.Id); World.Remove(p); Tell(Left, w => w.Write((byte)slot)); }
         }
 
         // ------------------------------------------------------------------ asking
-        public void AskFell(int tree) { if (Host) World.Fell(tree); else Lobby.Send("host", FellAsk, w => w.Write(tree)); }
-        public void AskPut(ThingKind kind, Place at, Vector3 velocity = default) { if (Host) World.Put(kind, at).Velocity = velocity; else Lobby.Send("host", PutAsk, w => { w.Write((byte)kind); Write(w, at); Write(w, velocity); }); }
-        public void AskPush(Thing ball, Vector3 velocity) { if (Host) Shove(ball, velocity); else Lobby.Send("host", Push, w => { w.Write(ball.Id); Write(w, velocity); }); }
-        public void AskHit(PlanetPlayer target) { if (Host) Lobby.Send(target.Id, HitYou, w => w.Write(me)); else Lobby.Send("host", HitAsk, w => w.Write((byte)Array.IndexOf(Party, target.Id))); }
+        public void AskFell(int tree) { if (Host) World.Fell(tree); else net.Send(net.LeaderId, FellAsk, w => w.Write(tree)); }
+        public void AskPut(ThingKind kind, Place at, Vector3 velocity = default) { if (Host) World.Put(kind, at).Velocity = velocity; else net.Send(net.LeaderId, PutAsk, w => { w.Write((byte)kind); Write(w, at); Write(w, velocity); }); }
+        public void AskPush(Thing ball, Vector3 velocity) { if (Host) Shove(ball, velocity); else net.Send(net.LeaderId, Push, w => { w.Write(ball.Id); Write(w, velocity); }); }
+        public void AskHit(PlanetPlayer target) { if (Host) net.Send(target.Id, HitYou, w => w.Write(me)); else net.Send(net.LeaderId, HitAsk, w => w.Write((byte)Array.IndexOf(Party, target.Id))); }
         static void Shove(Thing ball, Vector3 velocity) { ball.Velocity = velocity; if (ball.Body) ball.Body.velocity = ball.Region.Frame.ToLocal(velocity, ball.Place, ball.View.transform.position); }
         public void Enter(int stage) { Stage = stage; Said.Clear(); Tell(Phase, w => w.Write(stage)); }
-        public void Report(string text) { if (Host) Said[me] = text; else Lobby.Send("host", Say, w => { w.Write("report"); w.Write(text); }); }
+        public void Report(string text) { if (Host) Said[me] = text; else net.Send(net.LeaderId, Say, w => { w.Write("report"); w.Write(text); }); }
         public void SaveState() => File.WriteAllText(StateFile, JsonUtility.ToJson(World.Capture()));
 
         // ------------------------------------------------------------------ hearing
         void Hear(string from, byte type, BinaryReader r)
         {
-            if (type < Walks || type > Say) return; if (World == null || !bound) { early.Enqueue((from, ((MemoryStream)r.BaseStream).ToArray())); return; }
+            if (type < Walks || type > Here) return; if (World == null || !bound) { early.Enqueue((from, ((MemoryStream)r.BaseStream).ToArray())); return; }
             if (Host) HostHear(from, type, r); else GuestHear(type, r);
         }
 
@@ -128,6 +156,7 @@ namespace Primal.Planet
 
         void HostHear(string from, byte type, BinaryReader r)
         {
+            if (type == Here) { ((ILiveWorld)this).SendJoinState(from); return; }
             var p = World.Find(from); if (p == null) return;
             switch (type)
             {
@@ -135,7 +164,7 @@ namespace Primal.Planet
                 case FellAsk: { int id = r.ReadInt32(); var at = World.TreePlace(id); if (Apart(at, p.Place) > Reach * 2) Refuse($"{from} to fell tree {id}, {Apart(at, p.Place):0.0} m away"); else World.Fell(id); break; }
                 case PutAsk: { var kind = (ThingKind)r.ReadByte(); var at = ReadPlace(r); var v = ReadVector(r); if (!Sane(at) || Apart(at, p.Place) > Reach * 2) Refuse($"{from} to place a {kind}, {Apart(at, p.Place):0.0} m away"); else World.Put(kind, at).Velocity = v; break; }
                 case Push: { if (World.Things.TryGetValue(r.ReadInt32(), out var t) && Apart(t.Place, p.Place) < Reach * 2) Shove(t, ReadVector(r)); else Refuse(from + " to push"); break; }
-                case HitAsk: { int slot = r.ReadByte(); var q = slot < Party.Length && Party[slot] != null ? World.Find(Party[slot]) : null; if (q == null || Apart(q.Place, p.Place) > Reach) { Refuse(from + " to strike " + q?.Id); break; } if (q.Local) { Hits++; HitBy = from; } else Lobby.Send(q.Id, HitYou, w => w.Write(from)); break; }
+                case HitAsk: { int slot = r.ReadByte(); var q = slot < Party.Length && Party[slot] != null ? World.Find(Party[slot]) : null; if (q == null || Apart(q.Place, p.Place) > Reach) { Refuse(from + " to strike " + q?.Id); break; } if (q.Local) { Hits++; HitBy = from; } else net.Send(q.Id, HitYou, w => w.Write(from)); break; }
                 case Match: Matches[from] = r.ReadBoolean(); break;
                 case Say: r.ReadString(); Said[from] = r.ReadString(); break;
             }
@@ -145,8 +174,9 @@ namespace Primal.Planet
         {
             if (type == Joined)
             {
-                int version = r.ReadInt32(); ulong sum = r.ReadUInt64(); var state = JsonUtility.FromJson<PlanetState>(r.ReadString()); var at = ReadPlace(r); Stage = r.ReadInt32(); bool match = version == WorldGenerator.Version && sum == Checksum; Lobby.Send("host", Match, w => w.Write(match));
-                if (!match) { Debug.LogError("[Planet] This machine made a different planet than the host"); return; } World.Restore(state); proto.Arrive(me, at); return;
+                if (World.Local != null) return; // asked twice
+                int version = r.ReadInt32(); ulong sum = r.ReadUInt64(); var state = JsonUtility.FromJson<PlanetState>(r.ReadString()); var at = ReadPlace(r); Stage = r.ReadInt32(); bool match = version == WorldGenerator.Version && sum == Checksum; net.Send(net.LeaderId, Match, w => w.Write(match));
+                if (!match) { Problem = "This computer made a different planet than the host. Both need the same version of the game."; Debug.LogError("[Planet] This machine made a different planet than the host"); return; } World.Restore(state); proto.Arrive(me, at); return;
             }
             if (type == Say) { if (r.ReadString() == "party") { var ids = r.ReadString().Split(','); for (int i = 0; i < Party.Length; i++) Party[i] = i < ids.Length && ids[i] != "" ? ids[i] : null; } return; }
             if (type == Phase) { Stage = r.ReadInt32(); return; }
