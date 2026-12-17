@@ -9,8 +9,7 @@ namespace Primal.Planet
     /// <summary>
     /// Opens a planet in the gameplay scene before anything else wakes, as <see cref="Procedural.ProceduralScene"/> does for a bounded
     /// world. The ground around the start is built at once, the camp and the spawn points are set on it, and the player the session spawns
-    /// becomes the one the planet streams around. When the origin moves under that player, the camp, the session's world and the camera
-    /// move with it.
+    /// becomes the one the planet streams around. When the origin moves under that player, the whole scene moves with it (see <see cref="OriginShift"/>).
     /// </summary>
     [DefaultExecutionOrder(-300)]
     public sealed class PlanetScene : MonoBehaviour
@@ -27,7 +26,7 @@ namespace Primal.Planet
         public PlanetWorld Planet { get; private set; }
         /// <summary>Milliseconds from waking to standing ground.</summary>
         public long Took { get; private set; }
-        PlanetaryWorld entered; ThirdPersonCamera view; readonly List<Transform> carried = new List<Transform>();
+        PlanetaryWorld entered; readonly List<Transform> carried = new List<Transform>();
 
         // ------------------------------------------------------------------ made while the menu fades
         static Task<WorldPlan> making; static SaveData madeFor;
@@ -66,7 +65,6 @@ namespace Primal.Planet
             foreach (var point in spawnPoints) if (point) point.position = OnGround(point.position + by, .1f);
             Physics.SyncTransforms();
 
-            foreach (var root in new[] { session ? session.transform.root : null, environment.transform.root }) if (root && !carried.Contains(root)) carried.Add(root);
             Planet.Shifted += Moved; Took = clock.ElapsedMilliseconds;
             Debug.Log($"[Primal] Planet ready: seed {plan.Seed}, {plan.Settings.sizeKm2} km2, {plan.Surface.Period} m around, checksum {plan.Checksum:x16}, {Took} ms in the scene, ground {(region.Solid(home) ? "built" : "still missing")} at the start.");
         }
@@ -80,16 +78,16 @@ namespace Primal.Planet
             foreach (var motor in session.Players.Values)
             {
                 var input = motor ? motor.GetComponent<LocalPlayerInput>() : null; if (!input || !input.isLocalPlayer) continue;
-                Planet.Adopt("local", motor); view = input.view; return;
+                Planet.Adopt("local", motor); return;
             }
         }
 
-        /// <summary>The origin moved under the player, who the planet has carried already. Everything else of this scene follows.</summary>
+        /// <summary>The origin moved under the player. The planet has moved its ground and carried its players; everything else follows.</summary>
         void Moved(PlanetRegion region, Vector3 by)
         {
             if (Planet.Local == null || region != Planet.Local.Region) return;
-            foreach (var root in carried) if (root) root.position += by;
-            if (view) view.Shift(by);
+            carried.Clear(); foreach (var p in Planet.Players) if (p.Body && p.Region == region) carried.Add(p.Body.root);
+            OriginShift.Apply(by, carried, Planet.transform.root);
         }
 
         void OnDestroy() { if (Planet) Planet.Shifted -= Moved; if (World.Current == entered) World.Enter(null); }

@@ -4,7 +4,7 @@ namespace Primal.Gameplay
 {
     /// <summary>The player's camera in both views: over the shoulder, or at the eyes. The view changes nothing but the picture and which way the body faces.</summary>
     [DefaultExecutionOrder(-120), RequireComponent(typeof(Camera))]
-    public sealed class ThirdPersonCamera : MonoBehaviour
+    public sealed class ThirdPersonCamera : MonoBehaviour, IOriginShift
     {
         public PlayerMotor target;
         public LocalPlayerInput input;
@@ -51,8 +51,8 @@ namespace Primal.Gameplay
         uint teleportVersion;
         void OnEnable() => snap = true;
 
-        /// <summary>The world moved under the camera by a whole amount (a planet moving its origin): the view goes with it, without a swing.</summary>
-        public void Shift(Vector3 by) { pivot += by; eyes += by; transform.position += by; }
+        /// <summary>The view goes with the world, without a swing.</summary>
+        public void OriginMoved(Vector3 by) { pivot += by; eyes += by; }
         void Start()
         {
             bodyClip = GetComponent<Camera>().nearClipPlane;

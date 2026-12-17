@@ -3,8 +3,19 @@ using UnityEngine;
 
 namespace Primal.Gameplay
 {
-    public sealed partial class CharacterPresentation : MonoBehaviour
+    public sealed partial class CharacterPresentation : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by)
+        {
+            lastRoot += by; gatherPoint += by; timberPose.position += by; timberLiftStart.position += by; sleepLastRoot += by; pendingPoint += by;
+            for (int i = 0; i < 2; i++) { footGoals[i] += by; handGoals[i] += by; hopGoals[i] += by; draggedFeet[i] += by; }
+            foreach (var c in feet) { c.position += by; c.start += by; c.end += by; }
+            foreach (var c in hands) { c.position += by; c.start += by; c.end += by; }
+            for (int i = 0; i < lastSamples.Length; i++) lastSamples[i] += by; // the weapon's sweep
+            foreach (var bone in ragdoll) { bone.position += by; bone.centre += by; }
+        }
+
         public PlayerMotor motor;
         public Material ownedMaterial;
         public CharacterKind kind;

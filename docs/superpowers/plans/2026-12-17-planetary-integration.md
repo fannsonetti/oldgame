@@ -1,6 +1,6 @@
 # Planetary worlds: integration plan
 
-Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Steps 1 and 2 are done: a planet played alone opens in `GamePlanet` with the real player, camera, inventory and survival; plants, rocks and resources wait for step 6.
+Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Steps 1 to 3 are done: a planet played alone opens in `GamePlanet` with the real player, camera, inventory and survival, and an origin move carries the whole scene and every position a component remembers (`OriginShift`, `IOriginShift`). Saved records and their indexes move to canonical places in step 4; plants, rocks and resources wait for step 6.
 
 **Goal.** Two choices in Create World: Preset Map, unchanged, and Procedural, which is a planet with the full game on it. Looping Planet stops being a choice.
 

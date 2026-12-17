@@ -181,8 +181,11 @@ namespace Primal.Gameplay
     /// from it keeps the same transform and the same surface. A loose piece moves under physics until it lies still on
     /// something, then turns kinematic; only then can it be cut or picked up.
     /// </summary>
-    public sealed class TimberPiece : MonoBehaviour
+    public sealed class TimberPiece : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { restFrom += by; restTo += by; previousA += by; previousB += by; }
+
         public int id; public TimberYard yard; public bool stump;
         public float r0, r1, height, crownStart, y0, y1;
         /// <summary>A stump's height as cut, before it is beaten down.</summary>

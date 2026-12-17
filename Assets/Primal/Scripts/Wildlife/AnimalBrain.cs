@@ -25,6 +25,9 @@ namespace Primal.Gameplay
 
     public class AnimalBrain
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public virtual void OriginMoved(Vector3 by) { Home += by; start += by; }
+
         protected readonly AnimalSpecies.BehaviourConfig config;
         public AnimalActivity Activity;
         public float Yaw, Timer;

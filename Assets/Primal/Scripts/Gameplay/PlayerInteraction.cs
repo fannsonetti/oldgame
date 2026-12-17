@@ -8,8 +8,11 @@ namespace Primal.Gameplay
     /// aim, hold left to draw, let go to loose. Interact picks up a stuck arrow.
     /// </summary>
     [RequireComponent(typeof(Inventory))]
-    public sealed class PlayerInteraction : MonoBehaviour
+    public sealed class PlayerInteraction : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { pickupPoint += by; stoneAt += by; wreckAt += by; choppedAt += by; timberPoint += by; }
+
         public ResourceField field;
         public float reach = 1.1f, staminaCost = 4, punchStaminaCost = 6, punchInterval = .6f, impactDelay;
         public ResourceField.Source Target { get; private set; }
