@@ -440,6 +440,23 @@ namespace Primal.Gameplay
 
         void Touch() { version++; cutsDirty = true; }
 
+        /// <summary>Planets: the scene moved by this much. Records follow their pieces, a piece that has come round the planet moves to its
+        /// nearest copy, and the socket index is built again where the pieces now stand.</summary>
+        public void OriginMoved(Vector3 by)
+        {
+            bool recopied = false;
+            foreach (var p in pieces.Values)
+            {
+                p.state.position += by;
+                if (!World.Current.Recopy(p.transform.position, out var m)) continue;
+                p.transform.SetPositionAndRotation(m.Point(p.transform.position), m.Rotation(p.transform.rotation));
+                p.state.position = m.Point(p.state.position); p.state.rotation = m.Rotation(p.state.rotation); recopied = true;
+            }
+            sockets.Clear(); Physics.SyncTransforms();
+            foreach (var p in pieces.Values) Index(p, true);
+            if (recopied) Recompute(); else Touch();
+        }
+
         /// <summary>Removes a piece and anything that stood only on it, everywhere.</summary>
         void Remove(uint id)
         {

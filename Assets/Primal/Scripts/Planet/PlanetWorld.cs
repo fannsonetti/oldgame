@@ -33,6 +33,8 @@ namespace Primal.Planet
         [Serializable] public struct Item { public int id, kind; public double x, z; public float y, yaw; }
         [Serializable] public struct Person { public string id; public double x, z; public float y, yaw; }
         public List<int> gone = new List<int>(); public List<Item> things = new List<Item>(); public List<Person> people = new List<Person>(); public int nextThing = 1;
+        /// <summary>The game's own records (buildings, food, timber, loose stacks, animals, farm plots) carry canonical places: see <see cref="PlanetRecords"/>.</summary>
+        public bool placed;
     }
 
     /// <summary>

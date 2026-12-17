@@ -14,6 +14,8 @@ namespace Primal.Gameplay
     {
         public string species; public int id, pack;
         public Vector3 position, home; public float heading, wool = -1; public int tint;
+        /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
+        public Primal.Planet.Place place;
         public AnimalAnatomy.RegionState[] regions;
     }
 
@@ -718,6 +720,25 @@ namespace Primal.Gameplay
                     list.Add(new AnimalRecord { species = a.species.displayName, id = a.id, pack = a.pack, position = a.transform.position, home = a.home,
                         heading = a.heading, wool = a.wool, tint = a.woolTint, regions = a.anatomy.Save() });
             return list;
+        }
+
+        /// <summary>Planets: an animal that has come round the planet goes to its nearest copy, with its home and, if it is a carcass,
+        /// its food record. Runs after the animals have heard of the origin's move.</summary>
+        public void Recopy()
+        {
+            foreach (var a in animals)
+            {
+                if (!a || !World.Current.Recopy(a.transform.position, out var m)) continue;
+                var was = a.transform.position; var home = a.home;
+                a.transform.SetPositionAndRotation(m.to, m.Rotation(a.transform.rotation));
+                a.OriginMoved(m.to - was);
+                if (m.turned) { var fix = m.Point(home) - a.home; a.home += fix; a.brain?.OriginMoved(fix); a.heading = m.Yaw(a.heading); }
+                var food = session && session.Food ? session.Food.CorpseOf(a.id) : null;
+                if (food == null) continue;
+                food.position = m.Point(food.position); food.rotation = m.Rotation(food.rotation);
+                if (food.at != null) for (int i = 0; i < food.at.Length; i++) food.at[i] = m.Point(food.at[i]);
+                if (food.turns != null) for (int i = 0; i < food.turns.Length; i++) food.turns[i] = m.Rotation(food.turns[i]);
+            }
         }
 
         /// <summary>Puts saved living animals back, and counts them toward their species' population.</summary>

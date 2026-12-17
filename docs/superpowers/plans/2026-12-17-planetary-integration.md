@@ -1,6 +1,6 @@
 # Planetary worlds: integration plan
 
-Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Steps 1 to 3 are done: a planet played alone opens in `GamePlanet` with the real player, camera, inventory and survival, and an origin move carries the whole scene and every position a component remembers (`OriginShift`, `IOriginShift`). Saved records and their indexes move to canonical places in step 4; plants, rocks and resources wait for step 6.
+Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Steps 1 to 3 are done: a planet played alone opens in `GamePlanet` with the real player, camera, inventory and survival, and an origin move carries the whole scene and every position a component remembers (`OriginShift`, `IOriginShift`). Step 4 is done: buildings, food, timber, loose stacks, animals and farm plots keep a canonical `Place` beside their position in the file (`PlanetRecords`), follow origin moves with their indexes, and move to their nearest copy when they come round the planet. Farm squares are 0.8 m on a planet so tiles and folds fall on whole squares; farming itself waits for the planet ground to show soil (step 8). Landmarks keep their state by id and do not exist on planets yet. Plants, rocks and resources wait for step 6.
 
 **Goal.** Two choices in Create World: Preset Map, unchanged, and Procedural, which is a planet with the full game on it. Looping Planet stops being a choice.
 

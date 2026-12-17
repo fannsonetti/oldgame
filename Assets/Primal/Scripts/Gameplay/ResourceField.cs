@@ -8,7 +8,7 @@ namespace Primal.Gameplay
     [System.Serializable]
     public struct SpentSource { public int id; public long regrow; }
     [System.Serializable]
-    public sealed class LooseStack { public int id; public ItemStack stack; public Vector3 at; public float yaw; }
+    public sealed class LooseStack { public int id; public ItemStack stack; public Vector3 at; public float yaw; public Primal.Planet.Place place; }
 
     [System.Serializable]
     public sealed class BushState
@@ -436,6 +436,31 @@ namespace Primal.Gameplay
         }
 
         public Source Get(int id) => sources.Find(s => s.id == id);
+
+        /// <summary>
+        /// Planets: the scene moved by this much. Sources and loose stacks follow it. A loose stack or a piece of timber that has come round
+        /// the planet moves to its nearest copy, and so does the camp with everything that grew with it. Returns how the camp moved, if it did.
+        /// </summary>
+        public bool OriginMoved(Vector3 by, out Recopied camp)
+        {
+            foreach (var s in sources) s.position += by;
+            foreach (var l in loose.Values) l.at += by;
+            if (Landmarks) Landmarks.OriginMoved(by);
+            var env = environment ? environment.transform : null;
+            camp = default; bool moved = env && World.Current.Recopy(env.position, out camp);
+            foreach (var s in sources)
+            {
+                if (s.timber) continue; // the timber yard moves its own below
+                Recopied m;
+                if (loose.TryGetValue(s.id, out var l)) { if (!World.Current.Recopy(s.position, out m)) continue; l.at = m.Point(l.at); l.yaw = m.Yaw(l.yaw); }
+                else if (moved) m = camp; else continue;
+                s.position = m.Point(s.position);
+                if (s.visual && !(env && s.visual.transform.IsChildOf(env))) s.visual.transform.SetPositionAndRotation(m.Point(s.visual.transform.position), m.Rotation(s.visual.transform.rotation));
+            }
+            if (moved) env.SetPositionAndRotation(camp.Point(env.position), camp.Rotation(env.rotation));
+            Timber.Recopy();
+            return moved;
+        }
 
         /// <summary>One gather, pickup or strike landing at <paramref name="point"/>. Stone requires an axe; a tree pays nothing, it falls as timber.</summary>
         /// <summary>The tool of the use being announced through <see cref="Used"/>, so other machines repeat it with the same tool.</summary>

@@ -48,12 +48,16 @@ namespace Primal.Gameplay
     {
         public int x, z;
         public float moisture;
+        /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
+        public Primal.Planet.Place place;
         [NonSerialized] public int sent = -1;
     }
 
     [Serializable] public sealed class CropRecord
     {
         public uint id; public CropKind kind; public float x, z, yaw;
+        /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
+        public Primal.Planet.Place place;
         public float growth, thirst; // thirst: seconds spent in parched ground
         public bool dead;
         [NonSerialized] public int sent = -1;

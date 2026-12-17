@@ -227,14 +227,31 @@ namespace Primal.Gameplay
             // landmarks: the file gets the live state, while the copy in memory keeps the session's start, which a guest joining
             // later receives and replays this session's blows onto
             var landmarksAtStart = save.landmarks; var looseAtStart = save.loose; var timberAtStart = save.timber; int nextTimberAtStart = save.nextTimber; var spentAtStart = save.spent;
-            if (ResourceNodes && Scatter && HasWorldAuthority && World.Current.Generated)
-            { save.timber = ResourceNodes.Timber.Capture(); save.nextTimber = ResourceNodes.Timber.NextId; save.spent = Scatter.CaptureSpent(); }
+            if (ResourceNodes && HasWorldAuthority && World.Current.Generated)
+            { save.timber = ResourceNodes.Timber.Capture(); save.nextTimber = ResourceNodes.Timber.NextId; if (Scatter) save.spent = Scatter.CaptureSpent(); }
             if (ResourceNodes && HasWorldAuthority) save.loose = ResourceNodes.CaptureLoose(); // the same for loose stacks
             if (ResourceNodes && ResourceNodes.Landmarks && HasWorldAuthority) save.landmarks = ResourceNodes.Landmarks.Capture();
             if (Animals && HasWorldAuthority) save.animals = Animals.Capture();
+            World.Current.Stamp(save); // a planet's records carry canonical places in the file
             try { SaveSystem.Write(save); } catch (System.Exception e) { Debug.LogError("[Primal] Could not save world: " + e.Message); }
             finally { save.landmarks = landmarksAtStart; save.loose = looseAtStart; save.timber = timberAtStart; save.nextTimber = nextTimberAtStart; save.spent = spentAtStart; }
         }
+        /// <summary>
+        /// Planets: the origin moved by this much and the scene with it (see OriginShift). Each world system moves the positions it keeps
+        /// and its indexes, and whatever has come round the planet goes to the copy of its place nearest the players, the camp and its
+        /// spawn points with it. Runs after every component has heard of the move, so animals and timber have already moved theirs.
+        /// </summary>
+        public void RecordsMoved(Vector3 by)
+        {
+            if (Buildings) Buildings.OriginMoved(by);
+            if (ResourceNodes && ResourceNodes.OriginMoved(by, out var camp) && spawnPoints != null)
+                foreach (var p in spawnPoints) if (p) p.SetPositionAndRotation(camp.Point(p.position), camp.Rotation(p.rotation));
+            if (Food) Food.OriginMoved(by);
+            if (Farm) Farm.OriginMoved(by);
+            if (Animals) Animals.Recopy();
+            Physics.SyncTransforms();
+        }
+
         internal PlayerRest Rest(int slot) => rests.TryGetValue(slot, out var rest) ? rest : null;
 
         internal void RequestRest(PlayerRest player, uint bed)

@@ -58,6 +58,7 @@ namespace Primal.Planet
 
             var start = plan.Centre(plan.start); var region = Planet.Prepare(start.x, start.z, groundWait);
             var home = region.Frame.Local(new Place { x = start.x, z = start.z }, region.Frame.Bay, out _);
+            if (saved) PlanetRecords.Restore(save, entered, home); // before the session spawns them
             // the camp grows its clearing on the planet's ground (see CampsiteEnvironment.OnWorld); a planet has its own horizon
             environment.seed = GenNoise.Stream(plan.Seed, 7000) & 0x7FFFFFF; environment.distantRidges = false;
             var by = new Vector3(home.x - environment.transform.position.x, 0, home.z - environment.transform.position.z);
@@ -88,6 +89,7 @@ namespace Primal.Planet
             if (Planet.Local == null || region != Planet.Local.Region) return;
             carried.Clear(); foreach (var p in Planet.Players) if (p.Body && p.Region == region) carried.Add(p.Body.root);
             OriginShift.Apply(by, carried, Planet.transform.root);
+            if (session) session.RecordsMoved(by);
         }
 
         void OnDestroy() { if (Planet) Planet.Shifted -= Moved; if (World.Current == entered) World.Enter(null); }

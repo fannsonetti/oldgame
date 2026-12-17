@@ -95,6 +95,8 @@ namespace Primal.Gameplay
         /// <summary>Whether a piece of timber is a landmark's own: the log or bridge itself, or a notable tree's stump or top.</summary>
         public bool Owns(int piece) => entries.ContainsKey(piece) || entries.TryGetValue(piece - 1, out var e) && e.tree || entries.TryGetValue(piece - 2, out e) && e.tree;
         public Entry Get(int id) => entries.TryGetValue(id, out var e) ? e : null;
+        /// <summary>Planets: the scene moved by this much. Homes and fallen tops follow it.</summary>
+        public void OriginMoved(Vector3 by) { foreach (var e in entries.Values) { e.home += by; if (e.state != null && e.state.felled) e.state.topPosition += by; } }
         double Today => field.clock != null ? field.clock.Day + field.clock.Phase : 0;
 
         public void Build(ResourceField owner)

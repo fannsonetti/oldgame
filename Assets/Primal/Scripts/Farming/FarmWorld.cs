@@ -11,7 +11,10 @@ namespace Primal.Gameplay
     /// </summary>
     public sealed partial class FarmWorld : MonoBehaviour
     {
-        public const float Cell = .75f, Reach = 5, MaxSlope = 20;
+        public const float Reach = 5, MaxSlope = 20;
+        /// <summary>Metres across one square of worked ground. A planet's 128 m tiles and its folds lie on whole squares only when a square
+        /// divides 64 m, so a square there is a little wider; anywhere else it is as it always was, so older worlds keep their fields.</summary>
+        public static float Cell => World.Current.Endless ? .8f : .75f;
         /// <summary>Soil moisture: growth is full above Full, stops at Halt, and the plant suffers below Parched.</summary>
         public const float Full = .3f, Halt = .1f, Parched = .05f, Tilled = .3f, Pour = .5f;
         /// <summary>World days for soaked ground to dry out, and for parched ground to kill what grows in it.</summary>
@@ -56,6 +59,8 @@ namespace Primal.Gameplay
         static bool Finite(float f) => !float.IsNaN(f) && !float.IsInfinity(f);
         static Vector2Int CellOf(float x, float z) => new Vector2Int(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
         public static Vector2Int CellOf(Vector3 p) => CellOf(p.x, p.z);
+        /// <summary>The middle of a square, at height zero.</summary>
+        public static Vector3 CentreOf(int x, int z) => new Vector3((x + .5f) * Cell, 0, (z + .5f) * Cell);
         public Vector3 Centre(Vector2Int c) => Ground((c.x + .5f) * Cell, (c.y + .5f) * Cell);
         public Vector3 Ground(float x, float z) => new Vector3(x, terrain ? terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y : 0, z);
         public SoilRecord SoilAt(Vector3 p) => soil.TryGetValue(CellOf(p), out var s) ? s : null;
@@ -65,6 +70,24 @@ namespace Primal.Gameplay
             var cell = CellOf(c.x, c.z);
             if (!planted.TryGetValue(cell, out var list)) planted[cell] = list = new List<CropRecord>();
             list.Add(c);
+        }
+        /// <summary>Planets: the scene moved by whole tiles, which are whole squares. Squares and plants move with it, and those that have
+        /// come round the planet go to their nearest copy.</summary>
+        public void OriginMoved(Vector3 by)
+        {
+            var worked = new List<SoilRecord>(soil.Values); soil.Clear();
+            foreach (var s in worked)
+            {
+                var at = CentreOf(s.x, s.z) + by; if (World.Current.Recopy(at, out var m)) at = m.to;
+                var cell = CellOf(at); s.x = cell.x; s.z = cell.y; soil[cell] = s;
+            }
+            planted.Clear();
+            foreach (var c in crops.Values)
+            {
+                var at = new Vector3(c.x + by.x, 0, c.z + by.z); if (World.Current.Recopy(at, out var m)) { at = m.to; c.yaw = m.Yaw(c.yaw); }
+                c.x = at.x; c.z = at.z; Index(c);
+            }
+            rain.Clear(); Version++;
         }
         bool Growing(Vector2Int cell) => planted.TryGetValue(cell, out var list) && list.Count > 0;
 

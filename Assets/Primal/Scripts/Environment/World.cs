@@ -77,6 +77,30 @@ namespace Primal
         public virtual int RegionAt(Vector3 at) { var t = Single; return t ? WorldRegions.At(t, at) : WorldRegions.Sea; }
         /// <summary>The biome underfoot, or null where none is known.</summary>
         public virtual Biome BiomeAt(Vector3 at) { var t = Single; return t ? Biomes.At(t, at) : null; }
+
+        // ------------------------------------------------------------------ saved places
+        // A world with one fixed origin saves local positions as they are. A planet's origin moves, and the same place has many copies
+        // in local space, so its save keeps a canonical place beside each position (see Planet.PlanetRecords).
+
+        /// <summary>The canonical place of a local point, for the save file; false where a local position is already what is saved.</summary>
+        public virtual bool Canonical(Vector3 local, float yaw, out Planet.Place place) { place = default; return false; }
+        /// <summary>Where a saved place appears now: its copy nearest to a local point.</summary>
+        public virtual Vector3 Local(in Planet.Place place, Vector3 near, out float yaw) { yaw = place.yaw; return new Vector3((float)place.x, place.y, (float)place.z); }
+        /// <summary>True when the copy of a local point's place nearest its region's origin is another copy: the point has come round the
+        /// world since it was placed, and moves as <paramref name="move"/> says. Never on a world with an edge.</summary>
+        public virtual bool Recopy(Vector3 local, out Recopied move) { move = default; return false; }
+        /// <summary>Writes canonical places into a save's records just before it is written. Nothing on a world with one fixed origin.</summary>
+        public virtual void Stamp(SaveData save) { }
+    }
+
+    /// <summary>How something moves from one copy of its place to another on a planet: from one local point to another, half-turned or not.
+    /// Whatever keeps its shape around that point (a carcass's limbs, an animal's home, a crop's row) moves with it the same way.</summary>
+    public struct Recopied
+    {
+        public Vector3 from, to; public bool turned;
+        public Vector3 Point(Vector3 p) { var d = p - from; return to + (turned ? new Vector3(-d.x, d.y, -d.z) : d); }
+        public Quaternion Rotation(Quaternion q) => turned ? Quaternion.Euler(0, 180, 0) * q : q;
+        public float Yaw(float yaw) => turned ? Mathf.Repeat(yaw + 180, 360) : yaw;
     }
 
     /// <summary>The handcrafted map: its baked resources, exactly as they were.</summary>

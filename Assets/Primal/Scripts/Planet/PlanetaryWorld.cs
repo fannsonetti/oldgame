@@ -36,6 +36,35 @@ namespace Primal.Planet
             double height = planet.Ground.Height(p.x, p.z, out double water); return Biomes.All[planet.Ground.Paint(p.x, p.z, height, water)];
         }
 
+        // ------------------------------------------------------------------ saved places
+        public override bool Canonical(Vector3 local, float yaw, out Place place)
+        {
+            var frame = FrameNear(local); place = frame != null ? frame.Canonical(local, yaw) : default; return frame != null;
+        }
+        public override Vector3 Local(in Place place, Vector3 near, out float yaw)
+        {
+            var frame = FrameNear(near); return frame != null ? frame.Local(place, near, out yaw) : base.Local(place, near, out yaw);
+        }
+        public override bool Recopy(Vector3 local, out Recopied move)
+        {
+            move = default; var frame = FrameNear(local); if (frame == null) return false;
+            var to = frame.Local(frame.Canonical(local, 0), frame.Bay, out float yaw); to.y = local.y;
+            if (Flat(to - local) < 1) return false;
+            move = new Recopied { from = local, to = to, turned = Mathf.Abs(Mathf.DeltaAngle(yaw, 0)) > 90 }; return true;
+        }
+        public override void Stamp(SaveData save) => PlanetRecords.Stamp(save, this);
+
+        /// <summary>The frame of the region a point lies in, or of the nearest region's when it lies beyond them all (it came round the planet).</summary>
+        PlanetFrame FrameNear(Vector3 at)
+        {
+            if (!planet || planet.Regions.Count == 0) return null;
+            var region = planet.RegionAt(at); if (region != null) return region.Frame;
+            PlanetRegion best = null; float nearest = float.MaxValue;
+            foreach (var r in planet.Regions) { float d = Flat(r.Frame.Bay - at); if (d < nearest) { nearest = d; best = r; } }
+            return best.Frame;
+        }
+        static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
+
         /// <summary>A local position on the canonical plane, through the region it lies in; false outside every loaded region.</summary>
         bool Plane(float x, float z, out (double x, double z) p)
         {
