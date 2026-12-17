@@ -15,7 +15,7 @@ namespace Primal
         /// <summary>PlayerPrefs switch for the offline test lobby (menu PRIMAL/Use Local Test Lobby).</summary>
         public const string LocalTestKey = "Primal.LocalTestLobby";
         // everyone testing with app 480 shares it, so a lobby must name this game and protocol
-        const string GameKey = "primal", Protocol = "6", HostKey = "host";
+        const string GameKey = "primal", Protocol = "7", HostKey = "host";
 
         readonly List<LobbyMember> members = new List<LobbyMember>();
         readonly Dictionary<ulong, Texture2D> avatars = new Dictionary<ulong, Texture2D>();

@@ -115,7 +115,7 @@ namespace Primal.Gameplay
             buttonRect.anchoredPosition = new Vector2(0,-92);
             death.gameObject.SetActive(false);
         }
-        Inventory inventory; PlayerInteraction interaction;
+        Inventory inventory; PlayerInteraction interaction; StatusPanel status;
         readonly SlotView[] hotbarViews = new SlotView[Inventory.HotbarSize];
         Text prompt; Image promptBacking; CharacterPresentation body;
         public void BindInventory(Inventory owner, PlayerInteraction gatherer, LocalPlayerInput input)
@@ -134,6 +134,7 @@ namespace Primal.Gameplay
             prompt.rectTransform.anchorMin = prompt.rectTransform.anchorMax = prompt.rectTransform.pivot = new Vector2(.5f, 0);
             prompt.font = Theme.Sans; prompt.fontSize = 20; prompt.alignment = TextAnchor.MiddleCenter; prompt.color = Primal.UI.Theme.Text; prompt.gameObject.AddComponent<Shadow>();
             promptBacking=Element<Image>(transform,"Prompt backing",new Vector2(0,206),new Vector2(500,46));promptBacking.color=Theme.Charcoal;promptBacking.rectTransform.anchorMin=promptBacking.rectTransform.anchorMax=promptBacking.rectTransform.pivot=new Vector2(.5f,0);promptBacking.transform.SetSiblingIndex(prompt.transform.GetSiblingIndex());
+            status = gameObject.AddComponent<StatusPanel>(); status.Bind(this, owner, input);
             gameObject.AddComponent<WorldMarkers>().Bind(gatherer, input); // before the windows, which cover its marks
             gameObject.AddComponent<InventoryPanel>().Bind(owner, input, this);
             hotbar.SetAsLastSibling(); itemName.transform.SetAsLastSibling(); // the hotbar stays bright and droppable over the inventory veil
@@ -164,7 +165,7 @@ namespace Primal.Gameplay
         }
         public SlotPlate Plate(int i) => plates[i];
         /// <summary>Body figure and food/water dials; hidden while the inventory shows the survivor instead.</summary>
-        public bool VitalsVisible { set { anatomy.enabled = food.enabled = water.enabled = warm.enabled = damp.enabled = value; if (!value && reactions) reactions.enabled = false; } }
+        public bool VitalsVisible { set { anatomy.enabled = food.enabled = water.enabled = warm.enabled = damp.enabled = value; if (status) status.Visible = value; if (!value && reactions) reactions.enabled = false; } }
         public SlotView HotbarView(int i) => hotbarViews[i];
         void ShowPrompt()
         {

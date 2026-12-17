@@ -4,9 +4,9 @@ using System.Threading;
 namespace Primal.WorldGen
 {
     /// <summary>
-    /// A whole generated planet at one cell per 16 m: the globe, the map and the playable ground all come from it. Cells cover the
-    /// canonical half of <see cref="Surface"/>, west to east, then south to north (index z * N + x); <see cref="Step"/> finds
-    /// neighbours across its folds. Results are whole numbers so that two machines can compare <see cref="Checksum"/>.
+    /// A whole generated world at one cell per 16 m: the preview, the map and the playable ground all come from it. Cells run west
+    /// to east, then south to north (index z * N + x). A square world is a plain grid whose edges are sea. A planet's cells cover
+    /// the canonical half of <see cref="Surface"/>, and <see cref="Step"/> finds neighbours across its folds. Results are whole numbers so that two machines can compare <see cref="Checksum"/>.
     /// </summary>
     public sealed class WorldPlan
     {
@@ -21,13 +21,18 @@ namespace Primal.WorldGen
         /// <summary><see cref="water"/> where there is no fresh water.</summary>
         public const short Dry = short.MinValue;
 
+        /// <summary>The planet's ground; null for a square world.</summary>
         public readonly PlanetSurface Surface;
-        /// <summary>Cells around the planet, cells from fold to fold, and all of them.</summary>
+        /// <summary>True for a square world.</summary>
+        public bool Flat => Surface == null;
+        /// <summary>Metres that one unit of <see cref="dirX"/> stands for: the radius of a globe with the world's area.</summary>
+        internal readonly double Globe;
+        /// <summary>Columns, rows, and all cells.</summary>
         public readonly int N, Rows, Cells;
         public readonly int Seed;
         public readonly WorldSettings Settings;
 
-        /// <summary>Each cell's place on the unit sphere.</summary>
+        /// <summary>Each cell's place on the unit sphere; on a square world, its place on a level sheet cut through the same noise.</summary>
         internal readonly double[] dirX, dirY, dirZ;
         /// <summary>Ground height above the sea in 1/32 m. Land is never negative, sea always is.</summary>
         public readonly short[] height;
@@ -52,12 +57,14 @@ namespace Primal.WorldGen
 
         internal WorldPlan(int seed, WorldSettings settings, CancellationToken cancel)
         {
-            Seed = seed; Settings = settings; Surface = new PlanetSurface(settings.sizeKm2);
-            N = Surface.Period / Cell; Rows = N / 2; Cells = N * Rows; height = new short[Cells];
+            Seed = seed; Settings = settings;
+            if (settings.mode == WorldMode.Planet) { Surface = new PlanetSurface(settings.sizeKm2); N = Surface.Period / Cell; Rows = N / 2; Globe = Surface.Radius; }
+            else { N = Rows = settings.Side / Cell; Globe = settings.Side * .28209479177387814; }
+            Cells = N * Rows; height = new short[Cells];
             dirX = new double[Cells]; dirY = new double[Cells]; dirZ = new double[Cells];
             GridTools.Rows(Rows, cancel, z =>
             {
-                for (int i = z * N; i < (z + 1) * N; i++) { var (x, zz) = Centre(i); (dirX[i], dirY[i], dirZ[i]) = Surface.Direction(x, zz); }
+                for (int i = z * N; i < (z + 1) * N; i++) { var (x, zz) = Centre(i); (dirX[i], dirY[i], dirZ[i]) = Flat ? (x / Globe, zz / Globe, .4142) : Surface.Direction(x, zz); }
             });
         }
 
@@ -65,8 +72,12 @@ namespace Primal.WorldGen
         public bool IsSea(int i) => height[i] < 0;
         public bool IsLake(int i) => water[i] != Dry && river[i] == 0;
         public double ShoreMetres(int i) => shore[i] * GridTools.Unit * Cell;
-        /// <summary>-1 at the south pole, 0 at the equator, 1 at the north pole.</summary>
-        public double Latitude(int i) => dirZ[i];
+        /// <summary>-1 at the south pole or edge, 0 in the middle, 1 at the north pole or edge.</summary>
+        public double Latitude(int i) => Flat ? (i / N + .5) / Rows * 2 - 1 : dirZ[i];
+        /// <summary>Metres over the ground between two places.</summary>
+        public double Distance(double ax, double az, double bx, double bz) => Flat ? Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) : Surface.Distance(ax, az, bx, bz);
+        /// <summary>Metres from a place to the nearest edge of a square world.</summary>
+        internal double Edge(double x, double z) => Math.Min(Math.Min(x, N * (double)Cell - x), Math.Min(z, Rows * (double)Cell - z));
 
         internal static short Quantise(double metres)
         {
@@ -74,21 +85,23 @@ namespace Primal.WorldGen
             return (short)(v < -32000 ? -32000 : v > 32000 ? 32000 : v);
         }
 
-        /// <summary>The cell at a position, which may lie on any copy of the ground.</summary>
+        /// <summary>The cell at a position. On a planet it may lie on any copy of the ground; beyond a square world it is the nearest cell.</summary>
         public int Index(double x, double z)
         {
+            if (Flat) return At((int)Math.Floor(x / Cell), (int)Math.Floor(z / Cell));
             var f = Surface.Fold(x, z); int cx = (int)Math.Floor(f.x / Cell), cz = (int)Math.Floor(f.z / Cell);
             return Math.Min(cz, Rows - 1) * N + Math.Min(cx, N - 1);
         }
         public (double x, double z) Centre(int i) => ((i % N + .5) * Cell, (i / N + .5) * Cell);
 
-        /// <summary>The cell a few steps east and north of another, across folds if need be.</summary>
+        /// <summary>The cell a few steps east and north of another, across folds if need be; the edge cell where a square world ends.</summary>
         public int Step(int i, int dx, int dz) => At(i % N + dx, i / N + dz);
 
         /// <summary>The canonical cell at plane column x and row z, which may lie on any copy of the ground.</summary>
         public int At(int x, int z)
         {
             if (x >= 0 && z >= 0 && x < N && z < Rows) return z * N + x;
+            if (Flat) return Math.Min(Math.Max(z, 0), Rows - 1) * N + Math.Min(Math.Max(x, 0), N - 1);
             z = Mod(z, N); if (z >= Rows) { z = N - 1 - z; x = -1 - x; }
             return z * N + Mod(x, N);
         }

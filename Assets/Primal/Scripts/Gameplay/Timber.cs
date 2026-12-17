@@ -160,6 +160,22 @@ namespace Primal.Gameplay
         }
     }
 
+    /// <summary>A cut part-way through, as the save keeps it.</summary>
+    [System.Serializable] public struct TimberKerf { public int ring, hits; public Vector2 toward; public bool clean; }
+
+    /// <summary>A piece of timber or a stump lying in a generated world, for the save file.</summary>
+    [System.Serializable] public sealed class TimberRecord
+    {
+        public int id; public TimberData data; public Vector3 at; public Quaternion turn;
+        public float crownStart, full;
+        public bool stump, upright, giant, settled;
+        /// <summary>Its branches were still on, and had leaves. They come back as the sticks and thatch they were worth.</summary>
+        public bool crown, leafy;
+        /// <summary>Stumps: the id they are struck under, the blows left and what they started with.</summary>
+        public int source, left, effort;
+        public List<TimberKerf> cutting = new List<TimberKerf>();
+    }
+
     /// <summary>
     /// A length of felled trunk, or a stump, in its trunk's own frame: the mesh spans [y0, y1] up the axis, so a piece cut
     /// from it keeps the same transform and the same surface. A loose piece moves under physics until it lies still on
@@ -189,7 +205,9 @@ namespace Primal.Gameplay
         MeshFilter filter; CapsuleCollider capsule; SphereCollider ball;
         GameObject untouchedLog;
         MeshFilter[] crownParts; Vector3[][] crownRest; Vector3 crownBase; Quaternion crownRot;
-        Vector3 fellUp; float still; Collider[] ignored;
+        /// <summary>Radians a second at which the last fibres give.</summary>
+        const float Giving = .22f;
+        Vector3 fellUp, fellAxis; float still; Collider[] ignored;
         Vector3 restFrom, restTo; Quaternion restFromRot, restToRot; float restBlend = -1;
 
         public float Scale => transform.lossyScale.x;
@@ -356,10 +374,10 @@ namespace Primal.Gameplay
         {
             body = gameObject.AddComponent<Rigidbody>(); body.mass = mass; body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; body.angularDrag = .4f;
-            fellUp = transform.up;
+            fellUp = transform.up; fellAxis = axis;
             hinge = gameObject.AddComponent<HingeJoint>(); hinge.autoConfigureConnectedAnchor = true;
             hinge.anchor = transform.InverseTransformPoint(pivot); hinge.axis = transform.InverseTransformDirection(axis);
-            body.angularVelocity = axis * .22f; // the last fibres give: a slow lean that gravity takes over
+            body.angularVelocity = axis * Giving; // the last fibres give: a slow lean that gravity takes over
             Dodge(dodge);
         }
 
@@ -385,7 +403,11 @@ namespace Primal.Gameplay
             Crush();
             if (!body || body.isKinematic) return;
             if (hinge && Vector3.Angle(transform.up, fellUp) > 28) { Destroy(hinge); hinge = null; } // past the tipping point it leaves the stump
-            bool calm = !hinge && body.velocity.sqrMagnitude < RestSpeed * RestSpeed && body.angularVelocity.sqrMagnitude < RestSpin * RestSpin;
+            // one that grew leaning the other way would swing back, find its balance and stand there asleep: the cut keeps giving until it goes
+            if (hinge && Vector3.Dot(body.angularVelocity, fellAxis) < Giving) body.angularVelocity = fellAxis * Giving;
+            // rolling about its own axis counts by how fast the bark moves: a thin trunk creeping down a slope spins fast and would never stop
+            float roll = Vector3.Dot(body.angularVelocity, transform.up), bark = Mathf.Abs(roll) * Radius((y0 + y1) * .5f) * Scale;
+            bool calm = !hinge && body.velocity.sqrMagnitude < RestSpeed * RestSpeed && bark < RestSpeed && (body.angularVelocity - roll * transform.up).sqrMagnitude < RestSpin * RestSpin;
             still = calm ? still + Time.fixedDeltaTime : 0;
             if (still > RestTime && Resting()) Settle();
             if (transform.position.y < -1000) Destroy(gameObject);
@@ -779,6 +801,57 @@ namespace Primal.Gameplay
             field.sources.Add(p.pickup);
         }
 
+        // ------------------------------------------------------------------ the save file
+        public int NextId => nextId;
+        /// <summary>Scattered trunks and stumps that were cut up or carried off; they must not lie there again.</summary>
+        public IEnumerable<int> NaturalGone { get { foreach (int id in natural) if (!pieces.ContainsKey(id)) yield return id; } }
+
+        /// <summary>Every piece that is not simply lying where the world put it. Landmarks keep their own (LandmarkWorld).</summary>
+        public List<TimberRecord> Capture()
+        {
+            var list = new List<TimberRecord>(); var stumps = new Dictionary<TimberPiece, ResourceField.Source>();
+            foreach (var s in field.sources) if (s.IsStump) stumps[s.timber] = s;
+            foreach (var p in pieces.Values)
+            {
+                if (!p || field.Landmarks && field.Landmarks.Owns(p.id)) continue;
+                if (natural.Contains(p.id) && p.cutting.Count == 0 && p.y0 <= 0 && p.y1 >= (p.stump ? p.full : p.height)) continue;
+                var data = p.Data; data.cuts = p.ends.ToArray();
+                var r = new TimberRecord { id = p.id, data = data, at = p.transform.position, turn = p.transform.rotation, crownStart = p.crownStart, full = p.full, stump = p.stump,
+                    upright = p.Upright, giant = p.giant, settled = p.Settled, crown = p.HasCrown, leafy = p.HasCrown && p.Leafy };
+                foreach (var c in p.cutting) r.cutting.Add(new TimberKerf { ring = c.Key, hits = c.Value.hits, toward = c.Value.toward, clean = c.Value.clean });
+                if (p.stump) { if (!stumps.TryGetValue(p, out var s)) continue; r.source = s.id; r.left = s.remaining; r.effort = s.yield; }
+                list.Add(r);
+            }
+            return list;
+        }
+
+        /// <summary>Puts saved timber back, in the same order and with the same ids on every machine of a shared world.</summary>
+        public void Restore(List<TimberRecord> saved, int next)
+        {
+            nextId = Mathf.Max(nextId, next);
+            if (saved == null) return;
+            foreach (var r in saved)
+            {
+                var d = r?.data; if (d == null || d.r0 <= 0 || d.height <= 0 || d.y1 <= d.y0 || !Finite(r.at) || pieces.ContainsKey(r.id)) continue;
+                var frame = new GameObject("Saved timber frame").transform; frame.SetPositionAndRotation(r.at, Quaternion.Normalize(r.turn));
+                var p = Fixed(r.id, () => Piece(r.stump ? "Stump" : "Timber", frame, d.scale, d.r0, d.r1, d.height, r.crownStart, d.y0, d.y1, r.stump));
+                Destroy(frame.gameObject);
+                if (r.id > 0 && r.id < FirstId) natural.Add(r.id);
+                p.full = r.full; p.giant = r.giant; p.Upright = r.upright; p.a0 = d.a0; p.sweep = d.Sweep;
+                if (d.cuts != null) p.ends.AddRange(d.cuts);
+                if (r.cutting != null) foreach (var c in r.cutting) p.cutting[c.ring] = (c.hits, c.toward, c.clean);
+                p.Build(bark, wood);
+                if (r.stump)
+                    field.sources.Add(new ResourceField.Source { id = r.source, position = r.at, radius = p.Radius(0) * d.scale, item = ItemId.Wood, remaining = Mathf.Max(1, r.left), yield = Mathf.Max(1, r.effort),
+                        verb = "Break", label = "Stump", visual = p.gameObject, punch = true, timber = p, felled = new ItemStack[0] });
+                else
+                {
+                    if (r.crown) Strew(p, r.leafy);
+                    if (r.settled) { p.Loosen(Vector3.zero); p.RestAt(p.transform.position, p.transform.rotation); Offer(p); } else p.Loosen(Vector3.zero);
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ cutting
         /// <summary>The loose timber (not a stump) the view rests on within reach, and where.</summary>
         public TimberPiece Aimed(Ray view, Vector3 origin, float reach, out Vector3 point)
@@ -948,10 +1021,17 @@ namespace Primal.Gameplay
         /// <summary>The crown is cut away: what was branches lies around as sticks, what was leaves as thatch.</summary>
         void Delimb(TimberPiece p)
         {
+            bool leafy = p.Leafy; p.DropCrown(); p.crownHits = 0;
+            Strew(p, leafy);
+            BuildingFx.Hit(p.Point(p.crownStart));
+            p.Rebuild(); Offer(p);
+        }
+
+        void Strew(TimberPiece p, bool leafy)
+        {
             float length = (p.height - p.crownStart) * p.Scale;
             int sticks = p.giant ? Mathf.Clamp(Mathf.RoundToInt(length * 2), 10, 40) : Mathf.Clamp(Mathf.RoundToInt(length), 4, 10);
-            int thatch = !p.Leafy ? 0 : p.giant ? Mathf.Clamp(Mathf.RoundToInt(length * 1.5f), 8, 30) : Mathf.Clamp(Mathf.RoundToInt(length * .6f), 2, 8);
-            p.DropCrown(); p.crownHits = 0;
+            int thatch = !leafy ? 0 : p.giant ? Mathf.Clamp(Mathf.RoundToInt(length * 1.5f), 8, 30) : Mathf.Clamp(Mathf.RoundToInt(length * .6f), 2, 8);
             var rng = new System.Random(p.id);
             var side = Vector3.Cross(p.transform.up, Vector3.up); if (side.sqrMagnitude < .01f) side = Vector3.right; side.Normalize();
             for (int i = 0; i < sticks + (thatch > 0 ? 2 : 0); i++)
@@ -960,8 +1040,6 @@ namespace Primal.Gameplay
                 var at = p.Point(along) + side * ((float)rng.NextDouble() * 2.4f - 1.2f);
                 Loose(bundle ? ItemId.Thatch : ItemId.Stick, at, (float)rng.NextDouble() * 360, bundle ? Mathf.CeilToInt(thatch / 2f) : 1);
             }
-            BuildingFx.Hit(p.Point(p.crownStart));
-            p.Rebuild(); Offer(p);
         }
 
         // ------------------------------------------------------------------ stumps
@@ -995,6 +1073,7 @@ namespace Primal.Gameplay
                 var position = at + Quaternion.Euler(0, yaw, 0) * Vector3.right * ((i - (count - 1) * .5f) * .25f);
                 if (Ground(position, out float y)) position.y = y;
                 go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw + i * 17, 0));
+                field.Remember(nextId, item, position, yaw + i * 17);
                 field.sources.Add(new ResourceField.Source { id = nextId++, position = position, radius = .3f, item = item, remaining = 1, yield = 1, gatherTime = .65f, verb = "Pick up", label = Items.Get(item).name, visual = go });
             }
         }

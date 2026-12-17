@@ -106,9 +106,12 @@ namespace Primal.Gameplay
             var op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
             while (!op.isDone) yield return null;
             do { session = FindObjectOfType<GameplaySession>(); yield return null; } while (!session || !session.Ready || !session.Players.ContainsKey(0));
-            food = session.Food; builds = session.Buildings; player = session.Players[0]; pack = player.GetComponent<Inventory>();
+            food = session.Food; builds = session.Buildings; player = session.Players[0]; pack = player.GetComponent<Inventory>(); Teach(player);
             yield return new WaitForSeconds(.5f);
         }
+
+        /// <summary>The builder knows every engram: what is learned, and when, is not this check's business.</summary>
+        internal static void Teach(PlayerMotor player) { var known = player.GetComponent<PlayerKnowledge>().State.learned; foreach (var e in KnowledgeCatalog.Engrams) if (!known.Contains(e.id)) known.Add(e.id); }
 
         // The real thing: a temporary world written to disk, left, and loaded again; then deleted.
         IEnumerator Persistence()
@@ -160,7 +163,7 @@ namespace Primal.Gameplay
             Check(SpitPlaybackCheck(), "Guest tap and hold use the same continuous angular speed with staggered packet arrival");
             session = FindObjectOfType<GameplaySession>();
             while (session && (!session.Ready || !session.Players.ContainsKey(0))) yield return null;
-            player = session.Players[0]; pack = player.GetComponent<Inventory>();
+            player = session.Players[0]; pack = player.GetComponent<Inventory>(); Teach(player);
             var health = player.GetComponent<AnatomicalHealth>(); var survival = player.GetComponent<PlayerSurvival>();
             var butcher = player.GetComponent<PlayerButcher>(); var body = player.GetComponentInChildren<CharacterPresentation>();
             food = session.Food; builds = session.Buildings; var wildlife = session.Animals;

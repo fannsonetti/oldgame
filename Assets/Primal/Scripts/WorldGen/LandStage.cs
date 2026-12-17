@@ -54,8 +54,8 @@ namespace Primal.WorldGen
                 p = plan; int S(int k) => GenNoise.Stream(p.Seed, k);
                 seed = S(Continent); warpX = S(WarpX); warpY = S(WarpY); warpZ = S(WarpZ); strait = S(Strait); fold = S(FoldSea);
                 broken = p.Settings.fragmentation / 100.0; pitch = 2.9 - 2.1 * p.Settings.continents / 100.0; gain = .36 + .14 * broken;
-                octaves = 3; for (double wave = p.Surface.Radius / pitch / 8; wave > 50 && octaves < 9; wave /= 2) octaves++; // down to coves of about 50 m
-                Face();
+                octaves = 3; for (double wave = p.Globe / pitch / 8; wave > 50 && octaves < 9; wave /= 2) octaves++; // down to coves of about 50 m
+                if (!p.Flat) Face();
             }
 
             /// <summary>Tries a few dozen ways to turn the noise and keeps the one with the deepest sea at its shallowest fold point.</summary>
@@ -112,6 +112,7 @@ namespace Primal.WorldGen
 
             public double[] Fill(CancellationToken cancel)
             {
+                if (p.Flat) return Square(cancel);
                 var potential = new double[p.Cells]; double ring = FoldRadius(p), half = p.Surface.Half;
                 Rows(p.Rows, cancel, row =>
                 {
@@ -129,6 +130,27 @@ namespace Primal.WorldGen
                 });
                 return potential;
             }
+
+            /// <summary>A square world: the sea closes in around all four edges, and the middle leans towards land, so that there is
+            /// always one main landmass to arrive on.</summary>
+            double[] Square(CancellationToken cancel)
+            {
+                var potential = new double[p.Cells]; double side = p.N * (double)WorldPlan.Cell, rim = side * .03, shelf = Math.Max(150, side * .16);
+                // a nearly drowned world would break into crumbs without a stronger pull to the middle
+                double pull = .6 + .4 * Smooth(50, 80, p.Settings.sea);
+                Rows(p.Rows, cancel, row =>
+                {
+                    for (int i = row * p.N; i < (row + 1) * p.N; i++)
+                    {
+                        var (x, z) = p.Centre(i); double edge = p.Edge(x, z), cx = x / side * 2 - 1, cz = z / side * 2 - 1;
+                        double wander = edge + side * .16 * GenNoise.Fbm(fold, p.dirX[i] * 6, p.dirY[i] * 6, p.dirZ[i] * 6, 4);
+                        double v = Base(p.dirX[i], p.dirY[i], p.dirZ[i], octaves) * 1.7 + pull * (1 - cx * cx - cz * cz) - .5 * cx * cx * cz * cz;
+                        v -= .6 * (1 - Smooth(rim, rim + shelf, wander)) + 1.5 * (1 - Smooth(rim, rim + shelf * .3, edge)); if (edge < rim) v -= 50;
+                        potential[i] = v;
+                    }
+                });
+                return potential;
+            }
         }
 
         /// <summary>Metres around a fold point that should be open sea.</summary>
@@ -137,7 +159,7 @@ namespace Primal.WorldGen
         /// <summary>Groups of islands off the coasts. Their outlines are noise, never circles.</summary>
         static void Islands(WorldPlan p, double[] potential, double waterline, CancellationToken cancel)
         {
-            int isle = GenNoise.Stream(p.Seed, Isle), group = GenNoise.Stream(p.Seed, IsleGroup); double many = p.Settings.islands / 100.0, r = p.Surface.Radius / 330;
+            int isle = GenNoise.Stream(p.Seed, Isle), group = GenNoise.Stream(p.Seed, IsleGroup); double many = p.Settings.islands / 100.0, r = p.Globe / 330;
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
@@ -166,7 +188,7 @@ namespace Primal.WorldGen
         {
             int S(int k) => GenNoise.Stream(p.Seed, k);
             int range = S(Range), belt = S(RangeBelt), crag = S(Crag), character = S(Character), hill = S(Hill), plateau = S(Plateau), cliff = S(CliffCoast), detail = S(Detail), floor = S(Floor), valley = S(Valley);
-            double globe = p.Surface.Radius, rough = p.Settings.roughness / 100.0, mountains = p.Settings.mountains / 100.0;
+            double globe = p.Globe, rough = p.Settings.roughness / 100.0, mountains = p.Settings.mountains / 100.0;
             double peak = (125 + 110 * mountains) * Math.Min(1.15, .8 + globe / 9000), apart = Math.Max(700, Math.Min(1500, globe * .75)), width = 250 / apart;
             Rows(p.Rows, cancel, row =>
             {

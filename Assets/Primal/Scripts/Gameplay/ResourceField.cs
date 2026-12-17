@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Primal.Gameplay
 {
+    /// <summary>A source of a generated world that was used up: when it grows back (growth ticks), or 0 for never.</summary>
+    [System.Serializable]
+    public struct SpentSource { public int id; public long regrow; }
     [System.Serializable]
     public sealed class LooseStack { public int id; public ItemStack stack; public Vector3 at; public float yaw; }
 
@@ -137,6 +140,11 @@ namespace Primal.Gameplay
             foreach (var s in sources) if (s.remaining > 0 && loose.TryGetValue(s.id, out var l)) list.Add(l);
             return list;
         }
+        /// <summary>Generated worlds keep what came off the timber too; the preset map's saves stay as they are.</summary>
+        internal void Remember(int id, ItemId item, Vector3 at, float yaw)
+        {
+            if (World.Current.Generated) loose[id] = new LooseStack { id = id, stack = new ItemStack { item = item, count = 1 }, at = at, yaw = yaw };
+        }
         // ponytail: dropped stacks stay for good and each keeps its own mesh until the scene unloads; let plain materials rot away if worlds fill up
         public void SpawnItem(int id, ItemStack stack, Vector3 at, float yaw)
         {
@@ -207,6 +215,11 @@ namespace Primal.Gameplay
             if (SaveSystem.Current?.loose != null)
                 foreach (var l in SaveSystem.Current.loose)
                     if (!l.stack.Empty && Items.Known(l.stack.item)) { SpawnItem(l.id, l.stack, l.at, l.yaw); nextSpawnedItem = Mathf.Min(nextSpawnedItem, l.id - 1); }
+            if (World.Current.Generated && SaveSystem.Current != null)
+            {
+                Timber.Restore(SaveSystem.Current.timber, SaveSystem.Current.nextTimber);
+                foreach (int id in Timber.pieces.Keys) if (id < 0) nextDroppedLog = Mathf.Min(nextDroppedLog, id - 1);
+            }
             for (int i = sources.Count - 1; i >= 0; i--)
                 if (sources[i].IsBush && !InitBush(sources[i])) sources.RemoveAt(i);
         }

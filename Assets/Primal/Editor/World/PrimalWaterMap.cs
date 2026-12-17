@@ -70,7 +70,7 @@ namespace Primal.EditorTools
             }
             map.SetPixels32(pixels); map.Apply();
             EditorUtility.SetDirty(map); AssetDatabase.SaveAssets();
-            WaterMap.Bind();
+            World.Current.Reload(); WaterMap.Bind();
             // the water is seen from below too, and shallow water shows its bed
             var mat = AssetDatabase.LoadAssetAtPath<Material>(PrimalWorldGenerator.Folder + "/Water/Freshwater.mat");
             if (mat) PrimalWorldGenerator.SeeThrough(mat);

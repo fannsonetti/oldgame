@@ -47,7 +47,7 @@ namespace Primal.Planet
 
         IEnumerator Lead()
         {
-            Menu.Open<NewGamePage>(); yield return Until(() => Menu.Current is NewGamePage && !Menu.Busy, 10, "Create World opens"); Menu.Page<NewGamePage>().ChooseLand(true);
+            Menu.Open<NewGamePage>(); yield return Until(() => Menu.Current is NewGamePage && !Menu.Busy, 10, "Create World opens"); Menu.Page<NewGamePage>().ChooseLand(WorldGen.WorldMode.Planet);
             Menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "World name").text = "Menu trial"; Menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "Seed").text = "3"; yield return Rest(1.5f); Shot("create"); yield return Rest(.5f);
             Press("Create World"); yield return Until(() => Menu.Current is LobbyPage && !Menu.Busy, 10, "The world's lobby opens"); var save = lobby.World; Check(save != null && save.IsPlanet && save.world.generator > 0, "The world is a looping planet");
             yield return Until(() => lobby.Members.Count == 2, 60, "A guest joins the lobby"); yield return Rest(3); Shot("lobby"); yield return Rest(.5f);

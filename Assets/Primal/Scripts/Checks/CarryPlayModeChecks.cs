@@ -73,7 +73,7 @@ namespace Primal.Gameplay
             while (session && (!session.Ready || !session.Players.ContainsKey(0))) yield return null;
             var savedWorld = SaveSystem.Current; SaveSystem.Current = null;
             var food = session.Food;
-            var a = session.Players[0]; var pack = a.GetComponent<Inventory>(); var hands = a.GetComponent<PlayerInteraction>();
+            var a = session.Players[0]; CookingPlayModeChecks.Teach(a); var pack = a.GetComponent<Inventory>(); var hands = a.GetComponent<PlayerInteraction>();
             var savedSlots = (ItemStack[])pack.slots.Clone();
             Array.Clear(pack.slots, 0, pack.slots.Length); pack.Touch();
             var input = a.GetComponent<LocalPlayerInput>(); bool enabled = input.enabled; input.enabled = false;

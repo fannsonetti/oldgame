@@ -69,7 +69,7 @@ namespace Primal.Gameplay
             Directory.CreateDirectory(Folder);
             session = FindObjectOfType<GameplaySession>();
             while (session && (!session.Ready || !session.Players.ContainsKey(0))) yield return null;
-            var player = session.Players[0]; var pack = player.GetComponent<Inventory>(); var butcher = player.GetComponent<PlayerButcher>();
+            var player = session.Players[0]; CookingPlayModeChecks.Teach(player); var pack = player.GetComponent<Inventory>(); var butcher = player.GetComponent<PlayerButcher>();
             food = session.Food; builds = session.Buildings; var wildlife = session.Animals;
             var savedSlots = (ItemStack[])pack.slots.Clone();
             var savedWorld = SaveSystem.Current; SaveSystem.Current = null;   // nothing from here reaches the world file

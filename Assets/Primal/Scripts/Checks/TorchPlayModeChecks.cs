@@ -37,7 +37,7 @@ namespace Primal.Gameplay
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube); floor.transform.position = new Vector3(0, 499.9f, 0); floor.transform.localScale = new Vector3(80, .2f, 80);
             var eye = new GameObject("Torch camera").AddComponent<Camera>(); eye.CopyFrom(Camera.main); eye.enabled = false; eye.fieldOfView = 32; eye.nearClipPlane = .05f;
             float step = Time.captureDeltaTime; Time.captureDeltaTime = 1f / 60;
-            var player = session.Players[0]; var hands = player.GetComponent<PlayerInteraction>(); var input = player.GetComponent<LocalPlayerInput>();
+            var player = session.Players[0]; CookingPlayModeChecks.Teach(player); var hands = player.GetComponent<PlayerInteraction>(); var input = player.GetComponent<LocalPlayerInput>();
             var pack = player.GetComponent<Inventory>(); var hud = FindObjectOfType<GameplayHud>(); var mine = player.GetComponentInChildren<CharacterPresentation>();
             var saved = (ItemStack[])pack.slots.Clone(); var home = player.transform.position; var facing = player.transform.rotation;
 

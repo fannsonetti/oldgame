@@ -18,16 +18,8 @@ namespace Primal
         /// <summary>Regions the Early Access build has finished. The frontier wall encloses them; add a biome here once it is developed.</summary>
         public static readonly HashSet<int> Developed = new HashSet<int> { Biomes.Grassland };
 
-        static byte[] map;
-        /// <summary>The baked grid, row-major from the terrain's south-west corner; null if it has not been baked.</summary>
-        public static byte[] Map
-        {
-            get
-            {
-                if (map == null) { var asset = Resources.Load<TextAsset>("World/Regions"); if (asset && asset.bytes.Length == Res * Res) map = asset.bytes; }
-                return map;
-            }
-        }
+        /// <summary>The current world's grid, row-major from the terrain's south-west corner; null if it has not been baked.</summary>
+        public static byte[] Map => World.Current.Regions;
 
         /// <summary>Grid cell under a world position, clamped to the terrain.</summary>
         public static int Cell(Terrain terrain, Vector3 world)
@@ -37,9 +29,9 @@ namespace Primal
             return j * Res + i;
         }
 
-        public static byte At(Terrain terrain, Vector3 world) => Map != null ? Map[Cell(terrain, world)] : Sea;
+        public static byte At(Terrain terrain, Vector3 world) { var map = Map; return map != null ? map[Cell(terrain, world)] : Sea; }
 
-        public static bool IsDeveloped(int region) => Developed.Contains(region);
+        public static bool IsDeveloped(int region) => World.Current.IsDeveloped(region);
 
         public static string Name(int region) =>
             region == Sea ? "Sea" : region == Archipelago ? "Archipelago" : region == Biomes.Snow ? "Alpine Plateau" : region == Biomes.Volcanic ? "Volcanic Island"

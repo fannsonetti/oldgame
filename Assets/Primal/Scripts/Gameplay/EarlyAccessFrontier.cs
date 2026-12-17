@@ -30,6 +30,7 @@ namespace Primal.Gameplay
         System.Collections.IEnumerator Build()
         {
             while (!Terrain.activeTerrain) yield return null;
+            if (!World.Current.Frontier) { enabled = false; yield break; } // a generated world is open to its edges
             var terrain = Terrain.activeTerrain;
             if (WorldRegions.Map == null) { Debug.LogWarning("[Primal] Resources/World/Regions.bytes is missing: no Early Access frontier."); yield break; }
             var material = Resources.Load<Material>("FrontierWall");
