@@ -8,7 +8,7 @@ namespace Primal.Planet
 {
     /// <summary>
     /// The looping planet on its own, outside the game: opens a world and lets one walk it, or runs a trial named on the command line
-    /// (-planet walk|ride|perf|host|guest) or by the editor menus. WASD and mouse, Shift sprints, Space jumps, hold F for speed,
+    /// (-planet walk|perf|look|host|guest) or by the editor menus. WASD and mouse, Shift sprints, Space jumps, hold F for speed,
     /// E fells the nearest tree, B places a block, G rolls a ball, 1-5 travel to the start, the poles, a fold and the far side.
     /// </summary>
     [DefaultExecutionOrder(100)]
