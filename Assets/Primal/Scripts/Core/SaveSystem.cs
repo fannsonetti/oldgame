@@ -40,8 +40,14 @@ namespace Primal
         public string seed;
         /// <summary>How this world's land is made. Saves from before procedural worlds have none and open as the preset map.</summary>
         public WorldGen.WorldSettings world = new WorldGen.WorldSettings();
-        /// <summary>True for a looping planet, false for the handcrafted map.</summary>
-        public bool IsPlanet => world != null && world.mode == WorldGen.WorldMode.Procedural;
+        /// <summary>True for a world generated from its seed and sliders.</summary>
+        public bool IsProcedural => world != null && world.mode == WorldGen.WorldMode.Procedural;
+        /// <summary>Checksum of the generated land. A computer that makes anything else from the same seed may not play in this world.</summary>
+        public string land;
+        /// <summary>Why this world cannot be opened by this version of the game; null when it can.</summary>
+        public string Unplayable => (IsProcedural || IsPlanet) && world.generator != WorldGen.WorldGenerator.Version ? "This world was made with a different version of the game and cannot be opened." : null;
+        /// <summary>True for the looping planet prototype.</summary>
+        public bool IsPlanet => world != null && world.mode == WorldGen.WorldMode.Planet;
         /// <summary>What players changed on a looping planet, and where they were. Empty on the handcrafted map.</summary>
         public Planet.PlanetState planet = new Planet.PlanetState();
         public CharacterKind character;
@@ -87,6 +93,11 @@ namespace Primal
         public List<Gameplay.LandmarkState> landmarks = new List<Gameplay.LandmarkState>();
         /// <summary>Stacks lying loose in the world. In memory this stays as the session began, like <see cref="landmarks"/>.</summary>
         public List<Gameplay.LooseStack> loose = new List<Gameplay.LooseStack>();
+        /// <summary>Generated worlds only: timber and stumps, the next timber id, and what was taken from the land. In memory these stay as
+        /// the session began, like <see cref="landmarks"/>.</summary>
+        public List<Gameplay.TimberRecord> timber = new List<Gameplay.TimberRecord>();
+        public int nextTimber;
+        public List<Gameplay.SpentSource> spent = new List<Gameplay.SpentSource>();
         public Gameplay.FoodData carriedCarcass;
         public float sickness;
         /// <summary>The file owner's wetness and exposure; see <see cref="Survivor.wetness"/>.</summary>

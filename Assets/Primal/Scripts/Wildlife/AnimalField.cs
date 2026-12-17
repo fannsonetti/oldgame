@@ -99,9 +99,19 @@ namespace Primal.Gameplay
             for (int tries = 0; tries < 8; tries++)
             {
                 if (!Ground(kind, out p, near)) return false;
-                if (Random.value < kind.population.ForBiome(BiomeName(p)).weight) return true;
+                if (Lives(kind, p) && Random.value < kind.population.ForBiome(BiomeName(p)).weight) return true;
             }
             p = default; return false;
+        }
+
+        /// <summary>A generated world is open everywhere, so a species keeps to the biomes its data lists, or to grassland if it lists none.</summary>
+        bool Lives(AnimalSpecies kind, Vector3 p)
+        {
+            if (!World.Current.Generated || !Terrain.activeTerrain) return true;
+            int region = WorldRegions.At(Terrain.activeTerrain, p); if (region >= Biomes.Count) return false;
+            if (kind.population.biomes.Length == 0) return region == Biomes.Grassland;
+            foreach (var rule in kind.population.biomes) if (rule.biome == Biomes.All[region].name) return true;
+            return false;
         }
 
         string BiomeName(Vector3 p) => Terrain.activeTerrain ? Biomes.At(Terrain.activeTerrain, p).name : null;
@@ -194,7 +204,7 @@ namespace Primal.Gameplay
             var local = p - terrain.transform.position;
             var size = terrain.terrainData.size;
             return local.x >= 0 && local.z >= 0 && local.x < size.x && local.z < size.z &&
-                p.y > MapPanel.SeaLevel + .8f && WorldRegions.At(terrain, p) == Biomes.Grassland;
+                p.y > MapPanel.SeaLevel + .8f && WorldRegions.IsDeveloped(WorldRegions.At(terrain, p));
         }
 
         bool Nearest(Vector3 from, out PlayerMotor player, out float distance)

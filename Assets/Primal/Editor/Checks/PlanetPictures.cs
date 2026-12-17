@@ -19,7 +19,7 @@ namespace Primal.EditorTools
             var sizes = new[] { 4, 32, 64, 128 };
             for (int s = 0; s < sizes.Length; s++)
             {
-                var settings = WorldSettings.Procedural(); settings.sizeKm2 = sizes[s];
+                var settings = WorldSettings.Planet(); settings.sizeKm2 = sizes[s];
                 Sheet("planets-" + sizes[s].ToString(CultureInfo.InvariantCulture) + "km2", settings, new[] { 1, 2, 3, 4 });
             }
             Debug.Log("[Planet pictures] Drawn to Temp/PrimalValidation/Planet");

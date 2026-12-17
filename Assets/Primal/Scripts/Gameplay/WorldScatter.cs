@@ -142,6 +142,10 @@ namespace Primal.Gameplay
                     if (strain?.Valid == true) strains[strain.patch] = strain;
             if (SaveSystem.Current?.gatheredPlants != null)
                 foreach (var plant in SaveSystem.Current.gatheredPlants) gatheredPlants.Add((plant.x, plant.z, plant.item));
+            if (World.Current.Generated && SaveSystem.Current?.spent != null)
+                foreach (var s in SaveSystem.Current.spent)
+                    if (s.regrow == 0) spent[s.id] = (0, float.PositiveInfinity);
+                    else if (s.regrow > field.GrowthTicks) spent[s.id] = (0, field.GrowthSeconds + (s.regrow - field.GrowthTicks) / (float)System.TimeSpan.TicksPerSecond);
             field.Used += RememberPlant;
             origin = terrain.transform.position;
             across = Mathf.CeilToInt(terrain.terrainData.size.x / Chunk);
@@ -577,7 +581,7 @@ namespace Primal.Gameplay
                 Mix(weight, splat, sz, sx);
                 bool meadow = plan != null && WorldRegions.At(terrain, new Vector3(x, 0, z)) == Biomes.Grassland;
                 float open = 0;
-                if (meadow && Zoned(plan, x, z, out open)) continue; // a landmark stands here
+                if ((meadow || World.Current.Generated && zonesHere.Count > 0) && Zoned(plan, x, z, out open)) continue; // a landmark stands here
                 float trees = weight[0], bushes = weight[1], rocks = weight[2];
                 // groves and glades; varied sizes come from the prototype heights and the scale roll
                 trees *= Mathf.Clamp(Mathf.PerlinNoise(x / 55 + 211, z / 55 + 97) * 3 - .6f, .1f, 1.6f);
@@ -611,6 +615,14 @@ namespace Primal.Gameplay
 
                 var item = new Item { id = IdBase + (c.z * across + c.x) * PerChunk + slot, at = new Vector3(x, y, z), yaw = yaw, scale = .9f + .2f * size };
                 float r = roll / area;
+                if (World.Current.Generated)
+                {
+                    // rocks, sticks and flint take their share first, so the vegetation setting cannot crowd them out or add to them
+                    if ((r -= rocks) < 0) { item.kind = Kind.Rock; item.scale = .25f + Mathf.Pow(size, 2.4f) * 2.1f; goto grown; }
+                    if ((r -= sticks) < 0) { item.kind = Kind.Stick; item.scale = 1; goto grown; }
+                    if ((r -= flint) < 0) { item.kind = Kind.Flint; item.scale = 1; goto grown; }
+                    rocks = sticks = flint = 0; r /= World.Current.Vegetation;
+                }
                 if ((r -= trees) < 0)
                 {
                     // shares are already weighted by the biome mix: dead, then acacia, tall canopy, conifer, broadleaf
@@ -637,6 +649,7 @@ namespace Primal.Gameplay
                 else if ((r -= .05f * (splat[sz, sx, Biomes.Grassland] + splat[sz, sx, Biomes.Woodland] + splat[sz, sx, Biomes.Swamp])) < 0) item.kind = Kind.Herb;
                 else if (!meadow && (r -= .12f * (splat[sz, sx, Biomes.Woodland] + splat[sz, sx, Biomes.Taiga] + splat[sz, sx, Biomes.Rainforest])) < 0) item.kind = Kind.Mushroom;
                 else continue;
+                grown:
                 // reeds stand at the waterline, the rest on dry ground; in the swamp, trees and roots wade up to half a metre deep
                 bool wades = wet > .4f && (item.kind == Kind.Broadleaf || item.kind == Kind.Dead || item.kind == Kind.Tall || item.kind == Kind.Roots || item.kind == Kind.Reed);
                 if (above < (wades ? (item.kind == Kind.Reed ? .1f : -.1f) : item.kind == Kind.Reed ? .45f : .9f)) continue;
@@ -715,6 +728,8 @@ namespace Primal.Gameplay
             }
             bool waterside = zone.kind == "reeds" || zone.kind == "bankstones" || zone.kind == "reedbed" || zone.kind == "sedge" || zone.kind == "lilies" || zone.kind == "gravel" || zone.kind == "driftwood";
             var rng = new System.Random(unchecked(env.seed * 7919 + index * 104729 + 17)); var data = terrain.terrainData;
+            if (zone.kind != "flint" && zone.kind != "stone" && zone.kind != "sticks" && zone.kind != "bones" && zone.kind != "bankstones" && zone.kind != "gravel" && zone.kind != "driftwood")
+                density *= World.Current.Vegetation;
             int tries = Mathf.Min(4000, Mathf.RoundToInt(density * Mathf.PI * zone.r * zone.r));
             float x0 = origin.x + c.x * Chunk, z0 = origin.z + c.z * Chunk;
             for (int n = 0; n < tries; n++)
@@ -1144,6 +1159,24 @@ namespace Primal.Gameplay
                 field.DropStack(new ItemStack { item = strain.shape, count = 1, mushroom = strain }, spot, Random.Range(0f, 360f));
             }
             return $"Spawned a cluster of {count} mushrooms.";
+        }
+
+        /// <summary>For the save of a generated world: everything taken from it, and when what grows back does.</summary>
+        public List<SpentSource> CaptureSpent()
+        {
+            var present = new HashSet<ResourceField.Source>(field.sources); var now = new Dictionary<int, float>();
+            foreach (var s in spent) if (s.Value.remaining <= 0) now[s.Key] = s.Value.regrowAt;
+            foreach (var c in cells.Values)
+                foreach (var s in c.sources)
+                    if (s.IsBush) continue;
+                    else if (!present.Contains(s)) now[s.id] = float.PositiveInfinity;
+                    else if (s.remaining <= 0) now[s.id] = s.regrowAt;
+                    else now.Remove(s.id);
+            foreach (int id in field.Timber.NaturalGone) now[id] = float.PositiveInfinity;
+            var list = new List<SpentSource>(now.Count);
+            foreach (var s in now)
+                list.Add(new SpentSource { id = s.Key, regrow = float.IsPositiveInfinity(s.Value) ? 0 : field.GrowthTicks + (long)((s.Value - field.GrowthSeconds) * System.TimeSpan.TicksPerSecond) });
+            return list;
         }
 
         void Lower(Cell c)

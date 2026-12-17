@@ -226,12 +226,14 @@ namespace Primal.Gameplay
             if (localSurvival) save.mushroomDoses = localSurvival.MushroomDoses.Save(Time.timeAsDouble);
             // landmarks: the file gets the live state, while the copy in memory keeps the session's start, which a guest joining
             // later receives and replays this session's blows onto
-            var landmarksAtStart = save.landmarks; var looseAtStart = save.loose;
+            var landmarksAtStart = save.landmarks; var looseAtStart = save.loose; var timberAtStart = save.timber; int nextTimberAtStart = save.nextTimber; var spentAtStart = save.spent;
+            if (ResourceNodes && Scatter && HasWorldAuthority && World.Current.Generated)
+            { save.timber = ResourceNodes.Timber.Capture(); save.nextTimber = ResourceNodes.Timber.NextId; save.spent = Scatter.CaptureSpent(); }
             if (ResourceNodes && HasWorldAuthority) save.loose = ResourceNodes.CaptureLoose(); // the same for loose stacks
             if (ResourceNodes && ResourceNodes.Landmarks && HasWorldAuthority) save.landmarks = ResourceNodes.Landmarks.Capture();
             if (Animals && HasWorldAuthority) save.animals = Animals.Capture();
             try { SaveSystem.Write(save); } catch (System.Exception e) { Debug.LogError("[Primal] Could not save world: " + e.Message); }
-            finally { save.landmarks = landmarksAtStart; save.loose = looseAtStart; }
+            finally { save.landmarks = landmarksAtStart; save.loose = looseAtStart; save.timber = timberAtStart; save.nextTimber = nextTimberAtStart; save.spent = spentAtStart; }
         }
         internal PlayerRest Rest(int slot) => rests.TryGetValue(slot, out var rest) ? rest : null;
 

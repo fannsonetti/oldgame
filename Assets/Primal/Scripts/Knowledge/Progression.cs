@@ -42,7 +42,7 @@ namespace Primal.Gameplay
         {
             name = null;
             bool Near(Vector3 there, float radius) => new Vector2(there.x - at.x, there.z - at.z).sqrMagnitude <= radius * radius;
-            foreach (var p in Rules.places)
+            if (!World.Current.Generated) foreach (var p in Rules.places) // places on the handcrafted map
                 if (!state.found.Contains(p.id) && Near(new Vector3(p.x, 0, p.z), p.radius)) { state.found.Add(p.id); name = p.name; return p.xp; }
             if (!landmarks) return 0;
             foreach (var e in landmarks.All)

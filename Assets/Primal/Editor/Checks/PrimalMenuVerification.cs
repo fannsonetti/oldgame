@@ -72,6 +72,7 @@ namespace Primal.EditorTools
         MenuController menu;
         MenuButton Find(string name) => menu.Current.GetComponentsInChildren<MenuButton>().First(b => b.name == name);
         IEnumerator Wait(float seconds = 1.6f) { yield return new WaitForSecondsRealtime(seconds); }
+        IEnumerator Until(Func<bool> done) { for (float end = Time.realtimeSinceStartup + 8; !done() && Time.realtimeSinceStartup < end;) yield return null; }
         IEnumerator Shot(string name)
         {
             ScreenCapture.CaptureScreenshot(Path.GetFullPath($".impeccable/review/{name}.png"));
@@ -103,9 +104,26 @@ namespace Primal.EditorTools
             menu.Page<NewGamePage>().Choose(2);
             yield return Wait(.5f);
             yield return Shot("create-world");
+            // procedural: the newest request wins, a closed page draws nothing, and what is saved is what the sliders say
+            var page = menu.Page<NewGamePage>(); page.ChooseLand(WorldGen.WorldMode.Procedural); yield return Until(() => !page.Preview.Busy);
+            Check(page.Preview.Plan != null && !string.IsNullOrEmpty(menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "Seed").text), "Choosing procedural fills in a seed and draws its world");
+            yield return Shot("create-procedural");
+            int drawn = 0; Action<WorldGen.WorldPlan> count = _ => drawn++; page.Preview.Ready += count; var asked = page.Settings;
+            foreach (int size in new[] { 4, 16, 36 }) { asked.sizeKm2 = size; page.Preview.Request(5, asked); }
+            yield return Until(() => !page.Preview.Busy); Check(drawn == 1 && page.Preview.Plan.Settings.sizeKm2 == 36, $"Only the newest preview is drawn ({drawn})"); page.Preview.Ready -= count;
+            var before = page.Preview.Plan; asked.sizeKm2 = 64; page.Preview.Request(6, asked, true); yield return Wait(.1f); menu.Back(); yield return Wait(2); Check(page.Preview.Plan == before && !page.Preview.Busy, "Leaving the page drops an unfinished preview");
+            menu.Open<NewGamePage>(); yield return Wait(); page.ChooseLand(WorldGen.WorldMode.Procedural); string made = testName + "p";
+            menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "World name").text = made; menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "Seed").text = " -77 ";
+            var sliders = menu.Current.GetComponentsInChildren<MenuSlider>(); Check(sliders.Length == 10, "Ten sliders"); sliders.First(s => s.name == "Sea Level").SetValue(70, true); sliders.First(s => s.name == "World Size").SetValue(4, true);
+            Find("Create World").OnSubmit(null); yield return Wait(2.5f); // before the preview could follow
+            var grown = SaveSystem.ListSaves().FirstOrDefault(s => s.worldName == made);
+            Check(grown != null && grown.IsProcedural && grown.world.sea == 70 && grown.world.sizeKm2 == 4 && grown.world.generator == WorldGen.WorldGenerator.Version && grown.seed == "-77" && menu.Current is LobbyPage, "Create saves the sliders on screen");
+            if (grown != null) { grown.world.generator = 999; menu.StartGame(grown); yield return Wait(1); Check(menu.Current is LobbyPage && !menu.Busy, "A world from another generator version stays shut"); SaveSystem.Delete(grown); }
+            menu.Back(); yield return Wait(); menu.Open<NewGamePage>(); yield return Wait();
+            menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "World name").text = testName; page.Choose(2); Check(page.Land == WorldGen.WorldMode.Preset, "The page opens on the handcrafted map");
             Find("Create World").OnSubmit(null); yield return Wait(2.5f);
             var world = SaveSystem.ListSaves().FirstOrDefault(s => s.worldName == testName);
-            Check(world != null && world.difficulty == 2 && menu.Current is LobbyPage, "Creating a world saves the preset and enters its lobby");
+            Check(world != null && world.difficulty == 2 && !world.IsProcedural && !world.IsPlanet && menu.Current is LobbyPage, "Creating a world saves the preset and enters its lobby");
             if (world == null) { Finish(previousAppearance, previousDifficulty); yield break; }
             Check(Find("Enter World").interactable, "A solo player can enter immediately");
             yield return Shot("lobby-new-player");

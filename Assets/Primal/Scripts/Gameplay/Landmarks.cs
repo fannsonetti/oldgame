@@ -92,6 +92,8 @@ namespace Primal.Gameplay
         /// <summary>Host: a landmark grew back at this offset from home; tell the others.</summary>
         public System.Action<int, float, float> Regrown;
         public IEnumerable<Entry> All => entries.Values;
+        /// <summary>Whether a piece of timber is a landmark's own: the log or bridge itself, or a notable tree's stump or top.</summary>
+        public bool Owns(int piece) => entries.ContainsKey(piece) || entries.TryGetValue(piece - 1, out var e) && e.tree || entries.TryGetValue(piece - 2, out e) && e.tree;
         public Entry Get(int id) => entries.TryGetValue(id, out var e) ? e : null;
         double Today => field.clock != null ? field.clock.Day + field.clock.Phase : 0;
 

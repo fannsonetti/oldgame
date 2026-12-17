@@ -38,12 +38,12 @@ namespace Primal.EditorTools
         {
             var old = JsonUtility.FromJson<SaveData>("{\"id\":\"x\",\"seed\":\"7\",\"version\":6}");
             Check(old.world != null && old.world.mode == WorldMode.Preset, "A save without settings is the preset map");
-            var s = WorldSettings.Procedural(); s.sizeKm2 = 37; s.sea = 61;
+            var s = WorldSettings.Planet(); s.sizeKm2 = 37; s.sea = 61;
             var back = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(new SaveData { world = s }));
             Check(back.world.Same(s), "Settings survive saving");
-            Check(!WorldSettings.Procedural().Same(s), "Different settings are told apart");
+            Check(!WorldSettings.Planet().Same(s), "Different settings are told apart");
             Check(new PlanetSurface(16).Period == 5632, "16 km2 repeats every 5632 m");
-            var wild = new WorldSettings { mode = WorldMode.Procedural, sizeKm2 = 900, sea = -5, vegetation = 0 }.Clamped();
+            var wild = new WorldSettings { mode = WorldMode.Planet, sizeKm2 = 900, sea = -5, vegetation = 0 }.Clamped();
             Check(wild.sizeKm2 == 128 && wild.sea == 15 && wild.vegetation == 25, "Out-of-range settings are clamped");
             Check(SaveSystem.SeedToInt("-12") == -12 && SaveSystem.SeedToInt("0") == 0, "Numeric seeds are used as they are");
             Check(SaveSystem.SeedToInt("ab") == (23 * 31 + 'a') * 31 + 'b', "Word seeds keep their formula");
@@ -98,7 +98,7 @@ namespace Primal.EditorTools
 
         static WorldSettings With(string field, int value)
         {
-            var s = WorldSettings.Procedural();
+            var s = WorldSettings.Planet();
             if (field != null) typeof(WorldSettings).GetField(field).SetValue(s, value);
             return s;
         }
@@ -133,8 +133,8 @@ namespace Primal.EditorTools
         static void Land()
         {
             var first = Plan(1);
-            Check(first.Checksum == WorldGenerator.Build(1, WorldSettings.Procedural()).Checksum, "The same seed and settings give the same world");
-            Check(first.Checksum == Task.Run(() => WorldGenerator.Build(1, WorldSettings.Procedural())).Result.Checksum, "A background thread gives the same world");
+            Check(first.Checksum == WorldGenerator.Build(1, WorldSettings.Planet()).Checksum, "The same seed and settings give the same world");
+            Check(first.Checksum == Task.Run(() => WorldGenerator.Build(1, WorldSettings.Planet())).Result.Checksum, "A background thread gives the same world");
             Check(first.Checksum != Plan(2).Checksum, "Different seeds give different worlds");
             Check(first.N == 352 && first.Rows == 176, "16 km2 is 352 x 176 cells");
             bool both = true; for (int i = 0; i < first.Cells; i++) { var (x, z) = first.Centre(i); both &= first.Index(x, z) == i && first.Index(-x, -z) == i && first.Index(x + 3 * first.Surface.Period, z) == i; }
@@ -175,7 +175,7 @@ namespace Primal.EditorTools
             Check(broken < whole * .8, $"Fragmentation breaks land up (the largest holds {whole / Seeds} % to {broken / Seeds} %)");
 
             var stop = new CancellationTokenSource(); stop.Cancel(); bool stopped = false;
-            try { WorldGenerator.Build(1, WorldSettings.Procedural(), stop.Token); } catch (OperationCanceledException) { stopped = true; }
+            try { WorldGenerator.Build(1, WorldSettings.Planet(), stop.Token); } catch (OperationCanceledException) { stopped = true; }
             Check(stopped, "Building can be cancelled");
         }
 
@@ -276,7 +276,7 @@ namespace Primal.EditorTools
             Check(starts == Seeds, $"Every world starts on gentle grassland ({starts} of {Seeds})");
             Check(near == Seeds, $"Fresh water lies within 500 m of every start ({near} of {Seeds})");
             var rules = BiomeRules.All.Concat(new[] { new BiomeRule { paint = Biomes.Volcanic, tempMax = 1, wetMax = 1, highest = 999, slopeMax = 90, weight = 9 } }).ToArray();
-            var extra = WorldGenerator.Build(1, WorldSettings.Procedural(), default, rules); Check(extra.region.Any(r => r == Biomes.Volcanic), "A new biome needs one new rule and no other change");
+            var extra = WorldGenerator.Build(1, WorldSettings.Planet(), default, rules); Check(extra.region.Any(r => r == Biomes.Volcanic), "A new biome needs one new rule and no other change");
         }
 
         static void Sizes()

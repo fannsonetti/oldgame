@@ -24,16 +24,9 @@ namespace Primal
         public Landmark[] landmarks = new Landmark[0];
         public Zone[] zones = new Zone[0];
 
-        static GrasslandPlan current; static bool loaded;
-        public static GrasslandPlan Current
-        {
-            get
-            {
-                if (!loaded) { loaded = true; var a = Resources.Load<TextAsset>("World/GrasslandFeatures"); if (a) current = JsonUtility.FromJson<GrasslandPlan>(a.text); }
-                return current;
-            }
-        }
-        public static void Reload() => loaded = false;
+        /// <summary>The current world's plan.</summary>
+        public static GrasslandPlan Current => World.Current.Features;
+        public static void Reload() => World.Current.Reload();
 
         /// <summary>Indices of the zones that reach into a rectangle.</summary>
         public void Overlapping(float x0, float z0, float x1, float z1, List<int> into)

@@ -2,7 +2,8 @@ using System;
 
 namespace Primal.WorldGen
 {
-    public enum WorldMode { Preset = 0, Procedural = 1 }
+    /// <summary>Saved as a number. 1 has always been the looping planet prototype, so worlds made with it keep opening as one.</summary>
+    public enum WorldMode { Preset = 0, Planet = 1, Procedural = 2 }
 
     /// <summary>
     /// What a world was made from, beside its seed. Saved in <see cref="SaveData.world"/>; a save without it is the handcrafted
@@ -11,7 +12,7 @@ namespace Primal.WorldGen
     [Serializable]
     public sealed class WorldSettings
     {
-        public const int MinSize = 4, MaxSize = 128, MinSea = 15, MaxSea = 80, MinVegetation = 25, MaxVegetation = 200;
+        public const int MinSize = 4, MaxSize = 64, MaxPlanet = 128, Chunk = 64, MinSea = 15, MaxSea = 80, MinVegetation = 25, MaxVegetation = 200;
 
         public WorldMode mode;
         /// <summary>The <see cref="WorldGenerator"/> version that made the world; 0 for the preset map.</summary>
@@ -24,9 +25,20 @@ namespace Primal.WorldGen
         /// <summary>The settings the Create World page starts from.</summary>
         public static WorldSettings Procedural() => new WorldSettings
         {
-            mode = WorldMode.Procedural, sizeKm2 = 16, sea = 50, continents = 50, fragmentation = 35, roughness = 30, mountains = 40,
+            mode = WorldMode.Procedural, sizeKm2 = 16, sea = 45, continents = 50, fragmentation = 35, roughness = 40, mountains = 40,
             temperature = 50, humidity = 50, vegetation = 100, rivers = 50, islands = 35,
         };
+
+        /// <summary>The looping planet prototype's settings.</summary>
+        public static WorldSettings Planet() => new WorldSettings
+        {
+            mode = WorldMode.Planet, sizeKm2 = 16, sea = 50, continents = 50, fragmentation = 35, roughness = 30, mountains = 40,
+            temperature = 50, humidity = 50, vegetation = 100, rivers = 50, islands = 35,
+        };
+
+        /// <summary>A square world's width in 64 m chunks, and in metres.</summary>
+        public int Chunks => (int)Math.Floor(1000 * Math.Sqrt(sizeKm2) / Chunk + .5);
+        public int Side => Chunks * Chunk;
 
         public WorldSettings Copy() => (WorldSettings)MemberwiseClone();
 
@@ -34,7 +46,7 @@ namespace Primal.WorldGen
         public WorldSettings Clamped()
         {
             var s = Copy();
-            s.sizeKm2 = Limit(sizeKm2, MinSize, MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
+            s.sizeKm2 = Limit(sizeKm2, MinSize, mode == WorldMode.Planet ? MaxPlanet : MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
             s.continents = Limit(continents, 0, 100); s.fragmentation = Limit(fragmentation, 0, 100); s.roughness = Limit(roughness, 0, 100); s.mountains = Limit(mountains, 0, 100);
             s.temperature = Limit(temperature, 0, 100); s.humidity = Limit(humidity, 0, 100);
             s.rivers = Limit(rivers, 0, 100); s.islands = Limit(islands, 0, 100);

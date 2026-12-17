@@ -11,11 +11,12 @@ namespace Primal
     /// </summary>
     public static class WaterMap
     {
-        // ponytail: the Early Access rectangle only; waters outside it need a wider (or tiled) map when the frontier opens
+        // ponytail: the Early Access rectangle only; the handcrafted map's waters outside it need a wider (or tiled) map when the
+        // frontier opens. A generated world brings a grid of its own (World.Current.Water).
         public const int X0 = -800, Z0 = -1150, Width = 1800, Height = 2750;
         public const float LevelBase = -128, LevelRange = 512;
         public const string ResourcePath = "World/WaterMap";
-        static Color32[] texels;
+        static WaterGrid grid;
 
 #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod] static void BindInEditor() { UnityEditor.EditorApplication.delayCall += Bind; UnityEditor.EditorApplication.update += BindGround; }
@@ -24,10 +25,9 @@ namespace Primal
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Bind()
         {
-            var map = Resources.Load<Texture2D>(ResourcePath);
-            texels = map ? map.GetPixels32() : null;
+            grid = World.Current.Water; var map = grid?.texture;
             Shader.SetGlobalTexture("_PrimalWaterMap", map ? map : Texture2D.blackTexture);
-            Shader.SetGlobalVector("_PrimalWaterRect", map ? new Vector4(X0, Z0, 1f / Width, 1f / Height) : Vector4.zero);
+            Shader.SetGlobalVector("_PrimalWaterRect", map ? new Vector4(grid.x0, grid.z0, 1f / (grid.width * grid.cell), 1f / (grid.height * grid.cell)) : Vector4.zero);
             BindBedTextures();
         }
 
@@ -50,10 +50,10 @@ namespace Primal
         public static bool TryGet(float x, float z, out float level, out float speed, out bool open)
         {
             level = speed = 0; open = false;
-            if (texels == null) return false;
-            int i = Mathf.FloorToInt(x - X0), j = Mathf.FloorToInt(z - Z0);
-            if (i < 0 || j < 0 || i >= Width || j >= Height) return false;
-            var t = texels[j * Width + i]; if (t.a == 0) return false;
+            var g = grid; if (g == null) return false;
+            int i = Mathf.FloorToInt((x - g.x0) / g.cell), j = Mathf.FloorToInt((z - g.z0) / g.cell);
+            if (i < 0 || j < 0 || i >= g.width || j >= g.height) return false;
+            var t = g.texels[j * g.width + i]; if (t.a == 0) return false;
             level = (t.r * 256 + t.g) / 65535f * LevelRange + LevelBase; speed = t.b / 255f; open = t.a > 200;
             return true;
         }

@@ -26,7 +26,9 @@ namespace Primal
         public string gameSceneName = "Game";
         [Tooltip("Scene for worlds made as a looping planet. Must be in Build Settings.")]
         public string planetSceneName = "PlanetPrototype";
-        string SceneOf(SaveData save) => save != null && save.IsPlanet ? planetSceneName : gameSceneName;
+        /// <summary>Scene for worlds generated from a seed. Must be in Build Settings.</summary>
+        public const string ProceduralScene = "GameProcedural";
+        string SceneOf(SaveData save) => save == null ? gameSceneName : save.IsProcedural ? ProceduralScene : save.IsPlanet ? planetSceneName : gameSceneName;
 
         [Header("Look & sound")]
         public Font serifFont;
@@ -168,7 +170,9 @@ namespace Primal
             if (busy) return;
             if (!CanManageWorlds) { ShowStatus("Only the party leader can start a world."); return; }
             if (!lobby.PartyReady) { ShowStatus("Waiting for everyone to ready up."); return; }
+            if (save.Unplayable != null) { ShowStatus(save.Unplayable); return; }
             if (!Application.CanStreamedLevelBeLoaded(SceneOf(save))) { ShowStatus($"World saved. Gameplay scene '{SceneOf(save)}' is not configured."); return; }
+            if (save.IsProcedural && string.IsNullOrEmpty(save.land)) save.land = Procedural.ProceduralWorld.LandOf(WorldGen.WorldGenerator.Make(SaveSystem.SeedToInt(save.seed), save.world)); // guests compare theirs with it
             if (!lobby.PrepareWorld(save, out var error)) { ShowStatus(error); return; }
             save.lastPlayedTicks = System.DateTime.UtcNow.Ticks;
             foreach (var member in lobby.Members) save.Remember(member.id, member.username, member.character, member.appearance);
@@ -190,9 +194,22 @@ namespace Primal
             busy = true;
             GameSettings.Save();
             blackout.blocksRaycasts = true;
+            var entering = SaveSystem.Current; var land = entering != null && entering.IsProcedural && entering.Unplayable == null ? Procedural.ProceduralWorld.Prepare(entering) : null; // while the screen fades
             if (ambience) StartCoroutine(ambience.FadeOut(1.6f));
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.6f) { blackout.alpha = t; yield return null; }
             blackout.alpha = 1;
+            string problem = entering?.Unplayable;
+            if (land != null)
+            {
+                while (!land.IsCompleted) yield return null;
+                if (land.IsFaulted) { Debug.LogException(land.Exception); problem = "This world could not be made."; }
+                else if (entering.land != Procedural.ProceduralWorld.LandOf(land.Result.Ground.Plan)) problem = "This world's land comes out differently on this computer, so it cannot be entered.";
+            }
+            if (problem != null)
+            {
+                Procedural.ProceduralWorld.Forget(); lobby.Leave();
+                SaveSystem.Current = null; ShowStatus(problem); SceneManager.LoadScene(0); yield break;
+            }
             string scene = SceneOf(SaveSystem.Current);
             if (Application.CanStreamedLevelBeLoaded(scene))
             {

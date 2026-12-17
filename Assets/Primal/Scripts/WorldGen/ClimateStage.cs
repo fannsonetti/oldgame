@@ -15,27 +15,32 @@ namespace Primal.WorldGen
         public static void Run(WorldPlan p, BiomeRule[] rules, CancellationToken cancel)
         {
             p.temperature = new byte[p.Cells]; p.moisture = new byte[p.Cells]; p.region = new byte[p.Cells];
-            var wet = new bool[p.Cells]; bool any = false; for (int i = 0; i < wet.Length; i++) any |= wet[i] = p.water[i] != WorldPlan.Dry;
-            var fresh = any ? Distance(p, wet) : null; int seed = GenNoise.Stream(p.Seed, Warmth), damp = GenNoise.Stream(p.Seed, Dampness);
-            double globe = p.Surface.Radius, warm = p.Settings.temperature / 100.0;
+            var fresh = Fresh(p); int seed = GenNoise.Stream(p.Seed, Warmth), damp = GenNoise.Stream(p.Seed, Dampness);
+            double globe = p.Globe, warm = p.Settings.temperature / 100.0;
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
                 {
                     double x = p.dirX[i] * globe, y = p.dirY[i] * globe, z = p.dirZ[i] * globe, s = p.dirZ[i];
-                    double t = .95 - .98 * s * s + (warm - .5) * .75 - Math.Max(0, p.Metres(i)) / 500 + .12 * GenNoise.Fbm(seed, x / 1100, y / 1100, z / 1100, 3);
+                    double t = (p.Flat ? .56 - .3 * p.Latitude(i) : .95 - .98 * s * s) + (warm - .5) * .75 - Math.Max(0, p.Metres(i)) / 500 + (p.Flat ? .3 : .12) * GenNoise.Fbm(seed, x / 1100, y / 1100, z / 1100, 3);
                     double m = p.rain[i] / 255.0 + .08 * GenNoise.Fbm(damp, x / 500, y / 500, z / 500, 2); if (fresh != null) m += .16 / (1 + fresh[i] * Unit * WorldPlan.Cell / 60);
                     p.temperature[i] = (byte)(Clamp01(t) * 255); p.moisture[i] = (byte)(Clamp01(m) * 255);
                 }
             });
             for (int i = 0; i < p.Cells; i++) if (p.IsSea(i)) p.region[i] = WorldPlan.SeaRegion;
             Name(p, rules, cancel);
-            Arrive(p, rules, fresh, cancel);
         }
 
-        static void Name(WorldPlan p, BiomeRule[] rules, CancellationToken cancel)
+        /// <summary>Distance from every cell to the nearest river or lake; null where a world has none.</summary>
+        internal static int[] Fresh(WorldPlan p)
         {
-            int border = GenNoise.Stream(p.Seed, Border); double globe = p.Surface.Radius;
+            var wet = new bool[p.Cells]; bool any = false; for (int i = 0; i < wet.Length; i++) any |= wet[i] = p.water[i] != WorldPlan.Dry;
+            return any ? Distance(p, wet) : null;
+        }
+
+        internal static void Name(WorldPlan p, BiomeRule[] rules, CancellationToken cancel)
+        {
+            int border = GenNoise.Stream(p.Seed, Border); double globe = p.Globe;
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
@@ -56,9 +61,9 @@ namespace Primal.WorldGen
         // ------------------------------------------------------------------ the start
         /// <summary>Picks gentle, low ground near fresh water on a large landmass, in grassland if there is a good meadow. If there is
         /// none, the climate around the best place is eased towards grassland.</summary>
-        static void Arrive(WorldPlan p, BiomeRule[] rules, int[] fresh, CancellationToken cancel)
+        internal static void Arrive(WorldPlan p, BiomeRule[] rules, CancellationToken cancel)
         {
-            var landmass = Groups(p, i => !p.IsSea(i), out var landSize); int most = 0; foreach (int size in landSize) most = Math.Max(most, size);
+            var fresh = Fresh(p); var landmass = Groups(p, i => !p.IsSea(i), out var landSize); int most = 0; foreach (int size in landSize) most = Math.Max(most, size);
             for (int pass = 0; ; pass++)
             {
                 cancel.ThrowIfCancellationRequested();
@@ -88,12 +93,12 @@ namespace Primal.WorldGen
             return best;
         }
 
-        static void Ease(WorldPlan p, int centre, double reach)
+        internal static void Ease(WorldPlan p, int centre, double reach)
         {
             var (cx, cz) = p.Centre(centre);
             for (int i = 0; i < p.Cells; i++)
             {
-                var (x, z) = p.Centre(i); double d = p.Surface.Distance(cx, cz, x, z); if (d > reach * 1.6) continue;
+                var (x, z) = p.Centre(i); double d = p.Distance(cx, cz, x, z); if (d > reach * 1.6) continue;
                 double k = 1 - Smooth(reach * .7, reach * 1.6, d);
                 p.temperature[i] = (byte)(p.temperature[i] + (.55 * 255 - p.temperature[i]) * k); p.moisture[i] = (byte)(p.moisture[i] + (.47 * 255 - p.moisture[i]) * k);
             }

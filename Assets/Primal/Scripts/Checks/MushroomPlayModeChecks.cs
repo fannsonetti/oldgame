@@ -45,7 +45,8 @@ namespace Primal.Gameplay
         BuildingPiece Table()
         {
             var at = player.transform.position + player.transform.forward * 1.3f; at.y = session.environment.GroundHeight(at.x, at.z);
-            var builds = session.Buildings; var before = new HashSet<uint>(builds.pieces.Keys);
+            var builds = session.Buildings; var before = new HashSet<uint>(builds.pieces.Keys); var need = BuildingDefinition.Find("research_table").research;
+            if (!string.IsNullOrEmpty(need) && !mind.State.learned.Contains(need)) mind.State.learned.Add(need); // the builder must know how
             builds.Execute(new BuildOp { kind = BuildOpKind.Place, def = "research_table", position = at, rotation = Quaternion.LookRotation(-player.transform.forward), amount = 1 }, at);
             var piece = builds.pieces.Values.FirstOrDefault(p => !before.Contains(p.Id));
             if (!piece) return null;

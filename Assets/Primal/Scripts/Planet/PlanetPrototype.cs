@@ -50,7 +50,7 @@ namespace Primal.Planet
             if (Scripted) gameObject.AddComponent<PlanetTrials>().Begin(this, trial); else { Cursor.lockState = CursorLockMode.Locked; Application.targetFrameRate = 120; }
         }
 
-        public WorldSettings Settings() { var s = WorldSettings.Procedural(); s.sizeKm2 = sizeKm2; return s; }
+        public WorldSettings Settings() { var s = WorldSettings.Planet(); s.sizeKm2 = sizeKm2; return s; }
 
         public PlanetWorld Open(WorldPlan plan)
         {

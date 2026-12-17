@@ -27,7 +27,7 @@ namespace Primal.EditorTools
             if (failures == 0) Debug.Log("[Planet ground] " + checks + " checks; failures: 0"); else Debug.LogError("[Planet ground]\n" + report);
         }
 
-        static WorldPlan Plan(int seed, int km2) { var s = WorldSettings.Procedural(); s.sizeKm2 = km2; return WorldGenerator.Build(seed, s); }
+        static WorldPlan Plan(int seed, int km2) { var s = WorldSettings.Planet(); s.sizeKm2 = km2; return WorldGenerator.Build(seed, s); }
 
         static void Tiles()
         {

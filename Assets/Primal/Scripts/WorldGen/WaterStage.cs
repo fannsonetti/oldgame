@@ -46,7 +46,7 @@ namespace Primal.WorldGen
         /// equator and in middle latitudes, and the wind comes from the east in the tropics and from the west beyond them.</summary>
         static byte[] Rainfall(WorldPlan p, CancellationToken cancel)
         {
-            int seed = GenNoise.Stream(p.Seed, Rain); double globe = p.Surface.Radius, humidity = p.Settings.humidity / 100.0; var rain = new byte[p.Cells];
+            int seed = GenNoise.Stream(p.Seed, Rain); double globe = p.Globe, humidity = p.Settings.humidity / 100.0; var rain = new byte[p.Cells];
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
@@ -54,18 +54,19 @@ namespace Primal.WorldGen
                     double x = p.dirX[i], y = p.dirY[i], z = p.dirZ[i], north = Math.Abs(z), here = Math.Max(0, p.Metres(i)), above = 0, climb = 0;
                     // East on the plane: how much longitude one step along each axis brings.
                     int e = p.Step(i, 1, 0), n = p.Step(i, 0, 1); double ex = x * p.dirY[e] - y * p.dirX[e], ez = x * p.dirY[n] - y * p.dirX[n], l = Math.Sqrt(ex * ex + ez * ez);
+                    if (p.Flat) { ex = -1; ez = 0; l = 1; } // the wind blows from the west all over a square world
                     if (l > 1e-9 && !p.IsSea(i))
                     {
-                        double side = Smooth(.42, .58, north) * 2 - 1; ex *= -side / l; ez *= -side / l; // the way the wind comes from
+                        if (!p.Flat) { double side = Smooth(.42, .58, north) * 2 - 1; ex *= -side / l; ez *= -side / l; } // the way the wind comes from
                         for (int k = 1; k <= 10; k++)
                         {
                             double h = p.Metres(p.Step(i, (int)Math.Floor(ex * k * 5 + .5), (int)Math.Floor(ez * k * 5 + .5))); if (h < 0) break;
                             above = Math.Max(above, (h - here) * (1 - k * .06)); if (k < 5) climb = Math.Max(climb, here - h);
                         }
                     }
-                    double band = .14 * (1 - Smooth(0, .3, north)) - .15 * (1 - Smooth(0, .22, Math.Abs(north - .45))) + .07 * (1 - Smooth(0, .25, Math.Abs(north - .78))) - .06 * Smooth(.88, 1, north);
+                    double band = p.Flat ? 0 : .14 * (1 - Smooth(0, .3, north)) - .15 * (1 - Smooth(0, .22, Math.Abs(north - .45))) + .07 * (1 - Smooth(0, .25, Math.Abs(north - .78))) - .06 * Smooth(.88, 1, north);
                     double coast = 1 / (1 + p.ShoreMetres(i) / 900), v = .27 + .34 * coast + band + Math.Min(.2, climb * .004) - Math.Min(.38, above * .0045)
-                        + .34 * GenNoise.Fbm(seed, x * globe / 1400, y * globe / 1400, z * globe / 1400, 3) + (humidity - .5) * 1.0;
+                        + (p.Flat ? .62 : .34) * GenNoise.Fbm(seed, x * globe / 1400, y * globe / 1400, z * globe / 1400, 3) + (humidity - .5) * 1.0;
                     rain[i] = (byte)(Clamp01(v) * 255);
                 }
             });
@@ -161,6 +162,7 @@ namespace Primal.WorldGen
                         int j = p.Step(i, dx, dz); if (p.IsLake(j)) floor[i] = Math.Max(floor[i], p.water[j]);
                     }
             }
+            if (p.Flat) Prune(p, order, land);
             for (int k = land - 1; k >= 0; k--) // upstream first: a surface is never above the one it comes from
             {
                 int i = order[k], d = p.down[i];
@@ -170,6 +172,22 @@ namespace Primal.WorldGen
                     p.water[i] = (short)surface; ground[i] = Math.Max(0, Math.Min(ground[i], surface - Metre / 2 - p.river[i] * Metre / 20));
                 }
                 if (p.water[i] != Dry) above[d] = Math.Min(above[d], p.water[i]);
+            }
+        }
+
+        /// <summary>Takes out streams too short to look like anything but a ditch beside the river they join.</summary>
+        static void Prune(WorldPlan p, int[] order, int land)
+        {
+            const int shortest = 8; var reach = new int[p.Cells]; var main = new int[p.Cells]; var whole = new int[p.Cells]; for (int i = 0; i < main.Length; i++) main[i] = -1;
+            for (int k = land - 1; k >= 0; k--) // upstream first: how far back each stream goes; a lake feeds one of any length
+            {
+                int i = order[k], d = p.down[i]; if (p.IsLake(i)) reach[i] = shortest; else if (p.river[i] != 0) reach[i]++; else continue;
+                if (reach[i] > reach[d]) { reach[d] = reach[i]; main[d] = i; }
+            }
+            for (int k = 0; k < land; k++)
+            {
+                int i = order[k], d = p.down[i]; if (p.river[i] == 0) continue;
+                whole[i] = !p.IsSea(d) && p.river[d] != 0 && main[d] == i ? whole[d] : reach[i]; if (whole[i] < shortest) p.river[i] = 0;
             }
         }
 
