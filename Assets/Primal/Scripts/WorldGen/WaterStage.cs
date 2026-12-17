@@ -37,6 +37,7 @@ namespace Primal.WorldGen
             Accumulate(p, order, land);
             Rivers(p, ground, order, land);
             Valleys(p, ground);
+            Slump(p, ground);
             for (int i = 0; i < cells; i++) if (!p.IsSea(i)) p.height[i] = (short)Math.Max(0, ground[i]);
         }
 
@@ -195,6 +196,25 @@ namespace Primal.WorldGen
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         int j = p.Step(i, dx, dz); if (!p.IsSea(j) && p.water[j] == Dry) ground[j] = Math.Max(ground[j], p.water[i] + Metre / 4);
+                    }
+            }
+        }
+
+        /// <summary>Wears walls down to slopes that rock can hold, about 50 degrees. Banks stay above their water.</summary>
+        static void Slump(WorldPlan p, int[] ground)
+        {
+            const int step = 19 * Metre, across = 26 * Metre; var open = new Queue<int>(); for (int i = 0; i < ground.Length; i++) open.Enqueue(i);
+            var least = new int[ground.Length];
+            for (int i = 0; i < ground.Length; i++)
+                if (p.water[i] != Dry) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { int j = p.Step(i, dx, dz); least[j] = p.water[j] != Dry ? int.MaxValue : Math.Max(least[j], p.water[i] + Metre / 4); }
+            while (open.Count > 0)
+            {
+                int i = open.Dequeue();
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int j = p.Step(i, dx, dz), most = Math.Max(least[j], ground[i] + (dx != 0 && dz != 0 ? across : step)); if (ground[j] <= most || p.IsSea(j)) continue;
+                        ground[j] = most; open.Enqueue(j);
                     }
             }
         }
