@@ -179,7 +179,7 @@ namespace Primal.EditorTools
                 h.ResetHealth(); h.ApplyDamage(BodyPart.Torso, 50); h.hasStateAuthority = false; h.Bandage(BodyPart.Torso);
                 Debug.Assert(h.GetHealth(BodyPart.Torso) == 50 && !h.CanBandage(BodyPart.Torso), "Remote proxies cannot apply treatment");
                 h.hasStateAuthority = true; h.ResetHealth();
-                var s=go.AddComponent<PlayerStamina>(); s.SetValue(0); Debug.Assert(!s.CanSprint,"Exhaustion lockout"); s.Simulate(s.regenerationDelay,false); Debug.Assert(s.Current==0,"Regeneration delay"); s.Simulate(1,false); Debug.Assert(s.CanSprint,"Sprint recovery");
+                var s=go.AddComponent<PlayerStamina>(); s.SetValue(0); s.Simulate(1,true); Debug.Assert(s.CanSprint && h.GetHealth(BodyPart.LeftLeg) < 100,"Sprinting while exhausted hurts the legs"); h.ResetHealth(); s.SetValue(0); s.Simulate(s.regenerationDelay,false); Debug.Assert(s.Current==0,"Regeneration delay"); s.Simulate(1,false); Debug.Assert(s.CanSprint,"Sprint recovery");
                 h.hasStateAuthority=false; h.ApplyDamage(BodyPart.Head,100); Debug.Assert(!h.IsDead,"Remote damage rejected");
                 var inv=go.AddComponent<Inventory>();
                 h.hasStateAuthority = true; h.ResetHealth();
@@ -201,9 +201,10 @@ namespace Primal.EditorTools
                 inv.Add(ItemId.Stone,3); inv.Move(6,10); Debug.Assert(inv.slots[2].Empty && inv.slots[10].item==ItemId.Stone,"Move to empty slot");
                 inv.Move(1,0); Debug.Assert(inv.slots[0].count==30 && inv.slots[1].count==25,"Merge into full stack leaves source");
                 inv.Move(10,0); Debug.Assert(inv.slots[0].item==ItemId.Stone && inv.slots[10].item==ItemId.Wood,"Swap different items");
-                for(int i=0;i<Inventory.Carry;i++)inv.slots[i]=new ItemStack{item=ItemId.Flint,count=20};
-                Debug.Assert(!inv.CanFit(ItemId.Flint) && inv.Add(ItemId.Flint,5)==5 && inv.Count(ItemId.Flint)==Inventory.Carry*20,"Full inventory rejects");
-                inv.Load(new[]{new ItemStack{item=ItemId.Stone,count=999},new ItemStack{item=(ItemId)99,count=3},new ItemStack{item=ItemId.Wood,count=-4}});
+                int flints=Items.Get(ItemId.Flint).maxStack;for(int i=0;i<Inventory.Carry;i++)inv.slots[i]=new ItemStack{item=ItemId.Flint,count=flints};
+                Debug.Assert(!inv.CanFit(ItemId.Flint) && inv.Add(ItemId.Flint,5)==5 && inv.Count(ItemId.Flint)==Inventory.Carry*flints,"Full inventory rejects");
+                var unknown = Enumerable.Range(1, 255).Select(i => (ItemId)i).First(i => !Items.Known(i));
+                inv.Load(new[]{new ItemStack{item=ItemId.Stone,count=999},new ItemStack{item=unknown,count=3},new ItemStack{item=ItemId.Wood,count=-4}});
                 Debug.Assert(inv.slots[0].count==30 && inv.slots[1].Empty && inv.slots[2].Empty && inv.slots[3].Empty,"Load clamps and drops bad entries");
                 inv.Load(null); Debug.Assert(inv.Count(ItemId.Stone)==0,"Load of old save without inventory clears");
                 CraftingChecks.Run();
@@ -227,7 +228,7 @@ namespace Primal.EditorTools
                 var select = typeof(PlayerInteraction).GetMethod("SelectHarvestTarget", flags);
                 var clear = typeof(PlayerInteraction).GetMethod("ClearHarvest", flags);
                 var facing = typeof(PlayerInteraction).GetField("facing", flags);
-                void Select(Vector3 direction, bool mouse = true, bool interact = false) => select.Invoke(hands, new object[] { direction, mouse, interact });
+                void Select(Vector3 direction, bool mouse, bool interact) => select.Invoke(hands, new object[] { direction, mouse, interact });
                 void Check(bool condition, string message) { if (!condition) throw new System.InvalidOperationException(message); }
                 foreach (var item in new[] { ItemId.Wood, ItemId.Fiber, ItemId.Berries, ItemId.Stone })
                 {
@@ -235,39 +236,45 @@ namespace Primal.EditorTools
                     clear.Invoke(hands, null); field.sources.Clear();
                     var source = new ResourceField.Source { item = item, position = Vector3.forward, radius = .3f, remaining = 3, punch = item == ItemId.Wood };
                     field.sources.Add(source);
-                    Select(Vector3.forward);
+                    // blows are struck with the mouse, everything else is gathered with the interact key
+                    void Hold(Vector3 direction, bool held = true) => Select(direction, held && source.RequiresStrike, held && !source.RequiresStrike);
+                    Select(Vector3.forward, !source.RequiresStrike, source.RequiresStrike);
+                    Check(!hands.Attacking, item + " ignores the other button");
+                    clear.Invoke(hands, null);
+                    Hold(Vector3.forward);
                     var startFacing = (Quaternion)facing.GetValue(hands);
-                    Select(Vector3.back);
+                    Hold(Vector3.back);
                     Check(hands.Target == source && hands.Attacking && Quaternion.Angle(startFacing, (Quaternion)facing.GetValue(hands)) < .01f, item + " stays targeted and facing while looking away");
-                    Select(Vector3.back, false);
+                    Hold(Vector3.back, false);
                     Check(hands.Target == null && !hands.Attacking, item + " releases on button up");
-                    Select(Vector3.forward); source.remaining = 0;
-                    Select(Vector3.back);
+                    Hold(Vector3.forward); source.remaining = 0;
+                    Hold(Vector3.back);
                     Check(hands.Target == null && !hands.Attacking, item + " stops when depleted");
-                    source.remaining = 3; Select(Vector3.forward);
+                    source.remaining = 3; Hold(Vector3.forward);
                     Check(hands.Target == null, item + " waits for release before restarting");
-                    Select(Vector3.forward, false); Select(Vector3.forward);
-                    go.transform.position = Vector3.right * 20; Select(Vector3.forward);
+                    Hold(Vector3.forward, false); Hold(Vector3.forward);
+                    go.transform.position = Vector3.right * 20; Hold(Vector3.forward);
                     Check(hands.Target == null && !hands.Attacking, item + " stops out of reach");
                     go.transform.position = Vector3.zero;
                 }
                 foreach (var item in new[] { ItemId.Fiber, ItemId.Berries })
                 {
-                    var bush = new ResourceField.Source { item = item, position = Vector3.forward, radius = .3f, remaining = 3 };
+                    var bush = new ResourceField.Source { item = item, position = Vector3.forward, radius = .3f, remaining = 3, bush = new BushState { berries = item == ItemId.Berries ? 3 : 0, fiber = 3 } };
                     field.sources.Clear(); field.sources.Add(bush);
                     foreach (var held in System.Enum.GetValues(typeof(ItemId)).Cast<ItemId>())
                     {
-                        clear.Invoke(hands, null); body.Held = held; Select(Vector3.forward);
-                        Check(hands.Attacking == (held == ItemId.None), "Bush mouse harvest requires bare hands: " + held);
+                        clear.Invoke(hands, null); body.Held = held; Select(Vector3.forward, true, false);
+                        Check(!hands.Attacking, "The mouse never harvests a bush: " + held);
                         clear.Invoke(hands, null); Select(Vector3.forward, false, true);
                         Check(hands.Attacking == (held == ItemId.None), "Bush interact harvest requires bare hands: " + held);
                     }
                 }
                 var pack = go.GetComponent<Inventory>(); pack.Load(null);
                 pack.slots[0] = new ItemStack { item = ItemId.Wood, count = 1 };
-                Check(pack.Add(ItemId.Wood, 2) == 0 && pack.slots[0].count == 1 && pack.slots[Inventory.HotbarSize].count == 2, "Rewards never top up hotbar automatically");
+                Check(pack.Add(ItemId.Wood, 2) == 0 && pack.slots[0].count == 3 && pack.slots[Inventory.HotbarSize].Empty, "Rewards top up a matching hotbar stack first");
+                pack.slots[0].count = Items.Get(ItemId.Wood).maxStack;
                 for (int i = Inventory.HotbarSize; i < Inventory.Carry; i++) pack.slots[i] = new ItemStack { item = ItemId.Stone, count = 30 };
-                Check(!pack.CanFit(ItemId.Wood) && !pack.CanFit(new[] { new ItemStack { item = ItemId.Wood, count = 1 } }) && pack.Add(ItemId.Wood, 1) == 1, "Full pack never overflows into hotbar");
+                Check(!pack.CanFit(ItemId.Wood) && !pack.CanFit(new[] { new ItemStack { item = ItemId.Wood, count = 1 } }) && pack.Add(ItemId.Wood, 1) == 1, "Full pack never overflows into empty hotbar slots");
                 Debug.Log("[Primal] Harvest hold and inventory checks PASSED.");
             }
             finally { Object.DestroyImmediate(go); }
