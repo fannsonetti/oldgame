@@ -10,8 +10,11 @@ namespace Primal.Gameplay
     /// </summary>
     // ponytail: friends-only trust. Guests are authoritative over their movement, health and inventory;
     // move those to the host if strangers can ever join.
-    public sealed partial class SharedWorld : MonoBehaviour
+    public sealed partial class SharedWorld : MonoBehaviour, ILiveWorld
     {
+        bool ILiveWorld.Admit(LobbyMember member) => Admit(member);
+        void ILiveWorld.SendJoinState(string to) => SendJoinState(to);
+
         const float SendInterval = 1f / 15, SlowInterval = 2, HostReach = 3;
         const float ClockInterval = .25f;
         const float ArrowReach = ArrowShot.Speed * ArrowShot.Flight + .5f * ArrowShot.Gravity * ArrowShot.Flight * ArrowShot.Flight + 3;
