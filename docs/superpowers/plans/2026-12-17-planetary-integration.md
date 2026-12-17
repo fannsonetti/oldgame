@@ -1,6 +1,6 @@
 # Planetary worlds: integration plan
 
-Status: **approved on 2026-12-17, not started.** Work begins after the validation pass in section 5, which the user starts separately.
+Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Step 1 is done.
 
 **Goal.** Two choices in Create World: Preset Map, unchanged, and Procedural, which is a planet with the full game on it. Looping Planet stops being a choice.
 

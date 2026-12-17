@@ -39,6 +39,44 @@ namespace Primal
         public virtual float Vegetation => 1;
         /// <summary>True when the land was generated: landmark footprints and zones may lie in any biome.</summary>
         public virtual bool Generated => false;
+
+        // ------------------------------------------------------------------ the world at a point
+        // Gameplay asks these, never Terrain.activeTerrain. The defaults answer from the one terrain of a handcrafted or bounded world.
+
+        /// <summary>The one terrain under the whole world, for systems that still lay a single grid over it (scatter, farm plots, the
+        /// map, the frontier, the water shader's depth). Null on a world made of many terrains.</summary>
+        public virtual Terrain Single => Terrain.activeTerrain;
+        /// <summary>True once there is ground to stand on.</summary>
+        public virtual bool Ready => Single;
+        /// <summary>True for a world with no edge, which needs no walls around it.</summary>
+        public virtual bool Endless => false;
+
+        /// <summary>The land's extent; false for a world with no edge.</summary>
+        public virtual bool Extent(out Bounds bounds)
+        {
+            var t = Single; bounds = default; if (!t) return false;
+            var b = t.terrainData.bounds; bounds = new Bounds(t.transform.position + b.center, b.size); return true;
+        }
+
+        /// <summary>Height of the ground at (x, z). Beyond a terrain's edge it is the height at the nearest edge.</summary>
+        public virtual bool GroundAt(float x, float z, out float height)
+        {
+            var t = Single; height = 0; if (!t) return false;
+            height = t.SampleHeight(new Vector3(x, 0, z)) + t.transform.position.y; return true;
+        }
+
+        /// <summary>True where the world has ground, sea floor included.</summary>
+        public virtual bool Covers(Vector3 at)
+        {
+            var t = Single; if (!t) return false;
+            var local = at - t.transform.position; var size = t.terrainData.size;
+            return local.x >= 0 && local.z >= 0 && local.x < size.x && local.z < size.z;
+        }
+
+        /// <summary>The region at a point, as <see cref="WorldRegions"/> numbers them.</summary>
+        public virtual int RegionAt(Vector3 at) { var t = Single; return t ? WorldRegions.At(t, at) : WorldRegions.Sea; }
+        /// <summary>The biome underfoot, or null where none is known.</summary>
+        public virtual Biome BiomeAt(Vector3 at) { var t = Single; return t ? Biomes.At(t, at) : null; }
     }
 
     /// <summary>The handcrafted map: its baked resources, exactly as they were.</summary>

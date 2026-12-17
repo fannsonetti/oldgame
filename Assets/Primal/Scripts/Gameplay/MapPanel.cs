@@ -50,9 +50,9 @@ namespace Primal.Gameplay
         /// <summary>Paints the map in the background as the world loads, a few milliseconds a frame, so opening it costs nothing.</summary>
         System.Collections.IEnumerator Prepare()
         {
-            while (!Terrain.activeTerrain) yield return null;
+            while (!World.Current.Single) yield return null; // the map is of one terrain; a planet's has its own page
             yield return null;
-            yield return Paint(Terrain.activeTerrain, (map, hide) =>
+            yield return Paint(World.Current.Single, (map, hide) =>
             {
                 picture.texture = texture = map; blank = hide; picture.enabled = true;
                 var template = Resources.Load<Material>("MapFog");
@@ -65,18 +65,18 @@ namespace Primal.Gameplay
         void Update()
         {
             if (!input) return;
-            var world = Terrain.activeTerrain;
+            var world = World.Current.Single;
             // exploration runs whether or not the map is open; a stamp every 2 m of travel
             if (world && motor && (motor.transform.position - lastStamp).sqrMagnitude > 4) { lastStamp = motor.transform.position; Reveal(world, lastStamp); }
             if (fogUnsaved && Time.unscaledTime >= nextSave) { nextSave = Time.unscaledTime + 30; SaveFog(); }
             if (!Open)
             {
-                if (Input.GetKeyDown(KeyCode.M) && motor.controlsReady && !input.UiOpen && !input.DebugOpen && !input.Resting && !health.IsIncapacitated && Terrain.activeTerrain) SetOpen(true);
+                if (Input.GetKeyDown(KeyCode.M) && motor.controlsReady && !input.UiOpen && !input.DebugOpen && !input.Resting && !health.IsIncapacitated && World.Current.Single) SetOpen(true);
             }
             else if (Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.Escape) || health.IsIncapacitated) SetOpen(false);
             if (!Open) return;
             if (fogChanged && fogMaterial) { fogChanged = false; fogTexture.SetPixelData(fog, 0); fogTexture.Apply(false); } // uploaded only while seen, and only when it changed
-            var terrain = Terrain.activeTerrain; var size = terrain.terrainData.size;
+            var terrain = World.Current.Single; var size = terrain.terrainData.size;
             var at = motor.transform.position - terrain.transform.position;
             marker.anchoredPosition = new Vector2(Mathf.Clamp01(at.x / size.x), Mathf.Clamp01(at.z / size.z)) * Side;
             float yaw = input.view ? input.view.Yaw : motor.transform.eulerAngles.y; // where the camera looks

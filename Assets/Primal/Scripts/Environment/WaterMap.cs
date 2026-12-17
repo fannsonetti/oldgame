@@ -36,7 +36,7 @@ namespace Primal
         /// <summary>Gives the water shader the terrain's heightmap, so its colour and clarity follow the real depth under each pixel.</summary>
         public static void BindGround()
         {
-            var t = Terrain.activeTerrain; var heights = t ? t.terrainData.heightmapTexture : null;
+            var t = World.Current.Single; var heights = t ? t.terrainData.heightmapTexture : null;
             if (t == boundGround && heights == boundHeights) return;
             boundGround = t; boundHeights = heights;
             if (!t) { Shader.SetGlobalVector("_PrimalGroundRect", Vector4.zero); return; }

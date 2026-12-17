@@ -29,9 +29,9 @@ namespace Primal.Gameplay
 
         System.Collections.IEnumerator Build()
         {
-            while (!Terrain.activeTerrain) yield return null;
+            while (!World.Current.Ready) yield return null;
             if (!World.Current.Frontier) { enabled = false; yield break; } // a generated world is open to its edges
-            var terrain = Terrain.activeTerrain;
+            var terrain = World.Current.Single;
             if (WorldRegions.Map == null) { Debug.LogWarning("[Primal] Resources/World/Regions.bytes is missing: no Early Access frontier."); yield break; }
             var material = Resources.Load<Material>("FrontierWall");
             if (!material) { Debug.LogWarning("[Primal] Resources/FrontierWall.mat is missing: no frontier wall."); yield break; }
@@ -45,7 +45,7 @@ namespace Primal.Gameplay
 
         void Update()
         {
-            var terrain = Terrain.activeTerrain;
+            var terrain = World.Current.Single;
             if (motor && terrain && Time.unscaledTime >= nextCheck)
             {
                 nextCheck = Time.unscaledTime + .2f;

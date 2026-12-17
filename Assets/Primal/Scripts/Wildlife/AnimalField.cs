@@ -107,14 +107,14 @@ namespace Primal.Gameplay
         /// <summary>A generated world is open everywhere, so a species keeps to the biomes its data lists, or to grassland if it lists none.</summary>
         bool Lives(AnimalSpecies kind, Vector3 p)
         {
-            if (!World.Current.Generated || !Terrain.activeTerrain) return true;
-            int region = WorldRegions.At(Terrain.activeTerrain, p); if (region >= Biomes.Count) return false;
+            var world = World.Current; if (!world.Generated || !world.Ready) return true;
+            int region = world.RegionAt(p); if (region >= Biomes.Count) return false;
             if (kind.population.biomes.Length == 0) return region == Biomes.Grassland;
             foreach (var rule in kind.population.biomes) if (rule.biome == Biomes.All[region].name) return true;
             return false;
         }
 
-        string BiomeName(Vector3 p) => Terrain.activeTerrain ? Biomes.At(Terrain.activeTerrain, p).name : null;
+        string BiomeName(Vector3 p) => World.Current.BiomeAt(p)?.name;
 
         /// <summary>Spawns a pack (or, now and then, a lone animal) at p, no more than <paramref name="room"/>. Returns how many appeared.</summary>
         int SpawnGroup(AnimalSpecies kind, Vector3 p, int room)
@@ -165,12 +165,11 @@ namespace Primal.Gameplay
         /// <summary>A dry spot anywhere on the developed regions, out of sight of every person (for species with <c>spread</c>).</summary>
         bool MapWide(AnimalSpecies kind, out Vector3 p)
         {
-            p = default; var terrain = Terrain.activeTerrain; if (!terrain) return false;
-            var size = terrain.terrainData.size; var origin = terrain.transform.position;
+            p = default; var world = World.Current; if (!world.Extent(out var land)) return false;
             for (int attempt = 0; attempt < 60; attempt++)
             {
-                var at = origin + new Vector3(Random.value * size.x, 0, Random.value * size.z);
-                if (!WorldRegions.IsDeveloped(WorldRegions.At(terrain, at))) continue;
+                var at = new Vector3(land.min.x + Random.value * land.size.x, 0, land.min.z + Random.value * land.size.z);
+                if (!WorldRegions.IsDeveloped(world.RegionAt(at))) continue;
                 at.y = session.environment.GroundHeight(at.x, at.z);
                 if (Dry(at) && (!Nearest(at, out _, out float near) || near > kind.population.spawnMin - 1)) { p = at; return true; }
             }
@@ -199,12 +198,9 @@ namespace Primal.Gameplay
         // ponytail: only the sea stops them; rivers and lakes are shallow enough to wade
         static bool Dry(Vector3 p)
         {
-            var terrain = Terrain.activeTerrain;
-            if (!terrain) return true;
-            var local = p - terrain.transform.position;
-            var size = terrain.terrainData.size;
-            return local.x >= 0 && local.z >= 0 && local.x < size.x && local.z < size.z &&
-                p.y > MapPanel.SeaLevel + .8f && WorldRegions.IsDeveloped(WorldRegions.At(terrain, p));
+            var world = World.Current;
+            if (!world.Ready) return true;
+            return world.Covers(p) && p.y > MapPanel.SeaLevel + .8f && WorldRegions.IsDeveloped(world.RegionAt(p));
         }
 
         bool Nearest(Vector3 from, out PlayerMotor player, out float distance)

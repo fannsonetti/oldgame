@@ -60,11 +60,11 @@ namespace Primal.Gameplay
             Physics.SyncTransforms();
             CreateTestWorldBoundary();
             if (environment) { ResourceNodes = new GameObject("Resource Field").AddComponent<ResourceField>(); ResourceNodes.transform.SetParent(transform, false); ResourceNodes.clock = clock; ResourceNodes.yieldScale = Rules.yield; ResourceNodes.regrowSeconds *= Rules.regrow; ResourceNodes.Build(environment); }
-            if (ResourceNodes && environment.harvestable && Terrain.activeTerrain)
+            if (ResourceNodes && environment.harvestable && World.Current.Single)
             {
                 var arrival = spawnPoints != null && spawnPoints.Length > 0 && spawnPoints[0] ? spawnPoints[0].position : environment.transform.position;
                 Scatter = new GameObject("World Scatter").AddComponent<WorldScatter>(); Scatter.transform.SetParent(transform, false);
-                Scatter.Begin(this, environment, ResourceNodes, Terrain.activeTerrain, arrival);
+                Scatter.Begin(this, environment, ResourceNodes, World.Current.Single, arrival);
                 Physics.SyncTransforms();
             }
             if (ResourceNodes) { Animals = new GameObject("Animal Field").AddComponent<AnimalField>(); Animals.transform.SetParent(transform, false); Animals.Begin(this, ResourceNodes); }
@@ -77,7 +77,7 @@ namespace Primal.Gameplay
             Food.Begin(this);
             Farm = new GameObject("Farm").AddComponent<FarmWorld>(); Farm.transform.SetParent(transform, false);
             if (mirrors) Farm.Request = op => { };
-            Farm.Begin(this, Terrain.activeTerrain);
+            Farm.Begin(this, World.Current.Single);
             SaveSystem.Current?.Dress(); // however this world was entered, nobody arrives without their starting clothes
             Ready = true;
             // TEMP: bruiser spawn disabled. Re-enable by restoring this call.
@@ -356,9 +356,9 @@ namespace Primal.Gameplay
 void CreateTestWorldBoundary()
         {
             // Walls at the open-world terrain's edges; without one, the old test square around the campsite.
-            var world = Terrain.activeTerrain;
+            if (World.Current.Endless) return;
             Vector3 centre, size;
-            if (world) { var b = world.terrainData.bounds; centre = world.transform.position + b.center; size = b.size; }
+            if (World.Current.Extent(out var b)) { centre = b.center; size = b.size; }
             else if (environment) { centre = environment.transform.position + Vector3.up * 20; size = new Vector3(164, 80, 164); }
             else return;
             for(int i=0;i<4;i++)

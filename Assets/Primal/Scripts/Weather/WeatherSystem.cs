@@ -92,7 +92,6 @@ namespace Primal.Gameplay
 
         GameplaySession session;
         WorldClock clock;
-        Terrain terrain;
         Light sun;
         int seed;
         Vector2 seedOffset, centre;
@@ -114,10 +113,9 @@ namespace Primal.Gameplay
             Instance = this;
             session = owner; clock = owner.clock;
             Settings = WeatherSettings.Load();
-            terrain = Terrain.activeTerrain;
             foreach (var light in FindObjectsOfType<Light>())
                 if (light.type == LightType.Directional && (!sun || light.intensity > sun.intensity)) sun = light;
-            if (terrain) { var b = terrain.terrainData.bounds; centre = new Vector2(terrain.transform.position.x + b.center.x, terrain.transform.position.z + b.center.z); }
+            if (World.Current.Extent(out var b)) centre = new Vector2(b.center.x, b.center.z);
             var save = SaveSystem.Current;
             seed = Fnv(save != null && !string.IsNullOrEmpty(save.seed) ? save.seed : "primal");
             var r = new System.Random(seed);
@@ -271,7 +269,7 @@ namespace Primal.Gameplay
                     at = new Vector2(c.x, c.y) + new Vector2(Mathf.Cos(v * 6.2832f), Mathf.Sin(v * 6.2832f)) * c.z * .7f * Mathf.Sqrt(u);
                 }
                 else at = centre + new Vector2(u - .5f, v - .5f) * 9000;
-                float ground = terrain ? terrain.SampleHeight(new Vector3(at.x, 0, at.y)) + terrain.transform.position.y : 0;
+                float ground = World.Current.GroundAt(at.x, at.y, out float g) ? g : 0;
                 Strike?.Invoke(new Vector3(at.x, Mathf.Max(ground, MapPanel.SeaLevel), at.y));
             }
         }
@@ -406,7 +404,7 @@ namespace Primal.Gameplay
             for (int k = 0; k < 5; k++)
             {
                 var at = world + (k == 0 ? Vector3.zero : new Vector3(k == 1 ? r : k == 2 ? -r : 0, 0, k == 3 ? r : k == 4 ? -r : 0));
-                int id = terrain ? WorldRegions.At(terrain, at) : Biomes.Grassland;
+                int id = World.Current.Ready ? World.Current.RegionAt(at) : Biomes.Grassland;
                 if (k == 0) region = id;
                 float weight = k == 0 ? 2 : 1;
                 var climate = Settings.Climate(id);

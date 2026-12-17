@@ -153,7 +153,7 @@ namespace Primal.Gameplay
             else
             {
                 var filter = go.GetComponentInChildren<MeshFilter>(); var bounds = filter.GetComponent<Renderer>().bounds;
-                var t = Terrain.activeTerrain; float ground = t ? t.SampleHeight(bounds.center) + t.transform.position.y : bounds.min.y;
+                float ground = World.Current.GroundAt(bounds.center.x, bounds.center.z, out float g) ? g : bounds.min.y;
                 var at = new Vector3(bounds.center.x, Mathf.Clamp(ground, bounds.min.y, bounds.max.y), bounds.center.z);
                 float radius = Mathf.Max(.3f, Mathf.Min(bounds.extents.x, bounds.extents.z));
                 var s = field.RockSource(at, radius, filter.gameObject);
@@ -355,7 +355,7 @@ namespace Primal.Gameplay
                     var damage = s.visual.GetComponent<StoneDamage>(); if (damage) { damage.Apply(0, s.yield); DestroyImmediate(damage); }
                     var move = e.home + offset - root.position; move.y = 0;
                     root.position += move; s.position += move;
-                    if (move != Vector3.zero) { var t = Terrain.activeTerrain; if (t) { float dy = t.SampleHeight(s.position) + t.transform.position.y - s.position.y; root.position += Vector3.up * dy; s.position.y += dy; } }
+                    if (move != Vector3.zero) { if (World.Current.GroundAt(s.position.x, s.position.z, out float g)) { float dy = g - s.position.y; root.position += Vector3.up * dy; s.position.y += dy; } }
                     s.visual.SetActive(true);
                 }
                 e.state = new LandmarkState { id = e.id, regrowths = e.state.regrowths + 1, dx = dx, dz = dz };

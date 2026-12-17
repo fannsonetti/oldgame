@@ -145,8 +145,8 @@ namespace Primal.Gameplay
             save.seededStocks.Add(StarterCampKey);
             if (save.buildings.Exists(b => !b.abandoned)) return;
             var arrival = session && session.spawnPoints != null && session.spawnPoints.Length > 0 && session.spawnPoints[0] ? session.spawnPoints[0].position : Vector3.zero;
-            var land = Terrain.activeTerrain;
-            Vector3 Ground(Vector3 offset) { var at = arrival + offset; if (land) at.y = land.SampleHeight(at) + land.transform.position.y + offset.y; return at; }
+            var land = World.Current;
+            Vector3 Ground(Vector3 offset) { var at = arrival + offset; if (land.GroundAt(at.x, at.z, out float y)) at.y = y + offset.y; return at; }
             foreach (var (name, offset, angles) in Camp)
             {
                 var def = BuildingDefinition.Find(name);

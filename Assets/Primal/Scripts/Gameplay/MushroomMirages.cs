@@ -150,7 +150,7 @@ namespace Primal.Gameplay
                 var spot = viewer.position + direction * distance;
                 if (!Physics.Raycast(spot + Vector3.up * 25, Vector3.down, out var ground, 60, 1, QueryTriggerInteraction.Ignore)) continue;
                 spot = ground.point;
-                if ((Terrain.activeTerrain && spot.y <= MapPanel.SeaLevel + .8f) || ground.normal.y < .86f) continue;
+                if ((World.Current.Ready && spot.y <= MapPanel.SeaLevel + .8f) || ground.normal.y < .86f) continue;
                 if (Physics.CheckSphere(spot + Vector3.up, kind == Kind.Resource ? .85f : .46f, 1, QueryTriggerInteraction.Ignore)) continue;
                 if (IsFigure(kind) && Physics.Linecast(camera.transform.position, spot + Vector3.up * 1.3f, 1, QueryTriggerInteraction.Ignore)) continue;
                 if (TryAdd(kind, spot, intensity)) return;
@@ -165,8 +165,7 @@ namespace Primal.Gameplay
             AnimalDistortion animal = null;
             Mesh personMesh = null;
             List<Material> personMaterials = null;
-            var terrain = Terrain.activeTerrain;
-            var biome = terrain ? Biomes.At(terrain, position) : Biomes.All[Biomes.Woodland];
+            var biome = World.Current.BiomeAt(position) ?? Biomes.All[Biomes.Woodland];
             GameObject root;
             switch (kind)
             {
