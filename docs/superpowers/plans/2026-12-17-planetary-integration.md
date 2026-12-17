@@ -1,6 +1,6 @@
 # Planetary worlds: integration plan
 
-Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Step 1 is done.
+Status: **approved on 2026-12-17, in progress.** A light validation pass ran first (audit, section 10). Steps 1 and 2 are done: a planet played alone opens in `GamePlanet` with the real player, camera, inventory and survival; plants, rocks and resources wait for step 6.
 
 **Goal.** Two choices in Create World: Preset Map, unchanged, and Procedural, which is a planet with the full game on it. Looping Planet stops being a choice.
 

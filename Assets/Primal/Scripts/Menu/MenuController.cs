@@ -28,7 +28,11 @@ namespace Primal
         public string planetSceneName = "PlanetPrototype";
         /// <summary>Scene for worlds generated from a seed. Must be in Build Settings.</summary>
         public const string ProceduralScene = "GameProcedural";
-        string SceneOf(SaveData save) => save == null ? gameSceneName : save.IsPlanet ? planetSceneName : save.IsProcedural ? ProceduralScene : gameSceneName;
+        /// <summary>Scene for a planet played alone, with the whole game on it. Shared planets open in the prototype until its world is shared.</summary>
+        public const string PlanetScene = "GamePlanet";
+        static bool Together { get { var net = NetworkLobbyService.Instance; return net && net.Party != null; } }
+        bool PlanetAlone(SaveData save) => save != null && save.IsPlanet && !Together && Application.CanStreamedLevelBeLoaded(PlanetScene);
+        string SceneOf(SaveData save) => save == null ? gameSceneName : save.IsPlanet ? (PlanetAlone(save) ? PlanetScene : planetSceneName) : save.IsProcedural ? ProceduralScene : gameSceneName;
 
         [Header("Look & sound")]
         public Font serifFont;
@@ -195,6 +199,7 @@ namespace Primal
             GameSettings.Save();
             blackout.blocksRaycasts = true;
             var entering = SaveSystem.Current; var land = entering != null && entering.IsProcedural && !entering.IsPlanet && entering.Unplayable == null ? Procedural.ProceduralWorld.Prepare(entering) : null; // while the screen fades
+            var planet = entering != null && entering.Unplayable == null && PlanetAlone(entering) ? Planet.PlanetScene.Prepare(entering) : null;
             if (ambience) StartCoroutine(ambience.FadeOut(1.6f));
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.6f) { blackout.alpha = t; yield return null; }
             blackout.alpha = 1;
@@ -204,6 +209,12 @@ namespace Primal
                 while (!land.IsCompleted) yield return null;
                 if (land.IsFaulted) { Debug.LogException(land.Exception); problem = "This world could not be made."; }
                 else if (entering.land != Procedural.ProceduralWorld.LandOf(land.Result.Ground.Plan)) problem = "This world's land comes out differently on this computer, so it cannot be entered.";
+            }
+            if (planet != null)
+            {
+                while (!planet.IsCompleted) yield return null;
+                if (planet.IsFaulted) { Debug.LogException(planet.Exception); problem = "This world could not be made."; }
+                else if (!string.IsNullOrEmpty(entering.land) && entering.land != Planet.PlanetScene.LandOf(planet.Result)) problem = "This world's land comes out differently on this computer, so it cannot be entered.";
             }
             if (problem != null)
             {

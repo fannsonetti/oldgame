@@ -149,6 +149,26 @@ namespace Primal.Planet
             p.Body = go.transform; Players.Add(p); Draw(); return p;
         }
 
+        /// <summary>Makes a body the game has spawned already this machine's player, in the region it stands in. Its own input moves it.</summary>
+        public PlanetPlayer Adopt(string id, PlayerMotor motor)
+        {
+            var at = motor.transform.position; var region = RegionAt(at) ?? (Regions.Count > 0 ? Regions[0] : NewRegion(0, 0));
+            var p = new PlanetPlayer { Id = id, Local = true, Region = region, Body = motor.transform, Motor = motor, Heard = Time.unscaledTime, Place = region.Frame.Canonical(at, motor.transform.eulerAngles.y) };
+            Local = p; Players.Add(p); Draw(); return p;
+        }
+
+        /// <summary>
+        /// Opens a region round a canonical place and builds the ground there before returning, for a scene that sets things on it as it
+        /// loads. Gives up after <paramref name="seconds"/>; streaming then goes on as usual once a player stands there.
+        /// </summary>
+        public PlanetRegion Prepare(double x, double z, float seconds)
+        {
+            var region = NewRegion(x, z); var around = new List<Vector3> { region.Frame.Local(new Place { x = x, z = z }, region.Frame.Bay, out _) };
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (region.Stream(around, 64) > 0 && clock.Elapsed.TotalSeconds < seconds) System.Threading.Thread.Sleep(2);
+            Draw(); return region;
+        }
+
         public void Remove(PlanetPlayer p) { if (p == null || !Players.Remove(p)) return; absent[p.Id] = p.Place; if (p.Body) Destroy(p.Body.gameObject); if (p == Local) Local = null; CloseEmpty(); }
         public PlanetPlayer Find(string id) => Players.Find(p => p.Id == id);
 
@@ -252,7 +272,8 @@ namespace Primal.Planet
         /// <summary>Gives every group of players that are near each other one region. The local player's region never changes.</summary>
         void Regroup()
         {
-            int n = Players.Count; var group = new int[n]; for (int i = 0; i < n; i++) group[i] = i;
+            int n = Players.Count; if (n == 0) return; // a region prepared before its player arrives is kept
+            var group = new int[n]; for (int i = 0; i < n; i++) group[i] = i;
             for (int i = 0; i < n; i++)
                 for (int j = i + 1; j < n; j++)
                 {

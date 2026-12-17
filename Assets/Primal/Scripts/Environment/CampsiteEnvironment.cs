@@ -43,6 +43,8 @@ namespace Primal
         public Color groundPatch = Color.white;
         public Color pineTint = Color.white, leafTint = Color.white, grassTint = Color.white;
 
+        /// <summary>True when the camp stands on the world's own ground rather than building some: a world terrain, or a planet's.</summary>
+        bool OnWorld => worldTerrain || World.Current.Endless;
         public float GroundHeight(float x, float z) => Height(x - transform.position.x, z - transform.position.z) + transform.position.y;
 
         /// <summary>Gatherable sites in local space: xyz = base, w = body radius. Refilled on every Build.</summary>
@@ -88,6 +90,7 @@ namespace Primal
         float Height(float x, float z)
         {
             if (worldTerrain) return worldTerrain.SampleHeight(transform.position + new Vector3(x, 0, z)) + worldTerrain.transform.position.y - transform.position.y;
+            if (World.Current.Endless && World.Current.GroundAt(transform.position.x + x, transform.position.z + z, out float ground)) return ground - transform.position.y;
             float r = Mathf.Sqrt(x * x + z * z);
             x += noiseOffset.x; z += noiseOffset.y;
             float hills = (Mathf.PerlinNoise(x * 0.035f + 31.7f, z * 0.035f + 11.3f) - 0.45f) * 5f
@@ -110,7 +113,7 @@ namespace Primal
             root.transform.SetParent(transform, false);
 
             var ground = new MeshBuilder();
-            if (!worldTerrain) BuildTerrain(ground, rng);
+            if (!OnWorld) BuildTerrain(ground, rng);
 
             var bark = new MeshBuilder(); var pine = new MeshBuilder(); var leaves = new MeshBuilder();
             var rocks = new MeshBuilder(); var grass = new MeshBuilder();
@@ -175,7 +178,7 @@ namespace Primal
         // On the world terrain the wood gets a ragged, noise-shaped edge that thins out instead of stopping at a ring.
         bool Woodland(Vector2 p, System.Random rng)
         {
-            if (!worldTerrain) return true;
+            if (!OnWorld) return true;
             float edge = 60 + 48 * Mathf.PerlinNoise(p.x * .016f + 7.3f, p.y * .016f + 2.1f);
             return rng.NextDouble() < 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(edge - 30, edge, p.magnitude));
         }
@@ -203,7 +206,7 @@ namespace Primal
 
             for (int i = 0, tries = 0; i < pineCount && tries < pineCount * 12; tries++)
             {
-                var p = Sample(clearingRadius + 1.5f, worldTerrain ? 108f : 78f);
+                var p = Sample(clearingRadius + 1.5f, OnWorld ? 108f : 78f);
                 if ((InSunsetCorridor(p) && rng.NextDouble() < 0.9) || !Woodland(p, rng) || !Free(p, 1.7f)) continue;
                 placed.Add(p); i++;
                 float y = Height(p.x, p.y);
@@ -220,7 +223,7 @@ namespace Primal
 
             for (int i = 0, tries = 0; i < broadleafCount && tries < broadleafCount * 12; tries++)
             {
-                var p = Sample(clearingRadius + 2f, worldTerrain ? 100f : 60f);
+                var p = Sample(clearingRadius + 2f, OnWorld ? 100f : 60f);
                 if (InSunsetCorridor(p) || !Woodland(p, rng) || !Free(p, 2.6f)) continue;
                 placed.Add(p); i++;
                 float y = Height(p.x, p.y);

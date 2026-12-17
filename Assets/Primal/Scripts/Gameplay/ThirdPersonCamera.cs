@@ -50,6 +50,9 @@ namespace Primal.Gameplay
         bool snap = true;
         uint teleportVersion;
         void OnEnable() => snap = true;
+
+        /// <summary>The world moved under the camera by a whole amount (a planet moving its origin): the view goes with it, without a swing.</summary>
+        public void Shift(Vector3 by) { pivot += by; eyes += by; transform.position += by; }
         void Start()
         {
             bodyClip = GetComponent<Camera>().nearClipPlane;
