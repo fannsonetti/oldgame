@@ -25,6 +25,48 @@ namespace Primal.EditorTools
             Debug.Log("[Planet pictures] Drawn to Temp/PrimalValidation/Planet");
         }
 
+        // ------------------------------------------------------------------ Procedural planets, laid out like the geography reference sheet
+        [MenuItem("PRIMAL/World/Draw Procedural Planets")]
+        public static void DrawProcedural()
+        {
+            var seeds = new[] { 1, 2, 3, 4 }; var settings = WorldSettings.ProceduralPlanet();
+            Maps("procedural-maps", settings, seeds, PreviewMode.Natural, 975); Globes("procedural-globes", settings, seeds, PreviewMode.Natural, 480);
+            Debug.Log("[Planet pictures] Drawn to Temp/PrimalValidation/Planet");
+        }
+
+        /// <summary>Mercator maps, two to a row, in the order of the seeds.</summary>
+        public static string Maps(string name, WorldSettings settings, int[] seeds, PreviewMode mode, int width)
+        {
+            int high = PlanetMap.HeightFor(width), rows = (seeds.Length + 1) / 2, columns = Math.Min(2, seeds.Length); var sheet = new Canvas(columns * (width + 16) + 16, rows * (high + 16) + 16);
+            for (int k = 0; k < seeds.Length; k++) sheet.Put(PlanetMap.Mercator(WorldGenerator.Make(seeds[k], settings), mode, width, high), width, 16 + k % 2 * (width + 16), 16 + (rows - 1 - k / 2) * (high + 16));
+            return sheet.Save(name);
+        }
+
+        /// <summary>One row per seed: the globe from longitudes 0, 120 and 240, then from above the north and the south pole.</summary>
+        public static string Globes(string name, WorldSettings settings, int[] seeds, PreviewMode mode, int size)
+        {
+            var views = new[] { (15.0, 0.0), (15, 120), (15, 240), (90, 0), (-90, 0) }; var sheet = new Canvas(views.Length * (size + 12) + 12, seeds.Length * (size + 12) + 12);
+            for (int k = 0; k < seeds.Length; k++)
+            {
+                var plan = WorldGenerator.Make(seeds[k], settings);
+                for (int v = 0; v < views.Length; v++) sheet.Put(PlanetMap.Globe(plan, mode, size, views[v].Item1, views[v].Item2), size, 12 + v * (size + 12), 12 + (seeds.Length - 1 - k) * (size + 12));
+            }
+            return sheet.Save(name);
+        }
+
+        sealed class Canvas
+        {
+            readonly int width, height; readonly Color32[] pixels;
+            public Canvas(int w, int h) { width = w; height = h; pixels = new Color32[w * h]; for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(32, 38, 50, 255); }
+            public void Put(Color32[] picture, int across, int x, int y) { for (int i = 0; i < picture.Length; i++) if (picture[i].a != 0) pixels[(y + i / across) * width + x + i % across] = picture[i]; }
+            public string Save(string name)
+            {
+                var image = new Texture2D(width, height, TextureFormat.RGB24, false); image.SetPixels32(pixels); image.Apply();
+                Directory.CreateDirectory("Temp/PrimalValidation/Planet"); string file = "Temp/PrimalValidation/Planet/" + name + ".png";
+                File.WriteAllBytes(file, image.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(image); return file;
+            }
+        }
+
         /// <summary>One row per seed. Returns the file.</summary>
         public static string Sheet(string name, WorldSettings settings, int[] seeds)
         {

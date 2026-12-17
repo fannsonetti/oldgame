@@ -17,7 +17,7 @@ namespace Primal.Planet
         void Note(string what) { report.AppendLine("     " + what); Save(); }
         void Save() => File.WriteAllText(Path.Combine(PlanetPrototype.Folder, trial + ".txt"), report.ToString());
 
-        public void Begin(PlanetPrototype owner, string name) { Application.targetFrameRate = 60; proto = owner; world = owner.World; trial = name + "-" + world.Plan.Settings.sizeKm2 + "km2"; world.Shifted += (r, by) => { if (world.Local != null && r == world.Local.Region) carried += by; }; StartCoroutine(Run(name)); }
+        public void Begin(PlanetPrototype owner, string name) { Application.targetFrameRate = 60; proto = owner; world = owner.World; trial = name + "-" + world.Plan.Settings.sizeKm2 + "km2" + (world.Plan.Settings.Hybrid ? "-procedural" : ""); world.Shifted += (r, by) => { if (world.Local != null && r == world.Local.Region) carried += by; }; StartCoroutine(Run(name)); }
 
         IEnumerator Run(string name)
         {
@@ -138,7 +138,7 @@ namespace Primal.Planet
             foreach (bool south in new[] { false, true })
             {
                 string name = south ? "South pole" : "North pole"; double z = south ? 0 : t / 2, px = t / 4.0, least = 1e9, angle = 0;
-                for (int k = 0; k < 24; k++) { double a = k * Math.PI / 12, cx = Math.Sin(a), cz = Math.Cos(a), worst = 0, last = 0; for (int s = -60; s <= 64; s += 2) { double h = world.Ground.Height(px + cx * s, z + cz * s, out _); if (s > -60) worst = Math.Max(worst, Math.Abs(h - last) / 2); last = h; } if (worst < least) { least = worst; angle = a; } }
+                for (int k = 0; k < 24; k++) { double a = k * Math.PI / 12, cx = Math.Sin(a), cz = Math.Cos(a), worst = 0, last = 0; if (Math.Abs(cz) < .3) continue; /* along the fold line nothing turns */ for (int s = -60; s <= 64; s += 2) { double h = world.Ground.Height(px + cx * s, z + cz * s, out _); if (s > -60) worst = Math.Max(worst, Math.Abs(h - last) / 2); last = h; } if (worst < least) { least = worst; angle = a; } }
                 var way = new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle)); world.Send(me, px - way.x * 60, z - way.z * 60); yield return Settle(); var trip = new Trip(); if (world.Surface.Fold(px - way.x * 60, z - way.z * 60).turned) way = -way;
                 yield return Go(way, 120, 1, trip); double pole = south ? -trip.bottom : trip.top;
                 Check(trip.walked >= 120, $"{name}: crossed at running speed"); if (trip.walked < 120) { Note($"steepest way over it {Math.Atan(least) * 57.3:0} degrees"); continue; }
@@ -154,7 +154,7 @@ namespace Primal.Planet
             for (int pass = 0; pass < 2; pass++)
             {
                 bool east = pass == 0; best = 1e9; for (int k = 8; k < t / 2; k += 4) { double h = east ? Level(t - 12, k, 1, 0) : Level(k, t / 2 - 12, 0, 1); if (h < best) { best = h; flat = k; } }
-                string name = east ? "Over the east-west seam" : "Over the fold"; world.Send(me, east ? t - 14 : flat, east ? flat : t / 2 - 14); yield return Settle();
+                string name = east ? "Over the east-west seam" : "Over the fold"; world.Send(me, east ? t - 7 : flat, east ? flat : t / 2 - 7); /* close by, since water slows a ball */ yield return Settle();
                 var way = east ? Vector3.right : Vector3.forward; var from = me.At + way * 2 + Vector3.up * 1.2f; var ball = world.Put(ThingKind.Ball, me.Region.Frame.Canonical(from, 0)); ball.Velocity = me.Region.Frame.ToCanonical(way * 12, from); ball.Place = me.Region.Frame.Canonical(from, 0);
                 float until = Time.time + 1; while (!ball.View && Time.time < until) yield return null; if (!ball.View) { Check(false, name + ": the ball appears"); continue; }
                 double drift = 0, snapAway = 0; var old = ball.Region.Frame.Canonical(ball.View.transform.position, 0); Vector3 last = ball.View.transform.position, speed = ball.Body.velocity; bool crossed = false; carried = Vector3.zero; bool shifted = false; float end = Time.time + 2.5f;

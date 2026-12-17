@@ -52,13 +52,17 @@ namespace Primal.WorldGen
         public byte[] temperature, moisture;
         /// <summary>Index into <see cref="Biomes.All"/>, or <see cref="SeaRegion"/>.</summary>
         public byte[] region;
+        /// <summary><see cref="marine"/> on land.</summary>
+        public const byte NoMarine = 255;
+        /// <summary>Sea ice, 0 (open water) to 255, and the sea's index into <see cref="MarineRules.All"/>. Null except on Procedural planets.</summary>
+        public byte[] ice, marine;
         /// <summary>The cell where players arrive.</summary>
         public int start;
 
         internal WorldPlan(int seed, WorldSettings settings, CancellationToken cancel)
         {
             Seed = seed; Settings = settings;
-            if (settings.mode == WorldMode.Planet) { Surface = new PlanetSurface(settings.sizeKm2); N = Surface.Period / Cell; Rows = N / 2; Globe = Surface.Radius; }
+            if (settings.Round) { Surface = new PlanetSurface(settings.sizeKm2); N = Surface.Period / Cell; Rows = N / 2; Globe = Surface.Radius; }
             else { N = Rows = settings.Side / Cell; Globe = settings.Side * .28209479177387814; }
             Cells = N * Rows; height = new short[Cells];
             dirX = new double[Cells]; dirY = new double[Cells]; dirZ = new double[Cells];
@@ -133,6 +137,7 @@ namespace Primal.WorldGen
                     Add(ref h, height[i]); Add(ref h, rain[i]); Add(ref h, down[i]); Add(ref h, flow[i]); Add(ref h, water[i]); Add(ref h, river[i]);
                     Add(ref h, temperature[i] << 16 | moisture[i] << 8 | region[i]);
                 }
+                if (marine != null) for (int i = 0; i < Cells; i++) Add(ref h, ice[i] << 8 | marine[i]);
                 Add(ref h, start); checksum = h; summed = true; return h;
             }
         }

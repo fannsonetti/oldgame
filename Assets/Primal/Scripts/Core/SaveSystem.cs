@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -45,10 +45,10 @@ namespace Primal
         /// <summary>Checksum of the generated land. A computer that makes anything else from the same seed may not play in this world.</summary>
         public string land;
         /// <summary>Why this world cannot be opened by this version of the game; null when it can.</summary>
-        public string Unplayable => (IsProcedural || IsPlanet) && world.generator != WorldGen.WorldGenerator.Version ? "This world was made with a different version of the game and cannot be opened." : null;
-        /// <summary>True for the looping planet prototype.</summary>
-        public bool IsPlanet => world != null && world.mode == WorldGen.WorldMode.Planet;
-        /// <summary>What players changed on a looping planet, and where they were. Empty on the handcrafted map.</summary>
+        public string Unplayable => world != null && !world.Makeable ? "This world was made with a different version of the game and cannot be opened." : null;
+        /// <summary>True for a world that is a whole planet: the looping planet prototype, and Procedural worlds of the planetary generator.</summary>
+        public bool IsPlanet => world != null && world.Round;
+        /// <summary>What players changed on a planet, and where they were. Empty on the handcrafted map.</summary>
         public Planet.PlanetState planet = new Planet.PlanetState();
         public CharacterKind character;
         public CharacterAppearance appearance;

@@ -72,10 +72,38 @@ namespace Primal.Planet
         readonly HashSet<int> gone = new HashSet<int>(); readonly Dictionary<string, Place> absent = new Dictionary<string, Place>(); readonly List<Vector3> points = new List<Vector3>(); int nextThing = 1; float regroupAt, viewsAt; Material[] looks;
         public int PatchBudget = 2;
 
+        // ------------------------------------------------------------------ the sea
+        public SeaWaves Waves { get; private set; }
+        /// <summary>Seconds on the sea's clock, which a guest sets by the host's so that waves agree.</summary>
+        public double SeaTime => Time.unscaledTimeAsDouble + seaAhead;
+        double seaAhead; PlanetSea sea;
+        public void SetSeaTime(double hosts) { double off = hosts - SeaTime; seaAhead += Math.Abs(off) > 1 ? off : off * .2; }
+
+        /// <summary>The region a local point belongs to, or null.</summary>
+        public PlanetRegion RegionAt(Vector3 local) => Regions.Find(r => Flat(local - r.Frame.Bay) < BaySpacing / 2);
+
+        /// <summary>World height of the sea at a local point, waves included. Anything that swims or floats asks here.</summary>
+        public float SeaAt(Vector3 local)
+        {
+            var region = RegionAt(local); if (region == null) return (float)WorldPlan.SeaLevel; var p = region.Frame.Plane(local);
+            return (float)WorldPlan.SeaLevel + Waves.Height(SeaWaves.Solid(Surface, p.x, p.z), SeaWaves.Strength(-Ground.Height(p.x, p.z, out _)), SeaTime);
+        }
+
+        /// <summary>Host: loose bodies float.</summary>
+        void FixedUpdate()
+        {
+            if (Plan == null || !Authority) return;
+            foreach (var t in Things.Values)
+            {
+                if (!t.Body || t.Body.isKinematic) continue; var at = t.Body.position; if (at.y > WorldPlan.SeaLevel + 2) continue;
+                float under = Mathf.Clamp01(SeaAt(at) - at.y + .5f); if (under > 0) t.Body.AddForce((-Physics.gravity * 1.6f - t.Body.velocity * 1.5f) * under, ForceMode.Acceleration);
+            }
+        }
+
         // ------------------------------------------------------------------ opening
         public void Open(WorldPlan plan)
         {
-            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground);
+            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); Waves = new SeaWaves(plan.Seed);
             // Five players in a row must not be able to close a ring round the planet, or one copy of the ground could not hold them all.
             Part = Mathf.Min(760, plan.Surface.Period / 5f - 8); Meet = Part * .74f;
             Material Look(float r, float g, float b) => new Material(objectMaterial) { color = new Color(r, g, b) };
@@ -144,6 +172,7 @@ namespace Primal.Planet
             foreach (var p in Players) if (p.Region == region) Carry(p, p.At + by, p.Body.rotation);
             foreach (var t in Things.Values) if (t.View && t.Region == region) { t.View.transform.position += by; }
             if (view && Local != null && Local.Region == region) { view.transform.position += by; viewCentre += by; }
+            if (nextRegion == region) nextCentre += by; if (sea) sea.Shift(region, by);
             Physics.SyncTransforms(); Shifted?.Invoke(region, by);
         }
 
@@ -345,7 +374,7 @@ namespace Primal.Planet
         }
 
         // ------------------------------------------------------------------ the far ground
-        GameObject view, sea; Mesh viewMesh; Texture2D viewColours; Material viewLook; Vector3 viewCentre; PlanetRegion viewRegion; Task<(Vector3[] points, Vector3[] normals, Color32[] colours)> viewTask; Vector3 nextCentre; PlanetRegion nextRegion;
+        GameObject view; Mesh viewMesh; Texture2D viewColours; Material viewLook; Vector3 viewCentre; PlanetRegion viewRegion; Task<(Vector3[] points, Vector3[] normals, Color32[] colours)> viewTask; Vector3 nextCentre; PlanetRegion nextRegion;
         int viewCells;
         public int ViewsBuilt { get; private set; }
 
@@ -357,9 +386,9 @@ namespace Primal.Planet
             {
                 viewCells = Mathf.Min(88, (int)(Surface.Period * .45f / WorldPlan.Cell)); int n = viewCells * 2; viewMesh = new Mesh { name = "Far ground", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; viewColours = new Texture2D(n, n, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp };
                 view = new GameObject("Far ground"); view.transform.SetParent(transform, false); view.AddComponent<MeshFilter>().sharedMesh = viewMesh; viewLook = new Material(groundMaterial) { mainTexture = viewColours }; view.AddComponent<MeshRenderer>().sharedMaterial = viewLook;
-                sea = Part3(PrimitiveType.Quad, transform, Vector3.zero, Vector3.one * 7000, waterMaterial, false); sea.name = "Sea"; sea.layer = 4; sea.transform.rotation = Quaternion.Euler(90, 0, 0);
+                sea = new GameObject("Sea").AddComponent<PlanetSea>(); sea.transform.SetParent(transform, false); sea.Open(this);
             }
-            sea.transform.position = new Vector3(Local.At.x, (float)WorldPlan.SeaLevel, Local.At.z);
+            sea.Follow(Local);
             if (viewTask != null && viewTask.IsCompleted)
             {
                 var r = viewTask.Result; viewTask = null;

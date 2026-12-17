@@ -28,6 +28,8 @@ namespace Primal
         public abstract GrasslandPlan Features { get; }
         /// <summary>Rivers and lakes; null when there are none.</summary>
         public abstract WaterGrid Water { get; }
+        /// <summary>Fresh water at a point, for worlds that have no one grid of it. See <see cref="WaterMap.TryGet"/>.</summary>
+        public virtual bool TryWater(float x, float z, out float level, out float speed, out bool open) { level = speed = 0; open = false; return false; }
         /// <summary>Forgets baked data that the editor has just rebuilt.</summary>
         public virtual void Reload() { }
         public abstract bool IsDeveloped(int region);
