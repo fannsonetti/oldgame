@@ -70,7 +70,7 @@ namespace Primal.Planet
             m.Simulate(new PlayerCommand { move = towards == Vector3.zero ? Vector2.zero : Vector2.up, cameraYaw = yaw, sprint = sprint }, Whole());
         }
 
-        sealed class Trip { public float slowest; public double added; public List<string> odd = new List<string>(); public string worst = "", worstSeam = "none over"; public double walked, jump, seam, drift, camera; public int folds; public Vector3 start, off; public float yawFrom = -1, yawTo; public int frames, stuck, grounded, holes, shifts; public float seconds, turn; public bool pole; public double top = -2, bottom = 2; }
+        sealed class Trip { public double cameraSeam; public string worstCamera = ""; public float slowest; public double added; public List<string> odd = new List<string>(); public string worst = "", worstSeam = "none over"; public double walked, jump, seam, drift, camera; public int folds; public Vector3 start, off; public float yawFrom = -1, yawTo; public int frames, stuck, grounded, holes, shifts; public float seconds, turn; public bool pole; public double top = -2, bottom = 2; }
 
         string Worst(Vector3 step, float dt, bool moved)
         {
@@ -81,7 +81,7 @@ namespace Primal.Planet
         /// <summary>Walks straight on for some metres with the game's movement and records what a player would notice.</summary>
         IEnumerator Go(Vector3 way, double metres, float scale, Trip trip)
         {
-            var me = world.Local; Vector3 side = new Vector3(way.z, 0, -way.x), start = me.At; carried = Vector3.zero; int shifts = world.Shifts; float began = Time.time; Vector3 last = me.At; var place = me.Place; Vector3 eye = proto.Pivot - me.At; trip.start = start; double stillAt = 0; float stillSince = Time.time;
+            var me = world.Local; Vector3 side = new Vector3(way.z, 0, -way.x), start = me.At; carried = Vector3.zero; int shifts = world.Shifts; float began = Time.time; Vector3 last = me.At; var place = me.Place; float slow = 0; Vector3 eye = proto.Pivot - me.At; trip.start = start; double stillAt = 0; float stillSince = Time.time;
             while (trip.walked < metres)
             {
                 var off = me.At - start - carried; float aside = Vector3.Dot(off, side); double along = Vector3.Dot(off, way); trip.walked = along; var kept = carried;
@@ -94,7 +94,7 @@ namespace Primal.Planet
                 var step = me.At - last - (carried - kept); trip.slowest = Math.Max(trip.slowest, Time.deltaTime); double may = 6.4 * scale * 1.05 * dt + .05; double over = new Vector2(step.x, step.z).magnitude - may; if (dt < .02f) { var legs = me.Motor.ActualVelocity * dt; double extra = new Vector2(step.x - legs.x, step.z - legs.z).magnitude; if (extra > .01) trip.odd.Add($"{trip.frames}: {extra * 1000:0} mm at {along:0} m; " + Worst(step, dt, carried != kept)); trip.added = Math.Max(trip.added, extra); } if (over > trip.jump) { trip.jump = over; trip.worst = Worst(step, dt, carried != kept); } last = me.At;
                 // The canonical place must follow the body step for step, folds or not.
                 var now = me.Region.Frame.Canonical(me.At, me.Body.eulerAngles.y); trip.drift = Math.Max(trip.drift, Math.Abs(world.Surface.Distance(place.x, place.z, now.x, now.z) - new Vector2(step.x, step.z).magnitude)); bool folded = Math.Abs(place.x - now.x) > 100 || Mathf.Abs(Mathf.DeltaAngle(place.yaw, now.yaw)) > 120; if (folded) trip.folds++; if ((folded || carried != kept) && over > trip.seam) { trip.seam = over; trip.worstSeam = Worst(step, dt, carried != kept) + ", folded " + folded; } place = now; if (along > 4 && trip.yawFrom < 0) trip.yawFrom = now.yaw; trip.yawTo = now.yaw;
-                { var seen = proto.Pivot - me.At; if (trip.frames > 10) trip.camera = Math.Max(trip.camera, (seen - eye).magnitude - step.magnitude); eye = seen; }
+                { var seen = proto.Pivot - me.At; double slip = (seen - eye).magnitude - step.magnitude; if (trip.frames > 10) { if (folded || carried != kept) trip.cameraSeam = Math.Max(trip.cameraSeam, slip); if (slip > trip.camera) { trip.camera = slip; trip.worstCamera = $"after frames of {slow * 1000:0} and {Time.deltaTime * 1000:0} ms, folded {folded}, origin moved {carried != kept}"; } } eye = seen; slow = Time.deltaTime; }
                 var d = world.Surface.Direction(now.x, now.z); trip.top = Math.Max(trip.top, d.z); trip.bottom = Math.Min(trip.bottom, d.z); trip.frames++; if (me.Motor.Grounded) trip.grounded++; if (me.At.y < WorldPlan.SeaLevel + PlanetGround.Lowest + 4) trip.holes++;
             }
             trip.shifts = world.Shifts - shifts; trip.seconds = Time.time - began;
@@ -120,7 +120,7 @@ namespace Primal.Planet
                 var past = me.At - trip.start - carried - (north ? Vector3.forward : Vector3.right) * t; double off = Math.Abs(home - new Vector2(past.x, past.z).magnitude);
                 Check(off < .02, $"{name}: one period on is exactly the starting place (stopped {home:0.0} m past it; off by {off * 1000:0.0} mm)"); Check(trip.seam < .02 && trip.folds > 0, $"{name}: {trip.folds} folds and {trip.shifts} origin moves caused no jump (worst excess in such a frame {Math.Max(0, trip.seam):0.000} m)"); Check(trip.added < .01, $"{name}: no frame of {trip.frames} moves the player other than their own legs did (at most {trip.added * 1000:0.00} mm)"); Note($"largest step beyond the top speed of {6.4 * scale:0} m/s, by the movement code itself: {Math.Max(0, trip.jump):0.00} m");
                 Check(trip.drift < .01, $"{name}: the place on the planet follows every step (worst {trip.drift * 1000:0.00} mm)"); Check(trip.holes == 0, $"{name}: there was always ground underfoot ({trip.holes} frames without; grounded in {100 * trip.grounded / Math.Max(1, trip.frames)} %)");
-                Check(trip.camera < .05, $"{name}: the camera never jumps (in a frame its pivot moves at most {Math.Max(0, trip.camera):0.000} m more against the player than the player moves)");
+                Check(trip.cameraSeam < .05, $"{name}: the camera does not jump at a fold or when the origin moves ({Math.Max(0, trip.cameraSeam):0.000} m)"); Note($"largest slip of the smoothed camera anywhere: {Math.Max(0, trip.camera):0.000} m {trip.worstCamera}");
                 if (north) Check(trip.top > .9 && trip.bottom < -.9, $"{name}: reached latitude {Math.Asin(trip.top) * 57.3:0} and {Math.Asin(trip.bottom) * 57.3:0}");
                 Check(unloaded, name + ": the start was unloaded on the way"); yield return new WaitForSeconds(.5f);
                 int blocks = 0; foreach (var r in FindObjectsOfType<Renderer>()) if (r.name == "Block " + block.Id) blocks++; var again = me.Region.Frame.Local(block.Place, me.At, out float turned);

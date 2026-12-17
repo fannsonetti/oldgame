@@ -46,7 +46,7 @@ A **frame** joins canonical to local: a turn (none or half) and an origin in who
 
 The origin moves when a player is more than 1,024 m from it. This is a slide by whole tiles. Velocities, rotations and physics bodies keep their values.
 
-**Host.** Each group of nearby players is a *region* with its own frame, laid out 4,096 m apart in the same physics scene. The host therefore never simulates further than about 5 km from the Unity origin, whatever the planet's size. When groups meet, one takes the other's frame: everything in it moves by a slide or half turn. Groups meet at 500 m, well beyond sight-based interaction. Each canonical tile and entity is loaded once per region.
+**Host.** Each group of nearby players is a *region* with its own frame, laid out 8,192 m apart in the same physics scene. The host therefore never simulates further than about 11 km from the Unity origin along either axis, whatever the planet's size. When groups meet, one takes the other's frame: everything in it moves by a slide or half turn. Players part beyond 760 m and groups meet at 562 m, well beyond any interaction. Each canonical tile and entity is loaded once per region.
 
 **Guests** use one frame, their own, and place everyone else at their nearest image.
 

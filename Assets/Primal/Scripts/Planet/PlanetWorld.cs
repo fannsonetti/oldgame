@@ -61,9 +61,9 @@ namespace Primal.Planet
         /// <summary>A region moved its origin: everything in it that the world does not know of must move too.</summary>
         public event Action<PlanetRegion, Vector3> Shifted;
         public event Action<int> Felled; public event Action<Thing> Placed;
-        /// <summary>Players in one region may be this far apart before they part, and must be this close to share one again.</summary>
         /// <summary>How far other players are shown.</summary>
         public const float ShownWithin = 700;
+        /// <summary>Players in one region may be this far apart before they part, and must be as close as <see cref="Meet"/> to share one again.</summary>
         public float Part { get; private set; }
         public float Meet { get; private set; }
         public int Shifts { get; private set; } public int Merges { get; private set; } public int Splits { get; private set; }
