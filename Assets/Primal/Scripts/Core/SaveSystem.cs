@@ -259,6 +259,7 @@ namespace Primal
             var path = PathFor(save.id);
             if (File.Exists(path)) File.Delete(path);
             if (File.Exists(ThumbnailPath(save))) File.Delete(ThumbnailPath(save));
+            if (Directory.Exists(Folder)) foreach (var map in Directory.GetFiles(Folder, save.id + ".explored-*.bin")) File.Delete(map);
         }
 
         public static string ThumbnailPath(SaveData save) => Path.ChangeExtension(PathFor(save.id), ".png");
