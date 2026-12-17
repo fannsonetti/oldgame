@@ -122,12 +122,12 @@ namespace Primal.EditorTools
             Find(testName).OnSubmit(null); yield return Wait(.5f);
             yield return Shot("load-world");
             Find("Load World").OnSubmit(null); yield return Wait(2.5f);
-            Check(menu.Current is LobbyPage && menu.showcase.SeatedCount == 3 && menu.showcase.PresentCount == 1, "Absent survivors are seated but inactive");
+            Check(menu.Current is LobbyPage && menu.showcase.SeatedCount == 1 && menu.showcase.PresentCount == 1, "Absent survivors do not appear in the camp");
             Check(lobby.Members.Count == 1, "Absent survivors do not count toward capacity");
             Check(lobby.Local.character == CharacterKind.Cavewoman && !menu.Current.GetComponentInChildren<AppearanceSelector>(true).gameObject.activeInHierarchy, "Returning player keeps the saved character");
             yield return Shot("lobby-absent");
             lobby.AddTestPlayer(); yield return Wait(.8f);
-            Check(menu.showcase.SeatedCount == 3 && menu.showcase.PresentCount == 2 && lobby.Find("test-1").character == CharacterKind.Cavewoman, "A returning guest reclaims their seat and character");
+            Check(menu.showcase.SeatedCount == 2 && menu.showcase.PresentCount == 2 && lobby.Find("test-1").character == CharacterKind.Cavewoman, "A returning guest reclaims their seat and character");
             Check(!menu.Current.GetComponentsInChildren<MenuButton>().First(b => b.name == "Enter World").interactable, "Host waits for guests to ready up");
             lobby.ToggleTestReady(); yield return Wait(.4f);
             Check(Find("Enter World").interactable, "Host can start once everyone is ready");

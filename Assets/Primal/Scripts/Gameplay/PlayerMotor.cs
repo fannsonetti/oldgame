@@ -75,8 +75,9 @@ namespace Primal.Gameplay
         {
             if (!controlsReady || dt <= 0 || float.IsNaN(dt) || float.IsInfinity(dt)) return;
             if(float.IsNaN(command.cameraYaw)||float.IsInfinity(command.cameraYaw)||float.IsNaN(command.move.x)||float.IsInfinity(command.move.x)||float.IsNaN(command.move.y)||float.IsInfinity(command.move.y)) command=default;
-            float remaining = Mathf.Min(dt, 1);
-            while (remaining > .00001f) { float step = Mathf.Min(remaining, 1f/60); SimulateStep(command, step); remaining -= step; command.jump = false; }
+            // equal steps: a leftover of microseconds would measure the speed over less than a position can hold
+            dt = Mathf.Min(dt, 1); int steps = Mathf.CeilToInt(dt * 60);
+            for (int i = 0; i < steps; i++) { SimulateStep(command, dt / steps); command.jump = false; }
         }
         void SimulateStep(PlayerCommand command, float dt)
         {

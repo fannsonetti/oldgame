@@ -12,20 +12,20 @@ namespace Primal.Gameplay
         {
             DontDestroyOnLoad(gameObject);
             var menu = FindObjectOfType<MenuController>();
-            SaveData testSave = null;
+            SaveData testSave = null; var chosen = CharacterKind.Caveman;
             if (menu)
             {
-                testSave = SaveSystem.Create("Foundation Play Test", "1997", 1); testSave.character = CharacterKind.Cavewoman;
+                testSave = SaveSystem.Create("Foundation Play Test", "1997", 1); chosen = menu.lobby.Local.character;
                 menu.StartGame(testSave);
-                float deadline = Time.realtimeSinceStartup + 15;
-                while (!FindObjectOfType<GameplaySession>() && Time.realtimeSinceStartup < deadline) yield return null;
-                if (testSave != null) SaveSystem.Delete(testSave);
+                float deadline = Time.realtimeSinceStartup + 90; // a large world takes as long as it takes
+                while (!(FindObjectOfType<GameplaySession>() is GameplaySession loading && loading.Ready) && Time.realtimeSinceStartup < deadline) yield return null;
+                SaveSystem.Current = null; SaveSystem.Delete(testSave); // or the session would write it again
             }
             yield return new WaitForSeconds(.5f);
             var session = FindObjectOfType<GameplaySession>(); Check(session && session.Ready, "Gameplay scene ready");
             Check(session.Players.Count == 1, "One selected local player spawned");
             var player = session.Players[0]; var input = player.GetComponent<LocalPlayerInput>(); input.enabled = false;
-            if (testSave != null) Check(player.name.Contains("Cavewoman"), "Menu selection carried into world");
+            if (testSave != null) Check(player.name.EndsWith(chosen.ToString()), "Menu selection carried into world");
             var health = player.GetComponent<AnatomicalHealth>(); var stamina = player.GetComponent<PlayerStamina>();
             Check(player.controlsReady, "Controls enabled after load");
             session.ResetPlayer(0);
@@ -44,6 +44,17 @@ namespace Primal.Gameplay
             session.ResetPlayer(0);origin=player.transform.position;
             for(int i=0;i<144;i++) player.Simulate(new PlayerCommand {move=Vector2.up,cameraYaw=90},1f/144);
             Check(Mathf.Abs(player.transform.position.x-origin.x-distance60)<.12f,"Movement consistent at 144 FPS");
+            // far from the world's centre a position is only good to a tenth of a millimetre, so a frame a hair longer than a step must not be measured over the hair
+            var far=GameObject.CreatePrimitive(PrimitiveType.Cube);far.name="Temporary far ground";far.transform.position=new Vector3(1500,900,1500);far.transform.localScale=new Vector3(40,1,40);Physics.SyncTransforms();
+            const float frame=1f/60+2e-5f; float wrong=0;
+            player.Teleport(new Vector3(1500,900.55f,1500),Quaternion.identity);origin=player.transform.position;
+            for(int i=0;i<60;i++)
+            {
+                var from=player.transform.position; player.Simulate(new PlayerCommand {move=Vector2.up,cameraYaw=90},frame);
+                if(i>=30) wrong=Mathf.Max(wrong,Mathf.Abs(player.Speed-Vector3.ProjectOnPlane(player.transform.position-from,Vector3.up).magnitude/frame));
+            }
+            Check(wrong<.3f,$"The reported speed is the speed walked just below 60 FPS (off by {wrong:F2} m/s)");
+            Check(Mathf.Abs(player.transform.position.x-origin.x-distance60)<.12f,"Movement consistent just below 60 FPS");Destroy(far);
             session.ResetPlayer(0);origin=player.transform.position;
             var obstacle=GameObject.CreatePrimitive(PrimitiveType.Cube);obstacle.name="Temporary movement wall";obstacle.transform.position=origin+new Vector3(1,1.4f,0);obstacle.transform.localScale=new Vector3(.25f,3,3);Physics.SyncTransforms();
             for(int i=0;i<60;i++) player.Simulate(new PlayerCommand {move=Vector2.up,cameraYaw=90},1f/60);
