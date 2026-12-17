@@ -79,5 +79,58 @@ namespace Primal.WorldGen
             }
             return sum / total;
         }
+
+        // ------------------------------------------------------------------ solid noise
+        public static uint Hash(int seed, int x, int y, int z) { unchecked { return Mix(Hash(seed, x, y) ^ (uint)z * 0x27D4EB2Fu); } }
+
+        /// <summary>One of the twelve directions to the edges of a cube, four of them twice.</summary>
+        static double Corner(int seed, int x, int y, int z, double dx, double dy, double dz)
+        {
+            uint h = Hash(seed, x, y, z) >> 28; double u = h < 8 ? dx : dy, v = h < 4 ? dy : h == 12 || h == 14 ? dx : dz;
+            return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
+        }
+
+        /// <summary>Smooth solid noise of about -1..1 with features one unit across.</summary>
+        public static double Gradient(int seed, double x, double y, double z)
+        {
+            double fx = Math.Floor(x), fy = Math.Floor(y), fz = Math.Floor(z); int ix = (int)fx, iy = (int)fy, iz = (int)fz; x -= fx; y -= fy; z -= fz;
+            double u = x * x * x * (x * (x * 6 - 15) + 10), v = y * y * y * (y * (y * 6 - 15) + 10), w = z * z * z * (z * (z * 6 - 15) + 10), low = 0, high = 0;
+            for (int k = 0; k < 2; k++)
+            {
+                double a = Corner(seed, ix, iy, iz + k, x, y, z - k), b = Corner(seed, ix + 1, iy, iz + k, x - 1, y, z - k);
+                double c = Corner(seed, ix, iy + 1, iz + k, x, y - 1, z - k), d = Corner(seed, ix + 1, iy + 1, iz + k, x - 1, y - 1, z - k);
+                a += (b - a) * u; c += (d - c) * u; a += (c - a) * v; if (k == 0) low = a; else high = a;
+            }
+            return low + (high - low) * w;
+        }
+
+        /// <summary>Layered solid noise, -1..1. Each octave is turned as well as scaled; <paramref name="gain"/> is how much finer layers count.</summary>
+        public static double Fbm(int seed, double x, double y, double z, int octaves, double gain = .5)
+        {
+            double sum = 0, weight = 1, total = 0;
+            for (int i = 0; i < octaves; i++)
+            {
+                sum += Gradient(seed + i * 1013, x, y, z) * weight; total += weight; weight *= gain; Twice(ref x, ref y, ref z);
+            }
+            double v = sum / total * 1.25; return v > 1 ? 1 : v < -1 ? -1 : v;
+        }
+
+        /// <summary>Layered solid noise, 0..1, with sharp crests at 1.</summary>
+        public static double Ridged(int seed, double x, double y, double z, int octaves)
+        {
+            double sum = 0, weight = 1, total = 0;
+            for (int i = 0; i < octaves; i++)
+            {
+                double r = 1 - Math.Min(1, Math.Abs(Gradient(seed + i * 1013, x, y, z)));
+                sum += r * r * weight; total += weight; weight *= .5; Twice(ref x, ref y, ref z);
+            }
+            return sum / total;
+        }
+
+        /// <summary>Twice the size, turned about two axes.</summary>
+        static void Twice(ref double x, ref double y, ref double z)
+        {
+            double a = (x * .8 - y * .6) * 2, b = (x * .6 + y * .8) * 2; x = a; y = b * .8 - z * 1.2; z = b * .6 + z * 1.6;
+        }
     }
 }

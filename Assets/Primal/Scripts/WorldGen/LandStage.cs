@@ -1,132 +1,153 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using static Primal.WorldGen.GridTools;
 
 namespace Primal.WorldGen
 {
     /// <summary>
-    /// Shapes the ground: which cells are land, then ranges, hills, plateaus, coasts and the sea floor. Land is the highest share
-    /// of a "potential" made of continents, island chains and coastline noise, so the Sea Level setting gives the sea it promises.
+    /// Shapes the ground: which cells are land, then ranges, hills, plateaus, coasts and the sea floor. All noise is solid and is
+    /// read on the sphere, so nothing shows where the flat ground folds or at the poles. Land is the highest share of a
+    /// "potential", so the Sea Level setting gives the sea it promises.
     /// </summary>
     static class LandStage
     {
         // Feature streams. Append only: a new number leaves the old features where they were.
-        const int Continent = 1, WarpX = 2, WarpZ = 3, Coast = 4, Chain = 5, Islet = 6, Rim = 7, Range = 8, BendX = 9, BendZ = 10, Crag = 11,
-            Character = 12, Hill = 13, Plateau = 14, CliffCoast = 15, Detail = 16, Floor = 17, RangeNoise = 18, Valley = 19;
+        const int Continent = 1, WarpX = 2, WarpY = 3, WarpZ = 4, Strait = 5, Isle = 6, IsleGroup = 7, Facing = 8, Range = 9, RangeBelt = 10, Crag = 11,
+            Character = 12, Hill = 13, Plateau = 14, CliffCoast = 15, Detail = 16, Floor = 17, Valley = 19, FoldSea = 20;
+
+        /// <summary>Cells of the smallest sea that has no way to the ocean: 0.08 km².</summary>
+        const int Pond = 300;
 
         public static void Run(WorldPlan p, CancellationToken cancel)
         {
-            int n = p.N, seaCells = (int)((long)p.Settings.sea * n * n / 100);
-            var potential = Continents(p, cancel);
-            SinkEdges(p, potential);
+            int seaCells = (int)((long)p.Settings.sea * p.Cells / 100);
+            var potential = new Shape(p).Fill(cancel);
             if (p.Settings.islands > 0) Islands(p, potential, Lowest(potential, seaCells, null), cancel);
-            var sea = new bool[n * n]; Lowest(potential, seaCells, sea);
+            // Pits in the land that the sea cannot reach become land; hollows there may still turn into lakes. The sea then rises a
+            // little to make up for them, which can let it into other pits, so the closest of a few tries is kept.
+            bool[] sea = null; int pond = Math.Min(Pond, p.Cells / 100);
+            for (int pass = 0, level = seaCells, off = int.MaxValue; pass < 5 && off > p.Cells / 200; pass++)
+            {
+                var now = new bool[p.Cells]; Lowest(potential, Math.Max(0, Math.Min(level, p.Cells - 1)), now); int got = 0;
+                var waters = Groups(p, i => now[i], out var size); for (int i = 0; i < now.Length; i++) if (now[i] && size[waters[i]] < pond) now[i] = false; else if (now[i]) got++;
+                int miss = seaCells - got; if (Math.Abs(miss) < off) { off = Math.Abs(miss); sea = now; }
+                level += miss;
+            }
             cancel.ThrowIfCancellationRequested();
 
-            var land = new bool[n * n]; for (int i = 0; i < land.Length; i++) land[i] = !sea[i];
-            int[] toSea = Distance(n, sea), toLand = Distance(n, land);
-            p.shore = new int[n * n]; for (int i = 0; i < sea.Length; i++) p.shore[i] = sea[i] ? toLand[i] : toSea[i];
-            var ranges = Ranges(p, sea, cancel);
-            Heights(p, sea, ranges, cancel);
+            var land = new bool[p.Cells]; for (int i = 0; i < land.Length; i++) land[i] = !sea[i];
+            int[] toSea = Distance(p, sea), toLand = Distance(p, land);
+            p.shore = new int[p.Cells]; for (int i = 0; i < sea.Length; i++) p.shore[i] = sea[i] ? toLand[i] : toSea[i];
+            Heights(p, sea, cancel);
         }
-
-        /// <summary>Potentials below this belong to the outermost ring, which must stay sea.</summary>
-        const double Rimmed = -50;
-
-        static double Along(WorldPlan p, int c) => (c + .5) * WorldPlan.Cell - p.Side * .5;
 
         // ------------------------------------------------------------------ land and sea
-        static double[] Continents(WorldPlan p, CancellationToken cancel)
+        /// <summary>Continents as warped solid noise, turned so that the four fold points fall in an ocean.</summary>
+        sealed class Shape
         {
-            int n = p.N, seed = GenNoise.Stream(p.Seed, Continent), count = 5 - (p.Settings.continents * 4 + 50) / 100;
-            double side = p.Side;
-            var cx = new double[count]; var cz = new double[count]; var ax = new double[count]; var az = new double[count]; var radius = new double[count];
-            for (int c = 0; c < count; c++)
+            readonly WorldPlan p; readonly int seed, warpX, warpY, warpZ, strait, fold; readonly double pitch, gain, broken; readonly int octaves;
+            // Rows of the turn from the globe to the noise.
+            double ax = 1, ay, az, bx, by = 1, bz, cx, cy, cz = 1;
+
+            public Shape(WorldPlan plan)
             {
-                // The first continent is the main one, near the middle. The others take the emptiest of a few random places.
-                double best = -1;
-                for (int t = 0; t < (c == 0 ? 1 : 14); t++)
-                {
-                    double reach = c == 0 ? .24 : .74, x = (GenNoise.Unit(seed, c * 50 + t, 1) - .5) * reach * side, z = (GenNoise.Unit(seed, c * 50 + t, 2) - .5) * reach * side;
-                    double room = 1e18; for (int o = 0; o < c; o++) room = Math.Min(room, Sq(x - cx[o]) + Sq(z - cz[o]));
-                    if (room > best) { best = room; cx[c] = x; cz[c] = z; }
-                }
-                (ax[c], az[c]) = Direction(seed, c, 3);
-                radius[c] = side * (.62 - .07 * count) * (c == 0 ? 1.3 : .72 + .2 * GenNoise.Unit(seed, c, 4));
+                p = plan; int S(int k) => GenNoise.Stream(p.Seed, k);
+                seed = S(Continent); warpX = S(WarpX); warpY = S(WarpY); warpZ = S(WarpZ); strait = S(Strait); fold = S(FoldSea);
+                broken = p.Settings.fragmentation / 100.0; pitch = 2.9 - 2.1 * p.Settings.continents / 100.0; gain = .36 + .14 * broken;
+                octaves = 3; for (double wave = p.Surface.Radius / pitch / 8; wave > 50 && octaves < 9; wave /= 2) octaves++; // down to coves of about 50 m
+                Face();
             }
 
-            int wx = GenNoise.Stream(p.Seed, WarpX), wz = GenNoise.Stream(p.Seed, WarpZ), coast = GenNoise.Stream(p.Seed, Coast);
-            double wide = .42 * side, wave = Math.Max(600, Math.Min(2400, .34 * side));
-            var potential = new double[n * n];
-            Rows(n, cancel, row =>
+            /// <summary>Tries a few dozen ways to turn the noise and keeps the one with the deepest sea at its shallowest fold point.</summary>
+            void Face()
             {
-                double z = Along(p, row);
-                for (int col = 0; col < n; col++)
+                int facing = GenNoise.Stream(p.Seed, Facing); double q = p.Surface.Half, ring = FoldRadius(p), best = 1e9; var keep = (ax, ay, az, bx, by, bz, cx, cy, cz);
+                for (int t = 0; t < 64; t++)
                 {
-                    double x = Along(p, col);
-                    double bx = x + GenNoise.Fbm(wx, x / wide, z / wide, 3) * .3 * side, bz = z + GenNoise.Fbm(wz, x / wide, z / wide, 3) * .3 * side;
-                    double v = -2, second = -2;
-                    for (int c = 0; c < count; c++)
+                    Turn(facing, t); double worst = -1e9;
+                    for (int f = 0; f < 4; f++)
                     {
-                        double dx = bx - cx[c], dz = bz - cz[c], along = (dx * ax[c] + dz * az[c]) / 1.28, across = (dz * ax[c] - dx * az[c]) / .78;
-                        double here = 1 - Math.Sqrt(along * along + across * across) / radius[c];
-                        if (here > v) { second = v; v = here; } else if (here > second) second = here;
+                        double sum = 0;
+                        for (int k = 0; k < 7; k++) // the point itself and six places around it (half a turn goes all the way round)
+                        {
+                            double r = k == 0 ? 0 : k % 2 == 1 ? ring : ring * 1.8, x = (f & 1) * q + r * Around[k], z = (f >> 1) * q + r * Around[(k + 5) % 7 + 7];
+                            var d = p.Surface.Direction(x, z); sum += Base(d.x, d.y, d.z, 3);
+                        }
+                        worst = Math.Max(worst, sum);
                     }
-                    v -= 1.3 * (1 - Smooth(0, .34, v - second)); // straits between neighbouring continents
-                    potential[row * n + col] = .85 * v + 1.25 * GenNoise.Fbm(coast, x / wave, z / wave, 6);
+                    if (worst < best) { best = worst; keep = (ax, ay, az, bx, by, bz, cx, cy, cz); }
                 }
-            });
-            return potential;
+                (ax, ay, az, bx, by, bz, cx, cy, cz) = keep;
+            }
+            static readonly double[] Around = { 0, 1, .7, 0, -.7, .5, -.5, 0, 0, .7, 1, .7, .87, .87 };
+
+            /// <summary>A random turn: two random directions made square to each other, and their cross product.</summary>
+            void Turn(int s, int t)
+            {
+                Direction(s, t * 2, out ax, out ay, out az); Direction(s, t * 2 + 1, out bx, out by, out bz);
+                double dot = ax * bx + ay * by + az * bz; bx -= dot * ax; by -= dot * ay; bz -= dot * az; double l = Math.Sqrt(bx * bx + by * by + bz * bz);
+                if (l < 1e-3) { ax = by = cz = 1; ay = az = bx = bz = cx = cy = 0; return; }
+                bx /= l; by /= l; bz /= l; cx = ay * bz - az * by; cy = az * bx - ax * bz; cz = ax * by - ay * bx;
+            }
+
+            static void Direction(int s, int k, out double x, out double y, out double z)
+            {
+                for (int t = 0; ; t++)
+                {
+                    x = GenNoise.Unit(s, k, t * 3) * 2 - 1; y = GenNoise.Unit(s, k, t * 3 + 1) * 2 - 1; z = GenNoise.Unit(s, k, t * 3 + 2) * 2 - 1;
+                    double l = Math.Sqrt(x * x + y * y + z * z); if (l > 1 || l < .1) continue;
+                    x /= l; y /= l; z /= l; return;
+                }
+            }
+
+            double Base(double dx, double dy, double dz, int layers)
+            {
+                double x = (ax * dx + ay * dy + az * dz) * pitch, y = (bx * dx + by * dy + bz * dz) * pitch, z = (cx * dx + cy * dy + cz * dz) * pitch;
+                double wx = GenNoise.Fbm(warpX, x * 1.3, y * 1.3, z * 1.3, 3) * .38, wy = GenNoise.Fbm(warpY, x * 1.3, y * 1.3, z * 1.3, 3) * .38, wz = GenNoise.Fbm(warpZ, x * 1.3, y * 1.3, z * 1.3, 3) * .38;
+                double v = GenNoise.Fbm(seed, x + wx, y + wy, z + wz, layers, gain);
+                // Winding channels where another noise passes zero break continents apart.
+                if (broken > 0) v -= broken * .6 * (1 - Smooth(0, .2, Math.Abs(GenNoise.Fbm(strait, x * 1.25 + wy, y * 1.25 + wz, z * 1.25 + wx, 3))));
+                return v;
+            }
+
+            public double[] Fill(CancellationToken cancel)
+            {
+                var potential = new double[p.Cells]; double ring = FoldRadius(p), half = p.Surface.Half;
+                Rows(p.Rows, cancel, row =>
+                {
+                    for (int i = row * p.N; i < (row + 1) * p.N; i++)
+                    {
+                        double v = Base(p.dirX[i], p.dirY[i], p.dirZ[i], octaves);
+                        var (x, z) = p.Centre(i); double fx = x - half * Math.Floor(x / half + .5), fz = z - half * Math.Floor(z / half + .5), r = Math.Sqrt(fx * fx + fz * fz);
+                        if (r < ring * 2.2)
+                        {
+                            double wander = r * (1 + .45 * GenNoise.Fbm(fold, p.dirX[i] * 9, p.dirY[i] * 9, p.dirZ[i] * 9, 3));
+                            v -= .9 * (1 - Smooth(.5 * ring, 2 * ring, wander)); if (r < .62 * ring) v -= 50;
+                        }
+                        potential[i] = v;
+                    }
+                });
+                return potential;
+            }
         }
 
-        /// <summary>Broken chains of islands along one to six lines offshore. Each islet's outline is noise, never a circle.</summary>
+        /// <summary>Metres around a fold point that should be open sea.</summary>
+        static double FoldRadius(WorldPlan p) => Math.Max(270, Math.Min(800, p.Surface.Period * .09));
+
+        /// <summary>Groups of islands off the coasts. Their outlines are noise, never circles.</summary>
         static void Islands(WorldPlan p, double[] potential, double waterline, CancellationToken cancel)
         {
-            int n = p.N, seed = GenNoise.Stream(p.Seed, Chain), islet = GenNoise.Stream(p.Seed, Islet), lines = 1 + (p.Settings.islands * 5 + 50) / 100;
-            var mask = new double[n * n];
-            for (int line = 0; line < lines; line++)
+            int isle = GenNoise.Stream(p.Seed, Isle), group = GenNoise.Stream(p.Seed, IsleGroup); double many = p.Settings.islands / 100.0, r = p.Surface.Radius / 330;
+            Rows(p.Rows, cancel, row =>
             {
-                cancel.ThrowIfCancellationRequested();
-                double x = 0, z = 0; bool found = false;
-                for (int t = 0; t < 60 && !found; t++)
+                for (int i = row * p.N; i < (row + 1) * p.N; i++)
                 {
-                    x = (GenNoise.Unit(seed, line * 100 + t, 1) - .5) * .8 * p.Side; z = (GenNoise.Unit(seed, line * 100 + t, 2) - .5) * .8 * p.Side;
-                    double v = potential[p.Index(x, z)]; found = v < waterline - .15 && v > Rimmed;
+                    if (potential[i] < -20 || potential[i] > waterline) continue;
+                    double x = p.dirX[i], y = p.dirY[i], z = p.dirZ[i], near = GenNoise.Fbm(group, x * 2.6, y * 2.6, z * 2.6, 2);
+                    double v = GenNoise.Fbm(isle, x * r, y * r, z * r, 5) - (.45 - .27 * many) - .5 * (1 - Smooth(-.35 * many, .3 - .35 * many, near));
+                    if (v > -.1) potential[i] = Math.Max(potential[i], waterline + Math.Min(.2, v * 1.4));
                 }
-                if (!found) continue;
-                var (dx, dz) = Direction(seed, line, 3); int steps = (int)(p.Side * (.2 + .3 * GenNoise.Unit(seed, line, 4)) / 80);
-                for (int s = 0; s < steps; s++)
-                {
-                    Bend(ref dx, ref dz, GenNoise.Gradient(seed, s * .13, line * 7.3 + .5) * .35);
-                    x += dx * 80; z += dz * 80;
-                    if (GenNoise.Unit(seed, line * 1000 + s, 5) < .4) continue; // a gap between islets
-                    double r = 70 + 190 * GenNoise.Unit(seed, line * 1000 + s, 6);
-                    Stamp(p, x, z, r, (i, d) => mask[i] = Math.Max(mask[i], 1 - d / r));
-                }
-            }
-            for (int i = 0; i < mask.Length; i++)
-            {
-                if (mask[i] <= 0 || potential[i] < Rimmed) continue;
-                var (x, z) = p.Centre(i);
-                double v = waterline - .3 + .75 * mask[i] + .6 * GenNoise.Fbm(islet, x / 240, z / 240, 4) * Math.Min(1, mask[i] * 3);
-                if (v > potential[i]) potential[i] = v;
-            }
-        }
-
-        /// <summary>Land fades out near the world's edge, unevenly, and the outermost 3 % is always sea.</summary>
-        static void SinkEdges(WorldPlan p, double[] potential)
-        {
-            int n = p.N, seed = GenNoise.Stream(p.Seed, Rim);
-            for (int i = 0; i < potential.Length; i++)
-            {
-                int x = i % n, z = i / n; double e = (Math.Min(Math.Min(x, n - 1 - x), Math.Min(z, n - 1 - z)) + .5) / n;
-                if (e < .03) { potential[i] -= 100; continue; }
-                // The rim wanders far in and out, and corners sink more, so the square edge does not show in the coasts.
-                var (wx, wz) = p.Centre(i); double u = wx / (p.Side * .5), v = wz / (p.Side * .5), wave = .2 * p.Side;
-                e += .3 * GenNoise.Fbm(seed, wx / wave, wz / wave, 4) - .015;
-                potential[i] -= 2.2 * (1 - Smooth(-.02, .17, e)) + .8 * Smooth(.8, 1.3, Math.Sqrt(u * u + v * v));
-            }
+            });
         }
 
         /// <summary>The potential below which <paramref name="count"/> cells lie. Marks those cells when given somewhere to.</summary>
@@ -140,125 +161,46 @@ namespace Primal.WorldGen
             return (keys[count] >> 20) / 1048576.0 - 200;
         }
 
-        // ------------------------------------------------------------------ mountains
-        /// <summary>How deep inside a mountain range each cell lies, 0..1.</summary>
-        static double[] Ranges(WorldPlan p, bool[] sea, CancellationToken cancel)
-        {
-            int n = p.N; var depth = new double[n * n]; if (p.Settings.mountains == 0) return depth;
-            int seed = GenNoise.Stream(p.Seed, Range), bx = GenNoise.Stream(p.Seed, BendX), bz = GenNoise.Stream(p.Seed, BendZ);
-            double side = p.Side, radius = 220 + .045 * side;
-            int count = Math.Max(1, (int)((1 + (p.Settings.mountains * 5 + 50) / 100) * Math.Min(1, Math.Max(.5, side / 4000)) + .5));
-            // Every cell is measured from a shifted place, which makes the foothills ragged.
-            var px = new double[n * n]; var pz = new double[n * n];
-            Rows(n, cancel, row =>
-            {
-                double z = Along(p, row);
-                for (int col = 0; col < n; col++)
-                {
-                    double x = Along(p, col);
-                    px[row * n + col] = x + GenNoise.Fbm(bx, x / 380, z / 380, 2) * radius * .55; pz[row * n + col] = z + GenNoise.Fbm(bz, x / 380, z / 380, 2) * radius * .55;
-                }
-            });
-            var spine = new List<(double x, double z)>();
-            for (int r = 0; r < count; r++)
-            {
-                cancel.ThrowIfCancellationRequested();
-                // Start well inland and away from the other ranges.
-                double sx = 0, sz = 0, best = -1;
-                for (int t = 0; t < 40; t++)
-                {
-                    double x = (GenNoise.Unit(seed, r * 100 + t, 1) - .5) * side, z = (GenNoise.Unit(seed, r * 100 + t, 2) - .5) * side; int i = p.Index(x, z);
-                    if (sea[i]) continue;
-                    double room = .3 * side; foreach (var s in spine) room = Math.Min(room, Math.Sqrt(Sq(x - s.x) + Sq(z - s.z)));
-                    double score = Math.Min(p.ShoreMetres(i), 900) + room * .8;
-                    if (score > best) { best = score; sx = x; sz = z; }
-                }
-                if (best < 0) continue;
-                var (ax, az) = Direction(seed, r, 3); double half = side * (.13 + .13 * GenNoise.Unit(seed, r, 4)), strength = .78 + .22 * GenNoise.Unit(seed, r, 5);
-                for (int way = -1; way <= 1; way += 2)
-                {
-                    double x = sx, z = sz, dx = ax * way, dz = az * way;
-                    for (double gone = 0; gone < half; gone += 40)
-                    {
-                        Bend(ref dx, ref dz, GenNoise.Gradient(seed, gone / 420, r * 5.7 + way * 2.1) * .16);
-                        double t = gone / half, env = strength * (1 - t * t * t) * (.84 + .16 * GenNoise.Gradient(seed, gone / 300, r * 3.3 + way + 40.5));
-                        Stamp(p, x, z, radius * 1.4, (i, _) =>
-                        {
-                            double k = env * (1 - Math.Sqrt(Sq(px[i] - x) + Sq(pz[i] - z)) / radius);
-                            if (k > depth[i]) depth[i] = k;
-                        });
-                        spine.Add((x, z)); x += dx * 40; z += dz * 40;
-                        if (Math.Abs(x) > side * .5 || Math.Abs(z) > side * .5) break;
-                    }
-                }
-            }
-            return depth;
-        }
-
         // ------------------------------------------------------------------ height
-        static void Heights(WorldPlan p, bool[] sea, double[] ranges, CancellationToken cancel)
+        static void Heights(WorldPlan p, bool[] sea, CancellationToken cancel)
         {
-            int n = p.N; int S(int k) => GenNoise.Stream(p.Seed, k);
-            int crag = S(Crag), character = S(Character), hill = S(Hill), plateau = S(Plateau), cliff = S(CliffCoast), detail = S(Detail), floor = S(Floor), swell = S(RangeNoise), valley = S(Valley);
-            double peak = 140 + p.Side * .01, rough = p.Settings.roughness / 100.0;
-            Rows(n, cancel, row =>
+            int S(int k) => GenNoise.Stream(p.Seed, k);
+            int range = S(Range), belt = S(RangeBelt), crag = S(Crag), character = S(Character), hill = S(Hill), plateau = S(Plateau), cliff = S(CliffCoast), detail = S(Detail), floor = S(Floor), valley = S(Valley);
+            double globe = p.Surface.Radius, rough = p.Settings.roughness / 100.0, mountains = p.Settings.mountains / 100.0;
+            double peak = (125 + 110 * mountains) * Math.Min(1.15, .8 + globe / 9000), apart = Math.Max(700, Math.Min(1500, globe * .75)), width = 250 / apart;
+            Rows(p.Rows, cancel, row =>
             {
-                double z = Along(p, row);
-                for (int col = 0; col < n; col++)
+                for (int i = row * p.N; i < (row + 1) * p.N; i++)
                 {
-                    int i = row * n + col; double x = Along(p, col), d = p.ShoreMetres(i), h;
+                    double x = p.dirX[i] * globe, y = p.dirY[i] * globe, z = p.dirZ[i] * globe, d = p.ShoreMetres(i), h;
+                    double N(int s, double wave, int layers) => GenNoise.Fbm(s, x / wave, y / wave, z / wave, layers);
                     if (sea[i])
                     {
-                        h = -1.5 - 34 * (1 - 1 / (1 + d / 420)) - 5 * Math.Min(1, d / 200) * (1 + GenNoise.Fbm(floor, x / 500, z / 500, 3));
+                        h = -1.5 - 34 * (1 - 1 / (1 + d / 420)) - 5 * Math.Min(1, d / 200) * (1 + N(floor, 500, 3));
                         p.height[i] = WorldPlan.Quantise(Math.Min(-.5, h)); continue;
                     }
                     double inland = Smooth(0, 320, d);
                     h = 24 * (1 - 1 / (1 + d / 380));
                     // Plains, rolling hills and plateaus are different country, not one noise everywhere.
-                    double kind = GenNoise.Fbm(character, x / 1300, z / 1300, 2);
-                    h += inland * (2.5 + (6 + 52 * rough) * Smooth(-.08, .42, kind)) * Clamp01(.45 + GenNoise.Fbm(hill, x / 430, z / 430, 4));
-                    h += 30 * inland * Smooth(.2, .27, GenNoise.Fbm(plateau, x / 1500, z / 1500, 4)) * Smooth(.1, -.25, kind);
-                    h += 17 * Smooth(.12, .34, GenNoise.Fbm(cliff, x / 900, z / 900, 2)) * Smooth(4, 42, d);
-                    h += (.6 + 2 * rough) * inland * GenNoise.Fbm(detail, x / 90, z / 90, 2);
-                    double m = ranges[i];
-                    if (m > 0)
+                    double kind = N(character, 1300, 2);
+                    h += inland * (2.5 + (5 + 44 * rough) * Smooth(-.08, .42, kind)) * Clamp01(.45 + N(hill, 430, 4));
+                    h += 30 * inland * Smooth(.2, .27, N(plateau, 1500, 4)) * Smooth(.1, -.25, kind);
+                    h += 17 * Smooth(.12, .34, N(cliff, 900, 2)) * Smooth(4, 42, d);
+                    h += (.6 + 2 * rough) * inland * N(detail, 90, 2);
+
+                    double m = 0;
+                    if (mountains > 0)
                     {
-                        double rock = .6 + .4 * GenNoise.Ridged(crag, x / 420, z / 420, 4) + .12 * GenNoise.Fbm(swell, x / 160, z / 160, 2);
-                        h += peak * m * (.45 + .75 * m) * rock * Math.Min(1, .25 + d / 260);
+                        // Ranges follow the long lines where a noise passes zero, inside belts; that joins peaks up instead of scattering them.
+                        double line = Math.Abs(GenNoise.Fbm(range, x / apart, y / apart, z / apart, 3)), inside = Smooth(.33 - .5 * mountains, .48 - .5 * mountains, GenNoise.Fbm(belt, x / apart * .55, y / apart * .55, z / apart * .55, 2));
+                        m = Math.Max(0, 1 - line / width) * inside * Math.Min(1, .15 + d / 300);
+                        if (m > 0) h += peak * m * (1.5 - .35 * m) * (.66 + .42 * GenNoise.Ridged(crag, x / 420, y / 420, z / 420, 4));
                     }
-                    // Noise passes through zero along winding, joined-up lines: those become the valleys that gather rivers.
-                    double v = Math.Abs(GenNoise.Fbm(valley, x / 1150, z / 1150, 4));
-                    h *= 1 - .55 * (1 - Smooth(.02, .3, m)) * (1 - Smooth(0, .17, v));
+                    // The same trick gives winding, joined-up valleys that gather rivers. They fade out inside mountains.
+                    h *= 1 - .55 * (1 - Smooth(.02, .3, m)) * (1 - Smooth(0, .17, Math.Abs(N(valley, 1150, 4))));
                     p.height[i] = WorldPlan.Quantise(Math.Max(.5, h));
                 }
             });
         }
-
-        // ------------------------------------------------------------------ helpers
-        static double Sq(double v) => v * v;
-
-        static (double x, double z) Direction(int seed, int a, int b)
-        {
-            double x = GenNoise.Unit(seed, a, b * 31 + 7) - .5, z = GenNoise.Unit(seed, a, b * 31 + 8) - .5, l = Math.Sqrt(x * x + z * z);
-            return l < 1e-6 ? (1, 0) : (x / l, z / l);
-        }
-
-        static void Bend(ref double x, ref double z, double by)
-        {
-            double nx = x - z * by, nz = z + x * by, l = Math.Sqrt(nx * nx + nz * nz); x = nx / l; z = nz / l;
-        }
-
-        static void Stamp(WorldPlan p, double x, double z, double r, Action<int, double> cell)
-        {
-            int n = p.N, x0 = Col(p, x - r), x1 = Col(p, x + r), z0 = Col(p, z - r), z1 = Col(p, z + r);
-            for (int cz = z0; cz <= z1; cz++)
-                for (int cx = x0; cx <= x1; cx++)
-                {
-                    double d = Math.Sqrt(Sq(Along(p, cx) - x) + Sq(Along(p, cz) - z));
-                    if (d < r) cell(cz * n + cx, d);
-                }
-        }
-
-        static int Col(WorldPlan p, double v) => p.Index(v, -1e9);
     }
 }

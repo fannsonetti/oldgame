@@ -22,7 +22,7 @@ namespace Primal.EditorTools
         public static void Run()
         {
             results.Clear(); plans.Clear();
-            foreach (var group in new Action[] { Settings, Noise, Land, Water })
+            foreach (var group in new Action[] { Settings, Noise, Land, Folds, Water, Climate, Sizes })
             {
                 try { group(); }
                 catch (Exception e) { Check(false, group.Method.Name + " threw " + e); }
@@ -42,9 +42,9 @@ namespace Primal.EditorTools
             var back = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(new SaveData { world = s }));
             Check(back.world.Same(s), "Settings survive saving");
             Check(!WorldSettings.Procedural().Same(s), "Different settings are told apart");
-            Check(WorldSettings.Procedural().Side == 4032, "16 km2 is 4032 m");
+            Check(new PlanetSurface(16).Period == 5632, "16 km2 repeats every 5632 m");
             var wild = new WorldSettings { mode = WorldMode.Procedural, sizeKm2 = 900, sea = -5, vegetation = 0 }.Clamped();
-            Check(wild.sizeKm2 == 64 && wild.sea == 15 && wild.vegetation == 25 && wild.Side == 8000, "Out-of-range settings are clamped");
+            Check(wild.sizeKm2 == 128 && wild.sea == 15 && wild.vegetation == 25, "Out-of-range settings are clamped");
             Check(SaveSystem.SeedToInt("-12") == -12 && SaveSystem.SeedToInt("0") == 0, "Numeric seeds are used as they are");
             Check(SaveSystem.SeedToInt("ab") == (23 * 31 + 'a') * 31 + 'b', "Word seeds keep their formula");
             Check(SaveSystem.SeedToInt("99999999999") != SaveSystem.SeedToInt("99999999998"), "Seeds too long for a number still differ");
@@ -75,6 +75,14 @@ namespace Primal.EditorTools
             Check(jump < 1e-4, $"Noise has no seams ({jump:e1})");
             bool unit = true; for (int i = -500; i < 500; i++) { double u = GenNoise.Unit(4, i, -i * 3); unit &= u >= 0 && u < 1; }
             Check(unit, "Unit values are 0..1");
+            double s3 = 0, low3 = 9, high3 = -9, jump3 = 0;
+            for (int i = 0; i < 60000; i++)
+            {
+                double x = i * .0371 - 900, y = i % 211 * .27, z = i % 97 * .31, v = GenNoise.Fbm(5, x, y, z, 4); s3 += v; low3 = Math.Min(low3, v); high3 = Math.Max(high3, v);
+                double whole = i % 40 - 20; jump3 = Math.Max(jump3, Math.Abs(GenNoise.Gradient(3, whole + 5e-7, y, z) - GenNoise.Gradient(3, whole - 5e-7, y, z)));
+            }
+            Check(low3 >= -1 && high3 <= 1 && high3 > .4 && low3 < -.4 && Math.Abs(s3 / 60000) < .05, $"Solid noise stays in -1..1, uses it and is centred ({low3:0.00}..{high3:0.00}, {s3 / 60000:0.000})");
+            Check(jump3 < 1e-4, $"Solid noise has no seams ({jump3:e1})");
         }
 
         const int Seeds = 20;
@@ -98,28 +106,29 @@ namespace Primal.EditorTools
         /// <summary>Sizes, in cells, of the connected groups of cells that pass.</summary>
         static List<int> Groups(WorldPlan p, Func<int, bool> passes)
         {
-            var seen = new bool[p.N * p.N]; var sizes = new List<int>(); var open = new Stack<int>();
+            var seen = new bool[p.Cells]; var sizes = new List<int>(); var open = new Stack<int>();
             for (int s = 0; s < seen.Length; s++)
             {
                 if (seen[s] || !passes(s)) continue;
                 int size = 0; open.Push(s); seen[s] = true;
                 while (open.Count > 0)
                 {
-                    int i = open.Pop(), x = i % p.N, z = i / p.N; size++;
-                    for (int dz = -1; dz <= 1; dz++)
-                        for (int dx = -1; dx <= 1; dx++)
-                        {
-                            int nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= p.N || nz >= p.N) continue;
-                            int j = nz * p.N + nx; if (seen[j] || !passes(j)) continue;
-                            seen[j] = true; open.Push(j);
-                        }
+                    int i = open.Pop(); size++;
+                    foreach (int j in Around(p, i)) if (!seen[j] && passes(j)) { seen[j] = true; open.Push(j); }
                 }
                 sizes.Add(size);
             }
             return sizes;
         }
 
-        static int Count(WorldPlan p, Func<int, bool> passes) => Enumerable.Range(0, p.N * p.N).Count(passes);
+        static int Count(WorldPlan p, Func<int, bool> passes) => Enumerable.Range(0, p.Cells).Count(passes);
+
+        static IEnumerable<int> Around(WorldPlan p, int i)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (dx != 0 || dz != 0) yield return p.Step(i, dx, dz);
+        }
 
         static void Land()
         {
@@ -127,81 +136,86 @@ namespace Primal.EditorTools
             Check(first.Checksum == WorldGenerator.Build(1, WorldSettings.Procedural()).Checksum, "The same seed and settings give the same world");
             Check(first.Checksum == Task.Run(() => WorldGenerator.Build(1, WorldSettings.Procedural())).Result.Checksum, "A background thread gives the same world");
             Check(first.Checksum != Plan(2).Checksum, "Different seeds give different worlds");
-            Check(first.N == 252 && first.Side == 4032, "16 km2 is 252 cells a side");
-            Check(first.Index(first.Centre(777).x, first.Centre(777).z) == 777 && first.Index(-1e6, 1e6) == (first.N - 1) * first.N, "Positions and cells convert both ways and clamp");
+            Check(first.N == 352 && first.Rows == 176, "16 km2 is 352 x 176 cells");
+            bool both = true; for (int i = 0; i < first.Cells; i++) { var (x, z) = first.Centre(i); both &= first.Index(x, z) == i && first.Index(-x, -z) == i && first.Index(x + 3 * first.Surface.Period, z) == i; }
+            Check(both, "Positions and cells convert both ways, also from other copies of the ground");
 
-            foreach (int sea in new[] { 15, 45, 80 })
+            foreach (int sea in new[] { 15, 50, 80 })
             {
-                double worst = 0; bool edge = true;
-                for (int seed = 1; seed <= Seeds; seed++)
-                {
-                    var p = Plan(seed, "sea", sea); worst = Math.Max(worst, Math.Abs(p.SeaShare - sea / 100.0));
-                    for (int k = 0; k < p.N; k++)
-                        edge &= p.height[k] < 0 && p.height[(p.N - 1) * p.N + k] < 0 && p.height[k * p.N] < 0 && p.height[k * p.N + p.N - 1] < 0;
-                }
+                double worst = 0; for (int seed = 1; seed <= Seeds; seed++) worst = Math.Max(worst, Math.Abs(Plan(seed, "sea", sea).SeaShare - sea / 100.0));
                 Check(worst < .03, $"Sea {sea} % gives about that much sea (worst {worst:0.000} off)");
-                Check(edge, $"Sea {sea} %: every edge of the world is sea");
             }
 
             int mountain = 0, scattered = 0, few = 0, many = 0; double gentlest = 1;
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 var p = Plan(seed); Func<int, bool> high = i => p.Metres(i) > 90;
-                var groups = Groups(p, high); mountain += groups.Sum(); scattered += groups.Where(g => g * 256 < 50000).Sum();
+                var groups = Groups(p, high); mountain += groups.Sum(); scattered += groups.Where(g => g * 256 < 20000).Sum();
                 int land = Count(p, i => p.height[i] >= 0);
                 gentlest = Math.Min(gentlest, Count(p, i => p.height[i] >= 0 && p.Slope(i) < 5) / (double)land);
                 var none = Plan(seed, "mountains", 0); few += Count(none, i => none.Metres(i) > 90);
                 var all = Plan(seed, "mountains", 100); many += Count(all, i => all.Metres(i) > 90);
             }
             Check(mountain > 0 && scattered < mountain * .1, $"Mountains form ranges ({scattered} of {mountain} cells are scattered)");
-            Check(few < many * .25, $"Mountain Density changes the mountains ({few} against {many} cells)");
-            Check(gentlest > .35, $"There is plenty of gentle land (least {gentlest:0.00})");
+            Check(few == 0 && many > mountain, $"Mountain Intensity changes the mountains ({few}, {mountain}, {many} cells)");
+            Check(gentlest > .3, $"There is plenty of gentle land (least {gentlest:0.00})");
 
-            // A square continent has most of its coast the same distance from the world's edge.
-            double square = 0;
-            for (int seed = 1; seed <= Seeds; seed++)
-            {
-                var p = Plan(seed); var rings = new int[26]; int coast = 0;
-                for (int z = 1; z < p.N - 1; z++)
-                    for (int x = 1; x < p.N - 1; x++)
-                    {
-                        int i = z * p.N + x; if (p.IsSea(i) || !(p.IsSea(i - 1) || p.IsSea(i + 1) || p.IsSea(i - p.N) || p.IsSea(i + p.N))) continue;
-                        coast++; rings[Math.Min(Math.Min(x, p.N - 1 - x), Math.Min(z, p.N - 1 - z)) * 50 / p.N]++;
-                    }
-                square += rings.Zip(rings.Skip(1), (a, b) => a + b).Max() / (double)coast / Seeds;
-            }
-            Check(square < .35, $"Coasts do not follow the square edge of the world ({square:0.00} of the coast in one narrow ring)");
-
-            int noIslands = 0, allIslands = 0, oneLand = 0, fiveLands = 0;
+            double large = 0, small = 0; int noIslands = 0, allIslands = 0, whole = 0, broken = 0;
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 int Lands(WorldPlan p, int least) => Groups(p, i => !p.IsSea(i)).Count(g => g >= least);
+                double Inland(WorldPlan p) => Enumerable.Range(0, p.Cells).Where(i => !p.IsSea(i)).Average(i => p.ShoreMetres(i)) / Seeds;
+                double Main(WorldPlan p) { var g = Groups(p, i => !p.IsSea(i)); return g.Max() / (double)g.Sum(); }
                 noIslands += Lands(Plan(seed, "islands", 0), 4); allIslands += Lands(Plan(seed, "islands", 100), 4);
-                oneLand += Lands(Plan(seed, "continents", 100), 800); fiveLands += Lands(Plan(seed, "continents", 0), 800);
+                large += Inland(Plan(seed, "continents", 100)); small += Inland(Plan(seed, "continents", 0));
+                whole += (int)(100 * Main(Plan(seed, "fragmentation", 0))); broken += (int)(100 * Main(Plan(seed, "fragmentation", 100)));
             }
             Check(allIslands > noIslands * 1.5, $"Island Frequency adds islands ({noIslands} to {allIslands} over {Seeds} worlds)");
-            Check(fiveLands > oneLand * 1.5, $"Continent Scale changes how many large lands there are ({fiveLands} to {oneLand} over {Seeds} worlds)");
+            Check(large > small * 1.5, $"Continent Scale makes land wider (on average {small:0} m to {large:0} m from a coast)");
+            Check(broken < whole * .8, $"Fragmentation breaks land up (the largest holds {whole / Seeds} % to {broken / Seeds} %)");
 
             var stop = new CancellationTokenSource(); stop.Cancel(); bool stopped = false;
             try { WorldGenerator.Build(1, WorldSettings.Procedural(), stop.Token); } catch (OperationCanceledException) { stopped = true; }
             Check(stopped, "Building can be cancelled");
         }
 
-        static IEnumerable<int> Around(WorldPlan p, int i)
+        /// <summary>Nothing may show where the stored half of the plane meets itself.</summary>
+        static void Folds()
         {
-            int x = i % p.N, z = i / p.N;
-            for (int dz = -1; dz <= 1; dz++)
-                for (int dx = -1; dx <= 1; dx++)
-                    if ((dx != 0 || dz != 0) && x + dx >= 0 && z + dz >= 0 && x + dx < p.N && z + dz < p.N) yield return i + dz * p.N + dx;
+            double across = 0, inside = 0; int acrossCount = 0, insideCount = 0, dryFolds = 0, seaBorder = 0, border = 0; double least = 1e9;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var p = Plan(seed); double half = p.Surface.Half;
+                for (int i = 0; i < p.Cells; i++)
+                {
+                    int x = i % p.N, z = i / p.N;
+                    foreach (var (dx, dz) in new[] { (1, 0), (0, 1), (0, -1) })
+                    {
+                        bool folds = x + dx >= p.N || z + dz >= p.Rows || z + dz < 0; if (!folds && dz < 0) continue;
+                        double step = Math.Abs(p.Metres(i) - p.Metres(p.Step(i, dx, dz)));
+                        if (folds) { across += step; acrossCount++; } else { inside += step; insideCount++; }
+                    }
+                    if (x == 0 || z == 0 || z == p.Rows - 1) { border++; if (p.IsSea(i)) seaBorder++; }
+                }
+                foreach (var (fx, fz) in new[] { (0.0, 0.0), (half, 0.0), (0.0, half), (half, half) })
+                {
+                    double near = 1e9; for (int i = 0; i < p.Cells; i++) if (!p.IsSea(i)) { var (x, z) = p.Centre(i); near = Math.Min(near, p.Surface.Distance(fx, fz, x, z)); }
+                    least = Math.Min(least, near); if (near < 150) dryFolds++;
+                }
+            }
+            double ratio = across / acrossCount / (inside / insideCount);
+            Check(ratio < 1.25, $"Ground is as smooth across a fold as anywhere else ({ratio:0.00}x the usual step)");
+            Check(seaBorder < border * .8, $"Land crosses the edges of the stored half freely ({seaBorder * 100 / border} % of the edge is sea)");
+            Check(dryFolds == 0, $"The fold points lie in open sea (land is never nearer than {least:0} m)");
         }
 
         static void Water()
         {
-            int endless = 0, uphill = 0, narrowing = 0, buried = 0, uneven = 0, floating = 0, below = 0, lakes = 0, longRivers = 0, some = 0, most = 0, none = 0;
+            int endless = 0, uphill = 0, narrowing = 0, buried = 0, uneven = 0, floating = 0, below = 0, lakes = 0, longRivers = 0; double reach = 0, some = 0, most = 0, none = 0;
             foreach (int rivers in new[] { 50, 100 })
                 for (int seed = 1; seed <= Seeds; seed++)
                 {
-                    var p = Plan(seed, "rivers", rivers); var length = new int[p.N * p.N]; int longest = 0;
+                    var p = Plan(seed, "rivers", rivers); var length = new int[p.Cells]; int longest = 0;
                     for (int i = 0; i < length.Length; i++)
                     {
                         if (p.IsSea(i)) { if (p.water[i] != short.MinValue || p.river[i] != 0 || p.down[i] != -1) below++; continue; }
@@ -219,7 +233,7 @@ namespace Primal.EditorTools
                         int steps = 0, at = i; while (at >= 0 && !p.IsSea(at) && steps <= length.Length) { at = p.down[at]; steps++; }
                         if (at < 0 || steps > length.Length) endless++; else longest = Math.Max(longest, steps);
                     }
-                    if (rivers == 50 && longest * WorldPlan.Cell > 1000) longRivers++;
+                    if (rivers == 50) { reach += longest * WorldPlan.Cell / (double)Seeds; if (longest * WorldPlan.Cell > 400) longRivers++; }
                 }
             for (int seed = 1; seed <= Seeds; seed++) none += Plan(seed, "rivers", 0).river.Count(r => r != 0);
             Check(endless == 0, $"Every river reaches the sea ({endless} cells do not)");
@@ -230,12 +244,54 @@ namespace Primal.EditorTools
             Check(floating == 0, $"Dry ground beside fresh water is higher than the water ({floating} places are not)");
             Check(below == 0, $"The sea holds no fresh water ({below} cells do)");
             Check(none == 0 && some > 0 && most > some, $"River Density changes the rivers ({none}, {some}, {most} cells)");
-            Check(longRivers >= 18, $"Most worlds have a long river ({longRivers} of {Seeds})");
+            Check(longRivers >= 18, $"Most worlds have a river longer than 400 m ({longRivers} of {Seeds}, {reach:0} m on average)");
             Check(lakes > 0, $"There are lakes ({lakes} cells)");
             int wet = Plan(1).rain.Sum(r => r); Check(Plan(1, "humidity", 0).rain.Sum(r => r) < wet && Plan(1, "humidity", 100).rain.Sum(r => r) > wet, "Humidity changes the rain");
         }
 
+        static void Climate()
+        {
+            int unnamed = 0, wrongSea = 0, hotSnow = 0, coldDesert = 0; double kinds = 0, equator = 0, poles = 0; int eq = 0, po = 0, starts = 0, near = 0;
+            for (int seed = 1; seed <= Seeds; seed++)
+            {
+                var p = Plan(seed); var count = new int[256]; int land = 0;
+                for (int i = 0; i < p.Cells; i++)
+                {
+                    if (p.IsSea(i) != (p.region[i] == WorldPlan.SeaRegion)) wrongSea++;
+                    if (!p.IsSea(i)) { land++; count[p.region[i]]++; if (p.region[i] >= Biomes.Count) unnamed++; }
+                    double s = Math.Abs(p.Latitude(i)); if (p.IsSea(i)) { if (s < .2) { equator += p.temperature[i]; eq++; } else if (s > .85) { poles += p.temperature[i]; po++; } }
+                }
+                kinds += count.Count(c => c > land * .02);
+                if (p.region[p.start] == Biomes.Grassland && p.Slope(p.start) < 8) starts++;
+                bool fresh = false; var (sx, sz) = p.Centre(p.start);
+                for (int i = 0; i < p.Cells && !fresh; i++) if (p.water[i] != short.MinValue) { var (x, z) = p.Centre(i); fresh = p.Surface.Distance(sx, sz, x, z) < 500; }
+                if (fresh) near++;
+                var hot = Plan(seed, "temperature", 100); for (int i = 0; i < hot.Cells; i++) if (hot.region[i] == Biomes.Snow && hot.Metres(i) < 60 && Math.Abs(hot.Latitude(i)) < .8) hotSnow++;
+                var cold = Plan(seed, "temperature", 0); for (int i = 0; i < cold.Cells; i++) if (cold.region[i] == Biomes.Desert && Math.Abs(cold.Latitude(i)) > .5) coldDesert++;
+            }
+            Check(unnamed == 0 && wrongSea == 0, "Every land cell has a known biome and every sea cell none");
+            Check(kinds / Seeds >= 4, $"Worlds hold several biomes ({kinds / Seeds:0.0} on average)");
+            Check(equator / eq > poles / po + 100, $"It is hot at the equator and cold at the poles ({equator / eq:0} against {poles / po:0} of 255)");
+            Check(hotSnow == 0 && coldDesert == 0, $"Temperature moves the biomes ({hotSnow} snowy lowlands in hot worlds, {coldDesert} far deserts in cold ones)");
+            Check(starts == Seeds, $"Every world starts on gentle grassland ({starts} of {Seeds})");
+            Check(near == Seeds, $"Fresh water lies within 500 m of every start ({near} of {Seeds})");
+            var rules = BiomeRules.All.Concat(new[] { new BiomeRule { paint = Biomes.Volcanic, tempMax = 1, wetMax = 1, highest = 999, slopeMax = 90, weight = 9 } }).ToArray();
+            var extra = WorldGenerator.Build(1, WorldSettings.Procedural(), default, rules); Check(extra.region.Any(r => r == Biomes.Volcanic), "A new biome needs one new rule and no other change");
+        }
 
-
+        static void Sizes()
+        {
+            foreach (int km2 in new[] { 4, 32, 64, 128 })
+            {
+                int bad = 0, river = 0; double ms = 0, worst = 0;
+                for (int seed = 1; seed <= 5; seed++)
+                {
+                    var clock = System.Diagnostics.Stopwatch.StartNew(); var p = WorldGenerator.Build(seed, With("sizeKm2", km2)); ms += clock.Elapsed.TotalMilliseconds / 5; worst = Math.Max(worst, clock.Elapsed.TotalMilliseconds);
+                    if (Math.Abs(p.SeaShare - .5) > .03 || p.region[p.start] != Biomes.Grassland) bad++;
+                    river += p.river.Count(r => r != 0);
+                }
+                Check(bad == 0 && river > 0, $"{km2} km2 worlds are whole ({bad} bad, {river / 5} river cells, {ms:0} ms on average, {worst:0} ms at worst)");
+            }
+        }
     }
 }

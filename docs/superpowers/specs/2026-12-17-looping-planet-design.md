@@ -16,7 +16,7 @@ A flat world that loops like a planet. Geography belongs to a sphere; the ground
 
 A closed surface that is flat everywhere but has the shape of a sphere must hold its curvature in a few points. The projection decides where those are. Measured over 200,000 points on the sphere, with scale relative to the average:
 
-| Surface | Ground within 1.5x of average scale | Stretch in one direction (99 % / worst) | Poles |
+| Surface | Globe within 1.5x of average scale | Stretch in one direction (99 % / worst) | Poles |
 | --- | --- | --- | --- |
 | Latitude/longitude grid | 95.9 % | 7.1x / unbounded | each pole becomes a line as long as the equator |
 | Equal-area cylinder | 100 % | 50x / unbounded | the same |
@@ -30,7 +30,7 @@ A closed surface that is flat everywhere but has the shape of a sphere must hold
 - The equator and the 0°/180° meridian are straight lines. Walking either one returns to the start after `T` metres. The second crosses both poles.
 - Every other straight line also runs on for ever. It goes round the planet but, as on any flat looping world, may not meet its own start exactly.
 - **Four fold points** at 45° N and S, 90° E and W hold all the awkwardness. Going round one takes half a turn instead of a full one. The generator turns the continents so these points fall in natural ocean, and deepens the sea there.
-- Physical distance, building and speed have no distortion anywhere. What varies is how large a place looks on the globe compared with underfoot: 0.68x to 1.5x for 95.7 % of the ground.
+- Physical distance, building and speed have no distortion anywhere. What varies is how large a place looks on the globe compared with underfoot. 95.7 % of the globe is within 0.68x to 1.5x. The other 4.3 % lies around the fold points and is stretched over 19 % of the ground, so that is where the generator prefers ocean.
 
 This is not a torus: a torus repeats only by sliding.
 

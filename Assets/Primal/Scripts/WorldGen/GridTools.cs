@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Primal.WorldGen
 {
-    /// <summary>Small jobs on square grids shared by the generator's stages.</summary>
+    /// <summary>Small jobs on grids shared by the generator's stages.</summary>
     static class GridTools
     {
         /// <summary>Cells per unit of <see cref="Distance"/>.</summary>
@@ -14,38 +15,48 @@ namespace Primal.WorldGen
         public static void Rows(int n, CancellationToken cancel, Action<int> row) =>
             Parallel.For(0, n, new ParallelOptions { CancellationToken = cancel }, row);
 
-        /// <summary>Distance from each cell to the nearest marked one, 5 units per cell along the grid and 7 diagonally.</summary>
-        public static int[] Distance(int n, bool[] marked)
+        /// <summary>Distance from each cell to the nearest marked one, 5 units per cell along the grid and 7 diagonally, across folds too.</summary>
+        public static int[] Distance(WorldPlan p, bool[] marked)
         {
-            const int far = 1 << 28; var d = new int[n * n];
-            for (int i = 0; i < d.Length; i++) d[i] = marked[i] ? 0 : far;
-            for (int z = 0; z < n; z++)
-                for (int x = 0; x < n; x++)
+            // Cells are taken in order of distance from eight waiting lists, since no step is longer than seven units.
+            const int far = 1 << 28; var d = new int[p.Cells]; var lists = new List<int>[8]; for (int k = 0; k < 8; k++) lists[k] = new List<int>(); int waiting = 0;
+            for (int i = 0; i < d.Length; i++) { d[i] = marked[i] ? 0 : far; if (marked[i]) { lists[0].Add(i); waiting++; } }
+            for (int at = 0; waiting > 0; at++)
+            {
+                var list = lists[at & 7];
+                foreach (int i in list)
                 {
-                    int i = z * n + x, best = d[i];
-                    if (x > 0) best = Math.Min(best, d[i - 1] + 5);
-                    if (z > 0)
-                    {
-                        best = Math.Min(best, d[i - n] + 5);
-                        if (x > 0) best = Math.Min(best, d[i - n - 1] + 7);
-                        if (x < n - 1) best = Math.Min(best, d[i - n + 1] + 7);
-                    }
-                    d[i] = best;
+                    waiting--; if (d[i] != at) continue;
+                    for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (dx == 0 && dz == 0) continue;
+                            int j = p.Step(i, dx, dz), to = at + (dx != 0 && dz != 0 ? 7 : 5); if (to >= d[j]) continue;
+                            d[j] = to; lists[to & 7].Add(j); waiting++;
+                        }
                 }
-            for (int z = n - 1; z >= 0; z--)
-                for (int x = n - 1; x >= 0; x--)
-                {
-                    int i = z * n + x, best = d[i];
-                    if (x < n - 1) best = Math.Min(best, d[i + 1] + 5);
-                    if (z < n - 1)
-                    {
-                        best = Math.Min(best, d[i + n] + 5);
-                        if (x < n - 1) best = Math.Min(best, d[i + n + 1] + 7);
-                        if (x > 0) best = Math.Min(best, d[i + n - 1] + 7);
-                    }
-                    d[i] = best;
-                }
+                list.Clear();
+            }
             return d;
+        }
+
+        /// <summary>Numbers the joined groups of cells that pass; -1 for the rest.</summary>
+        public static int[] Groups(WorldPlan p, Func<int, bool> passes, out List<int> sizes)
+        {
+            var id = new int[p.Cells]; for (int i = 0; i < id.Length; i++) id[i] = -1; sizes = new List<int>(); var open = new Stack<int>();
+            for (int s = 0; s < id.Length; s++)
+            {
+                if (id[s] >= 0 || !passes(s)) continue;
+                int size = 0; open.Push(s); id[s] = sizes.Count;
+                while (open.Count > 0)
+                {
+                    int i = open.Pop(); size++;
+                    for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++) { int j = p.Step(i, dx, dz); if (id[j] < 0 && passes(j)) { id[j] = sizes.Count; open.Push(j); } }
+                }
+                sizes.Add(size);
+            }
+            return id;
         }
 
         public static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
