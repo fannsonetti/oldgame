@@ -21,11 +21,13 @@ INGOTS = {
     'Nickel': dict(rough=0, tones=[(96, 90, 80), (146, 139, 126), (172, 165, 152), (208, 201, 187), None], taper=.84, cut=.06, panel=.07),
     'Titanium': dict(rough=0, tones=[(42, 45, 52), (74, 79, 88), (100, 106, 117), (142, 150, 163), None], taper=.88, cut=.075, panel=.03),
 }
+STYLE = {1: 'Crude', 0: 'Pristine'}                                                  # anything between is Intermediate
+STAIN = dict(Gold=(132, 84, 38), Platinum=(112, 117, 126), Nickel=(98, 100, 82), Titanium=(70, 62, 66))      # tarnish for metals that were only made pristine
 CRUDE, MIDDLING, PRISTINE = ([k for k, v in INGOTS.items() if f(v['rough'])] for f in (lambda r: r == 1, lambda r: 0 < r < 1, lambda r: r == 0))
 
 
 class Ingot(Piece):
-    def __init__(self, name, at): super().__init__(name + 'Ingot', at); self.group = 'Ingots'; self.floor = set()
+    def __init__(self, name, at, style=''): super().__init__(name + 'Ingot' + (style and '_' + style), at); self.group = 'Ingot variants' if style else 'Ingots'; self.floor = set()
 
     def bar(self, o):
         r = o['rough']; W, L, H = MOULD; H *= o.get('high', 1); t, cut = o['taper'], o['cut']; seed = Vector([self.U(0, 99) for _ in range(3)]); bend = [self.U(1 - .6 * r, 1 + .8 * r) if r == 1 else 1 for _ in range(4)]
@@ -99,6 +101,23 @@ def metal_skin(m, o):
     return paint
 
 
-def build_ingot(name):
-    i = list(INGOTS).index(name)
-    with Ingot(name, (i % 7 * .8, -(i // 7) * 1.4, 0)) as m: m.bar(INGOTS[name]); m.settle(); bake(m, metal_skin(m, INGOTS[name]))
+def own_style(name): return STYLE.get(INGOTS[name]['rough'], 'Intermediate')
+
+
+def recast(name, style):
+    """The same metal from another mould: its colours, taper and height stay; the corners, the top and the finish are the style's."""
+    o = INGOTS[name]; U = random.Random(name + style).uniform; q = {k: o[k] for k in ('tones', 'taper', 'high') if k in o}; q['tones'] = o['tones'][:4] + [o['tones'][4] or STAIN[name]]
+    if style == 'Crude':
+        q.update(rough=1, cut=U(.08, .125), dip=U(.022, .045), taper=min(o['taper'], .86), spangle=o.get('spangle'))
+    elif style == 'Intermediate': q.update(rough=U(.36, .46), cut=min(max(o['cut'], .05), .09), dip=U(.012, .022))
+    else: q.update(rough=0, cut=min(max(o['cut'], .05), .10), panel=U(.035, .065))
+    return q
+
+
+def build_ingot(name, style=''):
+    """style '' is the approved ingot; another style is a variant of it, beside the others in its own scene."""
+    i = list(INGOTS).index(name); o = recast(name, style) if style else INGOTS[name]
+    with Ingot(name, (list(('Crude', 'Intermediate', 'Pristine')).index(style) * .8, -i * 1.4, 0) if style else (i % 7 * .8, -(i // 7) * 1.4, 0), style) as m: m.bar(o); m.settle(); bake(m, metal_skin(m, o))
+
+
+RECASTS = [(n, s) for n in INGOTS for s in ('Crude', 'Intermediate', 'Pristine') if s != own_style(n)]
