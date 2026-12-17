@@ -1,6 +1,6 @@
 # Procedural worlds: design
 
-Status: waiting for approval. Nothing here is built yet.
+Status: approved 2026-12-16. Since 2026-12-17 the world's shape, terrain and networking follow `2026-12-17-looping-planet-design.md`; the rest still holds.
 
 Items marked **(decided)** came from the owner. Items marked **(my call)** are proposals that can be changed.
 
