@@ -155,12 +155,12 @@ namespace Primal.Planet
             World.Shifted -= Moved;
         }
 
-        /// <summary>Goes to the nearest tree and fells it.</summary>
+        /// <summary>Goes to the nearest tree, each player to another side of it, and fells it.</summary>
         IEnumerator Chop(string name)
         {
             int tree = Mine.Region.NearestTree(Mine.At, out _); if (tree < 0) { Note(name + ": no tree within sight to fell"); yield break; }
-            var at = World.TreePlace(tree); World.Send(Mine, at.x + 1.5, at.z); yield return Settle(); var trunk = Mine.Region.Frame.Local(at, Mine.At, out _); bool stood = Mine.Region.Under(trunk)?.Has(tree) ?? false; yield return Rest(.5f); session.AskFell(tree); yield return Rest(1.5f);
-            Check(World.Gone(tree) && !(Mine.Region.Under(trunk)?.Has(tree) ?? true), $"{name}: felled tree {tree}, and it is gone here{(stood ? "" : " (another had felled it first)")}");
+            var at = World.TreePlace(tree); double turn = me * Math.PI * .4; World.Send(Mine, at.x + 2 * Math.Cos(turn), at.z + 2 * Math.Sin(turn)); yield return Settle();  var trunk = Mine.Region.Frame.Local(at, Mine.At, out _); bool stood = Mine.Region.Under(trunk)?.Has(tree) ?? false; yield return Rest(.5f); double from = World.Surface.Distance(at.x, at.z, Mine.Place.x, Mine.Place.z); session.AskFell(tree); yield return Rest(1.5f);
+            Check(World.Gone(tree) && !(Mine.Region.Under(trunk)?.Has(tree) ?? true), $"{name}: felled tree {tree} from {from:0.0} m, and it is gone here{(stood ? "" : " (another had felled it first)")}");
         }
         static double Sq(double v) => v * v;
         void Moved(PlanetRegion r, Vector3 by) { if (Mine != null && r == Mine.Region) carried += by; }

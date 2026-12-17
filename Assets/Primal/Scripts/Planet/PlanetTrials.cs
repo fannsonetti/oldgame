@@ -75,12 +75,12 @@ namespace Primal.Planet
         /// <summary>Walks straight on for some metres with the game's movement and records what a player would notice.</summary>
         IEnumerator Go(Vector3 way, double metres, float scale, Trip trip)
         {
-            var me = world.Local; Vector3 side = new Vector3(way.z, 0, -way.x), start = me.At; carried = Vector3.zero; int shifts = world.Shifts; float began = Time.time; Vector3 last = me.At; var place = me.Place; float yaw = 0; Vector3 eye = proto.Pivot - me.At; trip.start = start; double stillAt = 0; float stillSince = Time.time;
+            var me = world.Local; Vector3 side = new Vector3(way.z, 0, -way.x), start = me.At; carried = Vector3.zero; int shifts = world.Shifts; float began = Time.time; Vector3 last = me.At; var place = me.Place; Vector3 eye = proto.Pivot - me.At; trip.start = start; double stillAt = 0; float stillSince = Time.time;
             while (trip.walked < metres)
             {
-                var off = me.At - start - carried; float aside = Vector3.Dot(off, side); double along = Vector3.Dot(off, way); trip.walked = along; float before = carried.x + carried.z; var kept = carried;
+                var off = me.At - start - carried; float aside = Vector3.Dot(off, side); double along = Vector3.Dot(off, way); trip.walked = along; var kept = carried;
                 // a carrot a little way ahead on the line, so trees and slopes do not turn the walk for good
-                var towards = way * 14 - side * Mathf.Clamp(aside, -12, 12); if (Time.time - stillSince > 1.5f) { towards = way * 4 + side * (((int)(Time.time / 2) & 1) == 0 ? 10 : -10); if (me.Motor.Grounded) { } }
+                var towards = way * 14 - side * Mathf.Clamp(aside, -12, 12); if (Time.time - stillSince > 1.5f) { towards = way * 4 + side * (((int)(Time.time / 2) & 1) == 0 ? 10 : -10); }
                 Simulate(towards.normalized, true, scale); float dt = Mathf.Min(Time.deltaTime, .05f); yield return null;
                 if (along > stillAt + 1) { stillAt = along; stillSince = Time.time; } else if (Time.time - stillSince > 1.5f) trip.stuck++;
                 if (Time.time - stillSince > 25) { Note($"stuck at {along:0} m, {world.Local.Place.x:0}, {world.Local.Place.z:0}"); yield break; }
