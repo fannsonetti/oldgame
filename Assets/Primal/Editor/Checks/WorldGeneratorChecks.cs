@@ -20,7 +20,7 @@ namespace Primal.EditorTools
         public static void Run()
         {
             results.Clear();
-            foreach (var group in new Action[] { Settings })
+            foreach (var group in new Action[] { Settings, Noise })
             {
                 try { group(); }
                 catch (Exception e) { Check(false, group.Method.Name + " threw " + e); }
@@ -50,5 +50,30 @@ namespace Primal.EditorTools
             try { Check(made.seed == "42" && made.world.mode == WorldMode.Preset, "Seeds are trimmed, and worlds are preset unless asked"); }
             finally { SaveSystem.Delete(made); }
         }
+
+        static void Noise()
+        {
+            Check(GenNoise.Hash(1, 2, 3) == 41063746u, "The hash has not changed: " + GenNoise.Hash(1, 2, 3) + "u");
+            Check(GenNoise.Stream(9, 1) != GenNoise.Stream(9, 2) && GenNoise.Stream(9, 1) != GenNoise.Stream(8, 1), "Streams are separate");
+            double sum = 0, least = 9, most = -9, leastRidge = 9, mostRidge = -9; int count = 0;
+            for (int x = 0; x < 400; x++)
+                for (int z = 0; z < 250; z++)
+                {
+                    double v = GenNoise.Fbm(5, x * .37, z * .37, 5), r = GenNoise.Ridged(5, x * .37, z * .37, 4);
+                    sum += v; count++; least = Math.Min(least, v); most = Math.Max(most, v);
+                    leastRidge = Math.Min(leastRidge, r); mostRidge = Math.Max(mostRidge, r);
+                }
+            Check(least >= -1 && most <= 1 && most > .4 && least < -.4, $"Layered noise stays in -1..1 and uses it ({least:0.00}..{most:0.00})");
+            Check(Math.Abs(sum / count) < .05, $"Layered noise is centred ({sum / count:0.000})");
+            Check(leastRidge >= 0 && mostRidge <= 1 && mostRidge > .8, $"Ridged noise stays in 0..1 and has crests ({leastRidge:0.00}..{mostRidge:0.00})");
+            double jump = 0;
+            foreach (double x in new[] { -1, -.5, 0, .25, 1, 7 })
+                for (int i = 0; i < 50; i++)
+                    jump = Math.Max(jump, Math.Abs(GenNoise.Gradient(3, x + 5e-7, i * .23 - 4) - GenNoise.Gradient(3, x - 5e-7, i * .23 - 4)));
+            Check(jump < 1e-4, $"Noise has no seams ({jump:e1})");
+            bool unit = true; for (int i = -500; i < 500; i++) { double u = GenNoise.Unit(4, i, -i * 3); unit &= u >= 0 && u < 1; }
+            Check(unit, "Unit values are 0..1");
+        }
+
     }
 }
