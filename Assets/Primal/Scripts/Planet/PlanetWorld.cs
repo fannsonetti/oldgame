@@ -307,7 +307,10 @@ namespace Primal.Planet
 
         void CloseEmpty() { for (int i = Regions.Count - 1; i >= 0; i--) { var r = Regions[i]; if (!Players.Exists(p => p.Region == r || p.next == r)) Drop(r); } }
         void Drop(PlanetRegion r) { foreach (var t in Things.Values) if (t.Region == r) Hide(t); Regions.Remove(r); r.Close(); }
-        void Draw() { foreach (var r in Regions) r.Drawn = Local == null || r == Local.Region; }
+        void Draw() { foreach (var r in Regions) r.Drawn = !hidden && (Local == null || r == Local.Region); }
+        bool hidden;
+        /// <summary>Hides the flat ground and the sea sheet (not their colliders) while the orbital view draws the planet in their place.</summary>
+        public bool Hidden { get => hidden; set { if (hidden == value) return; hidden = value; if (sea) sea.gameObject.SetActive(!value); if (view) view.SetActive(!value); Draw(); } }
 
         // ------------------------------------------------------------------ changes
         public bool Gone(int tree) => gone.Contains(tree);

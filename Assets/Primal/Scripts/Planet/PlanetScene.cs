@@ -19,6 +19,7 @@ namespace Primal.Planet
         public Transform[] spawnPoints;
         public Material groundMaterial, waterMaterial, objectMaterial;
         [Tooltip("Seconds the scene may wait for the ground around the start before it goes on without it.")] public float groundWait = 30;
+        [Header("Orbital view (prototype, F9 flies)")] public OrbitalAltitude orbital = OrbitalAltitude.Default;
         [Header("Played straight from the editor, without a saved world")]
         public int seed = 1;
         [Range(WorldSettings.MinSize, WorldSettings.MaxSize)] public int sizeKm2 = 16;
@@ -66,6 +67,7 @@ namespace Primal.Planet
             foreach (var point in spawnPoints) if (point) point.position = OnGround(point.position + by, .1f);
             Physics.SyncTransforms();
 
+            Planet.gameObject.AddComponent<OrbitalView>().Open(Planet, orbital);
             Planet.Shifted += Moved; Took = clock.ElapsedMilliseconds;
             Debug.Log($"[Primal] Planet ready: seed {plan.Seed}, {plan.Settings.sizeKm2} km2, {plan.Surface.Period} m around, checksum {plan.Checksum:x16}, {Took} ms in the scene, ground {(region.Solid(home) ? "built" : "still missing")} at the start.");
         }
