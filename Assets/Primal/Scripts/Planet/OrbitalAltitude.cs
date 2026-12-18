@@ -22,14 +22,15 @@ namespace Primal.Planet
         /// <summary>Diameters above the ground where the view is fully the sphere. Provisional.</summary>
         [Tooltip("Diameters above the ground where the view is fully the sphere. Provisional, set by prototyping.")]
         public float SpaceStart;
-        [Tooltip("Diameters above the ground where the globe replaces the far ground and the flat sea. Provisional.")]
+        /// <summary>Diameters above the ground where the globe replaces the far ground. .15 is EXPERIMENTAL, kept for visual testing (owner, 2026-12-18); not an approved threshold. The committed value before this was .02.</summary>
+        [Tooltip("Diameters above the ground where the globe replaces the far ground and the flat sea. Provisional; .15 is experimental.")]
         public float GlobeStart;
         [Tooltip("Diameters above the ground where the streamed ground tiles stop being drawn. Provisional.")]
         public float TilesEnd;
         [Tooltip("Radius of the flat middle, in diameters, until the blend starts; it shrinks to nothing by space. Provisional.")]
         public float FlatRadius;
 
-        public static OrbitalAltitude Default => new OrbitalAltitude { BlendStart = .25f, SpaceStart = 1f, GlobeStart = .02f, TilesEnd = .15f, FlatRadius = .3f };
+        public static OrbitalAltitude Default => new OrbitalAltitude { BlendStart = .25f, SpaceStart = 1f, GlobeStart = .15f, TilesEnd = .15f, FlatRadius = .3f };
 
         /// <summary>Radius of the planet's sphere in metres, from its surface area (the same value <see cref="WorldGen.PlanetSurface"/> uses).</summary>
         public static double Radius(WorldGen.PlanetSurface surface) => surface.Radius;
