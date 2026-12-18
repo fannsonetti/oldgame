@@ -326,15 +326,26 @@
              SetShade(false); SetKeyHints(false);
 --- a/Assets/Primal/Scripts/Menu/SoulStage.cs
 +++ b/Assets/Primal/Scripts/Menu/SoulStage.cs
-@@ -31,6 +31,7 @@
+@@ -30,7 +30,8 @@
+             public readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
              public Color tint;
              public Vector3 target;
-             public float alpha, phase;
+-            public float alpha, phase;
++            public float alpha, phase, vacancy, driftTime;
 +            public Vector3 restOffset;
              public bool leaving;
              // body: none until a survivor is chosen, then it grows out of the soul; switching dissolves it back first
              public CharacterKind? wanted, shown;
-@@ -82,11 +83,35 @@
+@@ -76,17 +77,43 @@
+         sealed class Demo { public int color; public bool formed; }
+         readonly List<Demo> demos = new List<Demo>();
+         int localColor = Palette.Length; // The extra local swatch uses the material RGB.
+-        bool debugOpen, focused;
++        bool debugOpen, focused, previewVacancy;
++        const string IntensityKey = "Vestige.Unoccupied.Intensity", SpeedKey = "Vestige.Unoccupied.Speed";
++        float instability = .72f, instabilitySpeed = 1;
+         public void FocusLocal(bool focus) { focused = focus; }
+         static readonly string[] ColorNames = { "Blue", "Amber", "Green", "Violet", "Rose", "Custom" };
  
          public Camera Camera => cam;
  
@@ -371,7 +382,16 @@
              stage.Begin(menu);
              return stage;
          }
-@@ -199,6 +224,7 @@
+@@ -94,6 +121,8 @@
+         void Begin(MenuController controller)
+         {
+             menu = controller; lobby = menu.lobby;
++            instability = Mathf.Clamp01(PlayerPrefs.GetFloat(IntensityKey,.72f));
++            instabilitySpeed = Mathf.Clamp(PlayerPrefs.GetFloat(SpeedKey,1),0,2);
+             vestige = Resources.Load<GameObject>("Vestige");
+ 
+             var camGo = new GameObject("Soul Camera") { layer = Layer };
+@@ -200,6 +229,7 @@
              instance.layer = i == 0 ? Layer : RemoteLayer;
              root.gameObject.layer = instance.layer;
              s.effect = instance.GetComponent<Renderer>();
@@ -379,7 +399,30 @@
              var target = Positions[Mathf.Clamp(i, 0, Positions.Length - 1)];
              root.localPosition = target;
              return s;
-@@ -422,6 +448,7 @@
+@@ -412,8 +442,21 @@
+         {
+             foreach (var s in souls.Values)
+             {
+-                if (!s.skin || (s.manifest>=1 && s.next==null && s.skin.sharedMaterial==s.bodyMat)) continue;
++                if (!s.skin) continue;
++                bool preview = debugOpen && previewVacancy && !focused && !Arriving &&
++                    s.slot == 0 && s.manifest >= 1 && s.next == null && !s.look.Active;
++                if (preview) s.skin.sharedMaterial = s.forming;
++                float vacant = preview ? 1 : s.vacancy;
++                if (s.forming.GetFloat("_Dormant") != vacant) s.forming.SetFloat("_Dormant",vacant);
++                if (s.manifest>=1 && s.next==null && s.skin.sharedMaterial==s.bodyMat) continue;
+                 Configure(s,s);
++                if (vacant > 0)
++                {
++                    // Integrate speed so changing it while previewing does not jump between patterns.
++                    s.driftTime += Time.unscaledDeltaTime * instabilitySpeed;
++                    s.forming.SetFloat("_Clock",s.driftTime+s.phase);
++                    s.forming.SetFloat("_Instability",instability);
++                }
+                 if (s.next!=null)
+                 {
+                     Configure(s,s.next);
+@@ -423,6 +466,7 @@
                      s.next.surface.Draw(s.surface,t,true);
                  }
                  if (!s.effect.enabled || s.manifest <= 0) continue;
@@ -387,15 +430,21 @@
                  FitFolds(s);
                  s.effect.SetPropertyBlock(s.properties);
              }
-@@ -436,6 +463,7 @@
+@@ -437,7 +481,12 @@
  
          void Update()
          {
+-            if (Input.GetKeyDown(KeyCode.F8)) debugOpen = !debugOpen;
 +            if (preparing) return;
-             if (Input.GetKeyDown(KeyCode.F8)) debugOpen = !debugOpen;
++            if (Input.GetKeyDown(KeyCode.F8))
++            {
++                debugOpen = !debugOpen;
++                if (!debugOpen) previewVacancy = false;
++            }
              if (dirty) Sync();
              float dt = Time.unscaledDeltaTime, time = Time.unscaledTime;
-@@ -448,18 +476,46 @@
+             List<string> gone = null;
+@@ -449,18 +498,46 @@
                  var bob = new Vector3(Mathf.Sin(time * .19f + s.phase) * .08f, Mathf.Cos(time * .23f + s.phase) * .07f, Mathf.Sin(time * .16f + s.phase * 1.7f) * .06f);
                  s.root.localPosition = Vector3.Lerp(s.root.localPosition, s.target + bob, 1 - Mathf.Exp(-dt * 3f));
                  s.root.rotation = cam.transform.rotation; // billboards
@@ -414,9 +463,9 @@
 +                    merge = Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.1f,0,arrival));
 +                    if (s.wanted.HasValue)
 +                    {
-+                        s.manifest = Mathf.Lerp(.79f+.035f*Mathf.Sin(time*12),1,merge);
++                        s.manifest = Mathf.Lerp(.88f,1,merge);
 +                        Manifest(s,0);
-+                        if (s.forming) s.forming.SetFloat("_Dormant",1-merge);
++                        s.vacancy = 1-merge;
 +                    }
 +                }
 +                else Manifest(s, dt);
@@ -440,23 +489,54 @@
 +                if (!Arriving && souls.TryGetValue(lobby.LocalId,out var local))
 +                {
 +                    local.effect.transform.localPosition = local.restOffset;
-+                    if (local.forming) local.forming.SetFloat("_Dormant",0);
++                    local.vacancy = 0;
 +                }
 +            }
              if (gone != null) foreach (var id in gone) { Release(souls[id]); souls.Remove(id); }
          }
  
+@@ -468,8 +545,11 @@
+         void OnGUI()
+         {
+             if (!debugOpen) return;
+-            GUILayout.BeginArea(new Rect(20, 20, 310, 420), GUI.skin.box);
++            GUILayout.BeginArea(new Rect(20, 20, 310, 510), GUI.skin.box);
+             GUILayout.Label("SOUL LOBBY DEBUG  ·  F8");
++            previewVacancy = GUILayout.Toggle(previewVacancy, "Preview instability on selected survivor");
++            Tune("Instability intensity",IntensityKey,ref instability,1);
++            Tune("Animation speed",SpeedKey,ref instabilitySpeed,2);
+             if (GUILayout.Button("Your soul: " + ColorNames[localColor])) SetDebugColor(-1, (localColor + 1) % ColorNames.Length);
+             GUILayout.BeginHorizontal();
+             GUI.enabled = lobby.Members.Count + demos.Count < 5;
+@@ -495,6 +575,15 @@
+             GUILayout.EndArea();
+         }
+ 
++        static void Tune(string label, string key, ref float value, float max)
++        {
++            GUILayout.Label(label+"   "+value.ToString("0.00"));
++            float next = GUILayout.HorizontalSlider(value,0,max);
++            if (Mathf.Approximately(next,value)) return;
++            value = next;
++            PlayerPrefs.SetFloat(key,value);
++        }
++
+         void SetDebugColor(int index, int color)
+         {
+             int previous = index < 0 ? localColor : demos[index].color;
 --- a/Assets/Resources/VestigeBody.shader
 +++ b/Assets/Resources/VestigeBody.shader
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,9 @@
      _Cloud("Noise",3D)=""{}
      _Grid("Offsets",2D)="gray"{}
      _Wave("Reconstruction",2D)="black"{}
 +    _Dormant("Unbound survivor",Range(0,1))=0
++    _Instability("Instability intensity",Range(0,1))=.72
++    _InstabilitySpeed("Instability speed",Range(0,2))=1
      _Form("Progress",Range(0,1))=0
  }
  SubShader {
-@@ -15,7 +16,7 @@
+@@ -15,7 +18,7 @@
      float4x4 _ToSoul;
      #include "../Primal/VestigeFields.cginc"
      sampler2D _Wave;
@@ -465,15 +545,150 @@
      float front(float3 p) {
          float n=tex3D(_Cloud,p*.38+float3(0,-.03*_Clock,0)).r;
          float radius=saturate(length(p)/max(.01,_Growth)*.93);
-@@ -50,7 +51,10 @@
-             clip(abs(boundary(p))-bandWidth*saturate((pores-.48)*6));
-         }
-         o.Albedo=tex2D(_MainTex,i.uv_MainTex).rgb*_Color.rgb;
--        o.Emission=(_Party.rgb+.7)*pow(saturate(1-edge*10),3)*(1-smoothstep(.9,1,_Form));
-+        float grey=dot(o.Albedo,float3(.2126,.7152,.0722));
-+        o.Albedo=lerp(o.Albedo,grey*float3(.68,.76,.86),_Dormant);
-+        float pulse=.5+.5*sin(21*p.y+_Clock*4+tex3D(_Cloud,p*1.5).r*9);
-+        o.Emission=_Dormant*float3(.08,.13,.19)*pulse+(_Party.rgb+.7)*pow(saturate(1-edge*10),3)*(1-smoothstep(.9,1,_Form));
+@@ -31,7 +34,130 @@
+         if (_Side!=0) clip(boundary(p)*_Side);
+ 
      }
++    // Only the unoccupied body uses the translucent passes below. Both layers
++    // sample the same drifting field in the survivor's frame, across UV seams.
++    float _Instability, _InstabilitySpeed;
++    struct EmptyVertex {
++        float4 pos:SV_POSITION;
++        float3 p:TEXCOORD0;
++        float3 normal:TEXCOORD1;
++        float3 eye:TEXCOORD2;
++        float2 uv:TEXCOORD3;
++        float lift:TEXCOORD4;
++    };
++    float driftTime() { return _Clock*_InstabilitySpeed*.68; }
++    float hollow(float3 p,float t) {
++        float3 q=p*float3(2.45,3.8,2.25)+float3(.28*t,-.61*t,.17*t);
++        float roll=cloud(q*.68+float3(2.4,6,1.8),t*.31);
++        q.y+=2.15*(roll-.5);
++        q.x+=.66*(roll-.5);
++        return .70*cloud(q,t*.47)+.22*cloud(q*1.92+.47,t*.36)+.08*cloud(q*4.2,t*.52);
++    }
++    EmptyVertex driftVertex(appdata_base v,float shell) {
++        EmptyVertex o;
++        o.pos=float4(2,2,2,1);
++        o.p=float3(0,0,0);
++        o.normal=float3(0,0,1);
++        o.eye=float3(0,0,1);
++        o.uv=float2(0,0);
++        o.lift=0;
++        if (_Dormant<=0) return o;
++        float3 w=mul(unity_ObjectToWorld,v.vertex).xyz;
++        o.p=mul(_ToSoul,float4(w,1)).xyz;
++        o.normal=UnityObjectToWorldNormal(v.normal);
++        o.eye=_WorldSpaceCameraPos-w;
++        o.uv=v.texcoord.xy;
++        float t=driftTime();
++        float opening=smoothstep(.50,.69,hollow(o.p,t));
++        float drift=cloud(o.p*3.4+float3(-.34*t,.48*t,.2*t),.63*t);
++        float release=opening*smoothstep(.33,.68,drift)*_Instability*_Dormant;
++        o.lift=release;
++        // Coincident vertices share the same drift even across split normals.
++        float side=cloud(o.p*2.7+float3(.42*t,.23*t,3),.38*t)-.5;
++        float3 current=float3(side*2.65+.16,1,.08);
++        w+=release*current*(.027+shell*.078);
++        o.pos=UnityWorldToClipPos(w);
++        return o;
++    }
++    EmptyVertex skinVertex(appdata_base v) { return driftVertex(v,0); }
++    EmptyVertex vapourVertex(appdata_base v) { return driftVertex(v,1); }
++
++    float3 resonance(float3 p,float t,float seam) {
++        float warp;
++        float3 flow=p*float3(1.2,1.5,1)+float3(.12*t,-.3*t,.08*t);
++        float2 light=vestigeLight(flow,p,3,t*.42,warp);
++        float curl=cloud(p*float3(6,3,4)+float3(.26*t,-.95*t,.38*t),t*.65);
++        float current=p.x*4+p.y*.83+warp*1.9+curl*1.45-t*.18;
++        float strand=band(frac(current)-.5,.115);
++        float embers=band(curl-.49,.115);
++        float white=saturate(seam*.56+light.y*.66+strand*.32);
++        return _Party.rgb*(.045+light.x*1.6+strand*.82+seam*.92+embers*.28)+white.xxx;
++    }
      ENDCG
-     Pass {
++    // Keep only the nearest suspended surface so that the back of a limb
++    // never doubles the opacity or shows through a dissolving hand.
++    Pass {
++        Name "VACANT_DEPTH"
++        ColorMask 0
++        ZWrite On
++        CGPROGRAM
++        #pragma target 3.5
++        #pragma vertex skinVertex
++        #pragma fragment vacantDepth
++        float4 vacantDepth(EmptyVertex i):SV_Target { return 0; }
++        ENDCG
++    }
++    Pass {
++        Name "VACANT_BODY"
++        ZTest Equal
++        ZWrite Off
++        Blend One OneMinusSrcAlpha
++        ColorMask RGB
++        CGPROGRAM
++        #pragma target 3.5
++        #pragma vertex skinVertex
++        #pragma fragment vacantBody
++        sampler2D _MainTex;
++        float4 _Color;
++        float4 vacantBody(EmptyVertex i):SV_Target {
++            float t=driftTime();
++            float3 n=normalize(i.normal);
++            float rim=pow(1-saturate(dot(n,normalize(i.eye))),2);
++            float3 tex=tex2D(_MainTex,i.uv).rgb*_Color.rgb;
++            float light=.48+.90*saturate(dot(n,normalize(float3(-.48,.71,-.62))))+.22*rim;
++            float grey=dot(tex,float3(.2126,.7152,.0722))*light;
++            float strength=_Instability*_Dormant;
++            float face=1-smoothstep(.37,.63,i.p.y);
++            float field=hollow(i.p,t);
++            float edge=field-.562+rim*.056-(1-face)*.066+(_Instability-.72)*.12;
++            float gap=smoothstep(-.045,.058,edge)*saturate(strength*1.55);
++            float seam=band(edge-.009,.028)*strength;
++            float opacity=lerp(1,.77,_Dormant)*(1-.94*gap);
++            float3 surface=lerp(tex*light,grey.xxx,saturate(_Dormant*2));
++            float3 plasma=resonance(i.p,t,seam)*(gap*.84+seam*.85);
++            plasma*=1-.79*smoothstep(.06,.16,edge);
++            return float4(surface*opacity+plasma,opacity);
++        }
++        ENDCG
++    }
++    Pass {
++        Name "VACANT_PLASMA"
++        Cull Front
++        Blend One One
++        ZWrite Off
++        ColorMask RGB
++        CGPROGRAM
++        #pragma target 3.5
++        #pragma vertex vapourVertex
++        #pragma fragment vapour
++        float4 vapour(EmptyVertex i):SV_Target {
++            float t=driftTime();
++            float curl=cloud(i.p*8+float3(t*.23,-t*.85,0),.73*t);
++            float veil=i.lift*(.085+1.85*band(curl-.53,.105));
++            return float4(resonance(i.p,t,.2)*veil,0);
++        }
++        ENDCG
++    }
+     CGPROGRAM
+     #pragma target 3.5
+     #pragma surface surf Standard fullforwardshadows
+@@ -39,6 +165,7 @@
+     fixed4 _Color;
+     struct Input { float2 uv_MainTex; float3 worldPos; };
+     void surf(Input i, inout SurfaceOutputStandard o) {
++        if (_Dormant>0) discard;
+         float3 p=mul(_ToSoul,float4(i.worldPos,1)).xyz;
+         float edge=_Form-front(p);
+         coverage(p);
+@@ -70,6 +197,7 @@
+             return o;
+         }
+         float4 frag(V i):SV_Target {
++            if (_Dormant>0) discard;
+             coverage(i.p);
+             float edge=_Form-front(i.p);
+             float gain=smoothstep(-.14,-.035,edge)*(1-smoothstep(.0,.22,edge))*(1-smoothstep(.83,1,_Form));
