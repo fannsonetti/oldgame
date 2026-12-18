@@ -1,0 +1,270 @@
+--- a/Assets/Primal/Scripts/Menu/SoulStage.Composition.cs
++++ b/Assets/Primal/Scripts/Menu/SoulStage.Composition.cs
+@@ -83,9 +83,17 @@
+             globeCardMaterial.SetVector("_SunDirection", GlobeSun);
+             globeCard.gameObject.SetActive(false);
+ 
+-            // Match GamePlanet's editor defaults; this is a visual copy, never the active gameplay world.
+-            var settings = WorldSettings.ProceduralPlanet(); settings.sizeKm2 = 16;
+-            planetBuild = Task.Run(() => WorldGenerator.Build(1, settings));
++            // Render the selected planet without opening a gameplay world.
++            var save = lobby.World;
++            var settings = WorldSettings.ProceduralPlanet();
++            settings.sizeKm2 = 16;
++            int seed = 1;
++            if (save != null && save.IsPlanet && save.Unplayable == null)
++            {
++                settings = save.world.Copy();
++                seed = SaveSystem.SeedToInt(save.seed);
++            }
++            planetBuild = Task.Run(() => WorldGenerator.Build(seed, settings));
+         }
+ 
+         void OpenGlobe(WorldPlan plan)
+--- a/Assets/Primal/Scripts/Core/SurvivorStore.cs
++++ b/Assets/Primal/Scripts/Core/SurvivorStore.cs
+@@ -12,6 +12,7 @@
+         public string id, name;
+         public CharacterKind character;
+         public CharacterAppearance appearance;
++        public Gameplay.KnowledgeState knowledge = new Gameplay.KnowledgeState();
+     }
+ 
+     /// <summary>
+@@ -22,7 +23,50 @@
+     {
+         [Serializable] class Book { public List<SurvivorProfile> survivors = new List<SurvivorProfile>(); public string last; }
+ 
++        public const int Capacity = 8;
+         static Book book;
++
++        // Gameplay binds this object by reference. Keep the profile authoritative between planets.
++        public static bool Bind(SurvivorProfile profile, SaveData world, string player)
++        {
++            if (world.remote) return false;
++            // Existing saves predate profile IDs. Preserve unattributed knowledge before the first handoff.
++            if (Guid.TryParseExact(world.id, "N", out var id) && world.survivors != null && world.survivors.Count > 0)
++            {
++                try
++                {
++                    var folder = Path.Combine(Application.persistentDataPath, "LegacyKnowledge");
++                    var path = Path.Combine(folder, id.ToString("N") + ".json");
++                    if (!File.Exists(path))
++                    {
++                        Directory.CreateDirectory(folder);
++                        File.WriteAllText(path + ".tmp", JsonUtility.ToJson(world.knowledge, true));
++                        File.Move(path + ".tmp", path);
++                    }
++                }
++                catch (Exception e)
++                {
++                    Debug.LogError("Could not preserve previous knowledge: " + e.Message);
++                    return false;
++                }
++            }
++            AttachKnowledge(profile, world, player);
++            UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= Flush;
++            UnityEngine.SceneManagement.SceneManager.sceneUnloaded += Flush;
++            Application.quitting -= Write;
++            Application.quitting += Write;
++            return true;
++        }
++
++        static void AttachKnowledge(SurvivorProfile profile, SaveData world, string player)
++        {
++            world.knowledge = profile.knowledge ??= new Gameplay.KnowledgeState();
++            world.Remember(player, profile.name, profile.character, profile.appearance);
++            var entry = world.Find(player);
++            entry.knowledge = world.knowledge;
++        }
++
++        static void Flush(UnityEngine.SceneManagement.Scene scene) => Write();
+         static string FilePath => Path.Combine(Application.persistentDataPath, "Survivors.json");
+ 
+         static Book Data
+@@ -48,6 +92,7 @@
+         /// <summary>Saves a new survivor and makes it the last chosen. <paramref name="id"/> lets a draft keep the id it was shown under.</summary>
+         public static SurvivorProfile Add(CharacterKind kind, CharacterAppearance look, string id = null, string name = null)
+         {
++            if (All.Count >= Capacity) return null;
+             int n = Data.survivors.Count + 1;
+             while (Data.survivors.Exists(s => s.name == "Survivor " + n)) n++;
+             name = string.IsNullOrWhiteSpace(name) ? "Survivor " + n : name.Trim();
+--- a/Assets/Primal/Scripts/Menu/Pages/SoulLobbyPage.cs
++++ b/Assets/Primal/Scripts/Menu/Pages/SoulLobbyPage.cs
+@@ -10,15 +10,16 @@
+ {
+     /// <summary>
+     /// The soul lobby shows one soul per connected player against the GamePlanet backdrop.
+-    /// The local player browses their own survivors (a carousel ending in a permanent New Survivor entry shown as the unformed
+-    /// soul), creates new ones, and edits or deletes existing ones with the character customization. World choice and launch come in a later stage.
++    /// The local player browses their own survivors (a carousel ending while space remains in a New Survivor entry shown as the unformed
++    /// soul), creates new ones, and edits or deletes existing ones with the character customization. The selected planet stays open during customization.
+     /// Every control here changes what the original survivor model really shows; a control the assets cannot support is left out.
+     /// </summary>
+     public sealed class SoulLobbyPage : MenuPage
+     {
+         SoulStage stage;
+-        MenuTextAction back, prev, next, create, edit, delete, confirm, cancel, deleteYes, deleteNo;
+-        Text nameLabel;
++        MenuTextAction launch, back, prev, next, create, edit, delete, confirm, cancel, deleteYes, deleteNo;
++        Text nameLabel, launchLabel, planetLabel;
++        SaveData displayedWorld;
+         GameObject editor;
+         CanvasGroup partyControls;
+         ScrollRect scroll;
+@@ -44,6 +45,12 @@
+         {
+             back = Link("Back", new Vector2(0, 0), new Vector2(0, .5f), new Vector2(MenuController.Margin, 110), menu.Back);
+             back.backSound = true; Stagger(back);
++            launch = Link("Enter planet",new Vector2(.5f,0),new Vector2(.5f,.5f),new Vector2(0,92),Launch);
++            launchLabel = launch.GetComponentInChildren<Text>();
++            planetLabel = UIFactory.Label(root, "", Theme.Navigation, 26, Theme.Text, TextAnchor.MiddleLeft, 3);
++            planetLabel.supportRichText = false;
++            planetLabel.resizeTextForBestFit = true;
++            Place(planetLabel.rectTransform, new Vector2(MenuController.Margin,-60), new Vector2(540,48));
+ 
+             nameLabel = UIFactory.Label(root, "", Theme.Navigation, 28, Theme.Text, TextAnchor.MiddleCenter, 3);
+             var nr = nameLabel.rectTransform; nr.anchorMin = nr.anchorMax = new Vector2(.5f, 0); nr.pivot = new Vector2(.5f, .5f);
+@@ -71,7 +78,7 @@
+             navOrder.Add(nameField); navOrder.Add(gender); navOrder.Add(hair);
+             foreach (var s in new[] { height, weight, muscle, masc, fem, age }) navOrder.Add(s);
+             navOrder.Add(resetShape);
+-            foreach (var s in new Selectable[] { confirm, cancel, create, edit, delete, deleteYes, deleteNo, prev, next, back }) navOrder.Add(s);
++            foreach (var s in new Selectable[] { confirm, cancel, launch, create, edit, delete, deleteYes, deleteNo, prev, next, back }) navOrder.Add(s);
+         }
+ 
+         /// <summary>The customization column: name, gender, hair swatches, and the six primary sliders.</summary>
+@@ -167,7 +174,6 @@
+ 
+         protected override void OnShown()
+         {
+-            menu.lobby.World = null;
+             menu.lobby.OpenParty();
+             stage = SoulStage.Enter(menu);
+             stage.SetCustomizationBounds((RectTransform)editor.transform, partyControls);
+@@ -180,6 +186,8 @@
+         {
+             StopAllCoroutines();
+             EndEdit(); confirmingDelete = false;
++            displayedWorld = null;
++            planetLabel.text = "";
+             if (stage) stage.Exit();
+             stage = null;
+             menu.lobby.World = null;
+@@ -187,13 +195,15 @@
+             menu.ShowLocalCharacter();
+         }
+ 
+-        protected override Selectable FirstSelection() => Editing ? nameField : confirmingDelete ? deleteNo : create.gameObject.activeSelf ? create : edit.gameObject.activeSelf ? edit : next.gameObject.activeSelf ? next : (Selectable)back;
++        protected override Selectable FirstSelection() => Editing ? nameField : confirmingDelete ? deleteNo : create.gameObject.activeSelf ? create : launch.gameObject.activeSelf ? launch : edit.gameObject.activeSelf ? edit : next.gameObject.activeSelf ? next : (Selectable)back;
+ 
+         /// <summary>Shows a survivor, or (the last entry) the unformed soul, to the party. Browsing only chooses; nothing is made.</summary>
+         void ShowEntry(int i)
+         {
+-            int n = Count + 1; index = (i % n + n) % n;
+-            var me = menu.lobby.Local; var kind = me != null ? me.character : CharacterKind.Caveman; var look = me != null ? me.appearance : default;
++            int n = Count < SurvivorStore.Capacity ? Count + 1 : Count; index = (i % n + n) % n;
++            var me = menu.lobby.Local;
++            if (!menu.lobby.IsLeader && me != null && me.ready) menu.lobby.SetReady(false);
++            var kind = me != null ? me.character : CharacterKind.Caveman; var look = me != null ? me.appearance : default;
+             if (index < Count)
+             {
+                 var s = SurvivorStore.All[index];
+@@ -212,6 +222,8 @@
+             bool onNew = index >= Count;
+             nameLabel.gameObject.SetActive(!customizing);
+             bool browse = !customizing && !confirmingDelete;
++            planetLabel.gameObject.SetActive(browse);
++            UpdateLaunch();
+             prev.gameObject.SetActive(browse && Count > 0); next.gameObject.SetActive(browse && Count > 0);
+             create.gameObject.SetActive(browse && onNew);
+             edit.gameObject.SetActive(browse && !onNew); delete.gameObject.SetActive(browse && !onNew);
+@@ -255,11 +267,13 @@
+         // ------------------------------------------------------------------ creating
+         void BeginCreate()
+         {
+-            if (Editing) return;
++            if (Editing || Count >= SurvivorStore.Capacity) return;
+             var me = menu.lobby.Local; beforeKind = me != null ? me.character : CharacterKind.Caveman; beforeLook = me != null ? me.appearance : default;
+             if (stage) stage.FocusLocal(true);
+             creating = true; draftId = Guid.NewGuid().ToString("N");
+             Populate("", CharacterKind.Caveman, new CharacterAppearance(2,0,0));
++            launch.gameObject.SetActive(false);
++            planetLabel.gameObject.SetActive(false);
+             PushDraft();                                          // the default survivor manifests...
+             nameLabel.gameObject.SetActive(false); create.gameObject.SetActive(false); prev.gameObject.SetActive(false); next.gameObject.SetActive(false); back.gameObject.SetActive(false);
+             StartCoroutine(OpenEditor());
+@@ -298,6 +312,7 @@
+             if (creating)
+             {
+                 var saved = SurvivorStore.Add((CharacterKind)gender.index, Draft, draftId, nameField.text); // same id as shown, so the body is not re-formed
++                if (saved == null) { menu.ShowStatus("All eight survivor slots are in use."); return; }
+                 EndEdit(); ShowEntry(SurvivorStore.IndexOf(saved));
+             }
+             else
+@@ -318,11 +333,44 @@
+ 
+         void EndEdit() { StopAllCoroutines(); creating = false; editingId = null; }
+ 
++        void UpdateLaunch()
++        {
++            var lobby = menu.lobby;
++            bool show = !Editing && !confirmingDelete && index < Count && lobby.World != null;
++            if (show != launch.gameObject.activeSelf) { launch.gameObject.SetActive(show); RefreshNav(); }
++            if (displayedWorld != lobby.World)
++            {
++                displayedWorld = lobby.World;
++                planetLabel.text = (displayedWorld?.worldName ?? "").ToUpperInvariant();
++            }
++            if (!show) return;
++            launchLabel.text = lobby.IsLeader ? "ENTER PLANET"
++                : lobby.Local != null && lobby.Local.ready ? "NOT READY" : "READY";
++        }
++
++        void Launch()
++        {
++            var lobby = menu.lobby;
++            if (Editing || confirmingDelete || index >= Count || lobby.World == null || lobby.Local == null) return;
++            if (!lobby.IsLeader)
++            {
++                lobby.SetReady(!lobby.Local.ready);
++                return;
++            }
++            if (!SurvivorStore.Bind(SurvivorStore.All[index], lobby.World, lobby.LocalId))
++            {
++                menu.ShowStatus("Could not preserve previous knowledge. Check your save folder.");
++                return;
++            }
++            menu.StartGame(lobby.World);
++        }
++
+         void Update()
+         {
+             if (!IsOpen) return;
+             // a party that ended (host left, kicked) is replaced by a fresh private one
+             if (menu.lobby && !menu.lobby.InParty) menu.lobby.OpenParty();
++            UpdateLaunch();
+             bool typing = nameField && nameField.isFocused;
+             if (Editing && !typing && Input.GetButtonDown("Cancel")) Cancel();
+             else if (confirmingDelete && Input.GetButtonDown("Cancel")) { confirmingDelete = false; ShowEntry(index); }
+--- a/Assets/Primal/Scripts/Menu/Pages/MainMenuPage.cs
++++ b/Assets/Primal/Scripts/Menu/Pages/MainMenuPage.cs
+@@ -31,7 +31,7 @@
+             var title = UIFactory.Label(root, Title, Theme.Navigation, 150, Theme.Text, TextAnchor.MiddleCenter, 36);
+             title.name = "Title"; TopCenter(title.rectTransform, -250, new Vector2(1400, 220));
+ 
+-            enterButton = MenuTextAction.Create(root, "Enter", Theme.Navigation, 34, 6f, new Vector2(360, 68), menu.OpenSoulLobby);
++            enterButton = MenuTextAction.Create(root, "Enter", Theme.Navigation, 34, 6f, new Vector2(360, 68), () => SolarMenuPage.Enter(menu));
+             TopCenter((RectTransform)enterButton.transform, -560, new Vector2(360, 68));
+             navOrder.Add(enterButton); Stagger(enterButton);
+ 
+@@ -65,6 +65,8 @@
+             r.anchoredPosition = new Vector2(0, y); r.sizeDelta = size;
+         }
+ 
++        protected override Selectable FirstSelection() => enterButton.interactable ? enterButton : base.FirstSelection();
++
+         protected override void OnShown()
+         {
+             SetShade(false); SetKeyHints(false);
