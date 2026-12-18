@@ -50,6 +50,8 @@ namespace Primal.Gameplay
         bool snap = true;
         uint teleportVersion;
         void OnEnable() => snap = true;
+        /// <summary>Takes over a look given from elsewhere (the planet's debug flight hands the view back this way).</summary>
+        public void Face(float yaw, float pitchDegrees) { Yaw = Mathf.Repeat(yaw, 360); pitch = Mathf.Clamp(pitchDegrees, MinimumPitch, MaximumPitch); look = Quaternion.Euler(pitch, Yaw, 0); snap = true; }
 
         /// <summary>The view goes with the world, without a swing.</summary>
         public void OriginMoved(Vector3 by) { pivot += by; eyes += by; }

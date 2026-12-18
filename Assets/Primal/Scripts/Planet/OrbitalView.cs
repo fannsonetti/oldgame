@@ -1,170 +1,241 @@
-using System.Collections.Generic;
 using System.Text;
+using Primal.Gameplay;
 using Primal.WorldGen;
 using UnityEngine;
 
 namespace Primal.Planet
 {
     /// <summary>
-    /// PROTOTYPE, developer only. The whole planet as one mesh whose vertices slide from flat ground to a sphere as a free-flight camera rises
-    /// (F9 toggles it). Every vertex is one canonical place of the plan, so its height, colour and coast come from the same data as the playable
-    /// ground. Its flat position is that place's copy nearest the camera; its sphere position is <see cref="WorldGen.PlanetSurface.Direction"/>.
-    /// The sphere is placed so that the point under the camera stays on the flat ground, and the blend is <see cref="OrbitalAltitude.BlendAt"/>.
-    /// Near the focus the sphere is shrunk by the ground's local scale (<see cref="WorldGen.PlanetSurface.GroundScale"/>), so that metres on it match
-    /// metres walked there; the shrink fades out as the blend reaches 1. Physics stays flat: the real tiles keep their colliders and are only hidden.
+    /// PROTOTYPE. The planet seen from above, for the local player only, whatever carries them up. Everything follows the player's height
+    /// above the ground (<see cref="OrbitalAltitude"/>, in diameters):
+    /// <list type="bullet">
+    /// <item>On the ground the game is drawn as it always was.</item>
+    /// <item>From <see cref="OrbitalAltitude.GlobeStart"/> the <see cref="PlanetGlobe"/> replaces the far ground and the flat sea. Its middle is flat and
+    /// lies exactly where the flat game puts that ground; past a radius it curves onto the sphere. The streamed tiles stay (and stay solid) up to
+    /// <see cref="OrbitalAltitude.TilesEnd"/>, with the globe's land cut away under them.</item>
+    /// <item>From <see cref="OrbitalAltitude.BlendStart"/> the flat middle shrinks; by <see cref="OrbitalAltitude.SpaceStart"/> it is gone, the globe has its
+    /// true radius, and the sky is black with stars.</item>
+    /// </list>
+    /// The sphere always touches the flat ground under the player, turned so that the planet's east and north lie along local x and z
+    /// (<see cref="PlanetFrame"/>): the player stays in flat local space at every height, and the origin moves with them as usual. The globe's radius is
+    /// the planet's own in space, and near the ground shrunk by the map's scale there (<see cref="PlanetSurface.GroundScale"/>), so that a metre on the
+    /// globe is a metre walked. Streaming follows the player: above the tiles' height nothing stays loaded, and it starts again before they come down.
+    /// The debug flight (<see cref="flightKey"/>) carries the player's own body. Near the ground it flies flat; higher up it moves in straight lines
+    /// round the sphere and keeps its heading against the planet, not against the ground under it.
     /// </summary>
+    [DefaultExecutionOrder(120)] // after PlanetWorld (50) has moved the origin, before WorldSky (200) reads the sun and the camera
     public sealed class OrbitalView : MonoBehaviour
     {
         [Header("Provisional, to be set by looking at it")]
         public OrbitalAltitude altitude = OrbitalAltitude.Default;
-        [Tooltip("Longitude columns of the planet mesh; rows are half as many. Fewer columns if the world is small.")] public int maxColumns = 512;
-        [Tooltip("From this blend on the real ground, sea and far ground are hidden and this mesh is drawn instead.")] public float hideTilesAtBlend = .02f;
-        public float rebuildMetres = 256, minScale = .4f, maxScale = 1.6f;
-        public KeyCode toggleKey = KeyCode.F9;
+        public float minScale = .4f, maxScale = 1.6f;
+        [Tooltip("Width of the band, in metres, where the globe goes to the sphere because two copies of a place lie close (round a fold point).")] public float foldBand = 96;
+        public Color air = new Color(.32f, .52f, .95f);
+        [Tooltip("Temporary debug flight of the player's own body.")] public KeyCode flightKey = KeyCode.F9;
         public bool showHud = true;
 
-        PlanetWorld world; Mesh mesh; Material material; MeshRenderer drawing; Camera cam, main;
-        int cols, rows; float step;
-        // one entry per grid node, in node order (column, then row)
-        Vector4[] dirs; Color32[] colours; Vector3[] canon; Vector2[] places; double[] heights;
-        PlanetFrame builtFrame; int builtX, builtZ; bool builtTurned; Vector3 builtAt;
-        readonly List<Vector3> verts = new List<Vector3>(), normals = new List<Vector3>(); readonly List<Vector4> uvs = new List<Vector4>(); readonly List<Color32> cols32 = new List<Color32>(); readonly List<int> faces = new List<int>();
-        bool shifted; MonoBehaviour playerInput; float yawLook, pitchLook;
-        public bool Flying { get; private set; }
-        public float Blend { get; private set; }
+        PlanetWorld world; PlanetGlobe globe; Material airLook; Transform shell; Camera eye; ThirdPersonCamera follow;
+        float farClip = -1, nearClip; PlanetRegion lastRegion;
+        // the turn from the planet to local axes at the player: unity = (dot(rowE, p), dot(rowU, p), dot(rowN, p)); last frame's, and the sun's own
+        Vector3 rowE = Vector3.right, rowU = Vector3.up, rowN = Vector3.forward, oldE, oldU, oldN, sunE = Vector3.right, sunU = Vector3.up, sunN = Vector3.forward; bool turned;
+        double scale = 1; Vector3 centre;
+        bool flying; LocalPlayerInput input; Quaternion look; string note = ""; float noteUntil;
+
+        /// <summary>Height above the ground under the player, smoothed, in metres.</summary>
         public float Height { get; private set; }
-        public float Scale { get; private set; }
-        string status = "";
+        /// <summary>0 on the ground, 1 in space: how far the flat middle has gone (and how much the flight follows the sphere).</summary>
+        public float Blend { get; private set; }
+        public float Space { get; private set; }
+        public float Radius { get; private set; }
+        public bool GlobeShown { get; private set; }
+        public bool TilesShown { get; private set; }
+        public bool Flying => flying;
+        public PlanetGlobe Globe => globe;
+        /// <summary>For checks: flight keys held (right, up, forward in -1..1) and the view's turn, in place of the player's.</summary>
+        [System.NonSerialized] public Vector3 Autopilot;
+        public Quaternion Look { get => look; set => look = value; }
+        public void ToggleFlight() { if (flying) Land(false); else TakeOff(); }
 
-        public void Open(PlanetWorld planet, OrbitalAltitude set) { world = planet; altitude = set; world.Shifted += (r, by) => shifted = true; }
-
-        // ------------------------------------------------------------------ the mesh
-        void Build()
+        public void Open(PlanetWorld planet, OrbitalAltitude set)
         {
-            var surface = world.Surface; cols = Mathf.Clamp(surface.Period / WorldPlan.Cell / 2 * 2, 16, maxColumns); rows = cols / 2; step = surface.Period / (float)cols;
-            int n = cols * (rows + 1); dirs = new Vector4[n]; colours = new Color32[n]; canon = new Vector3[n]; places = new Vector2[n]; heights = new double[n];
-            for (int j = 0; j <= rows; j++)
-                for (int i = 0; i < cols; i++)
-                {
-                    int k = Node(i, j); double x = i * (double)step, z = j * (double)step;
-                    double h = world.Ground.Height(x, z, out double water), raw = h; bool sea = h < 0 && double.IsNaN(water); if (sea) h = 0; heights[k] = h;
-                    var d = surface.Direction(x, z); dirs[k] = new Vector4((float)d.x, (float)d.y, (float)d.z, (float)h); places[k] = new Vector2((float)x, (float)z);
-                    Color c; if (sea) { c = Color.Lerp(new Color(.16f, .38f, .55f), new Color(.04f, .12f, .3f), Mathf.Clamp01((float)(-raw / 60))); }
-                    else c = Biomes.All[world.Ground.Paint(x, z, h, water)].color;
-                    colours[k] = c;
-                }
-            for (int j = 0; j <= rows; j++)
-                for (int i = 0; i < cols; i++)
-                {
-                    double dx = heights[Node(i + 1, j)] - heights[Node(i - 1, j)], dz = heights[Node(i, Mathf.Min(j + 1, rows))] - heights[Node(i, Mathf.Max(j - 1, 0))];
-                    canon[Node(i, j)] = new Vector3((float)(-dx / (2 * step)), 1, (float)(-dz / (2 * step) * (j == 0 || j == rows ? 2 : 1))).normalized;
-                }
-            mesh = new Mesh { name = "Orbital planet", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mesh.MarkDynamic();
-            material = new Material(Shader.Find("Primal/Orbital Surface"));
-            var go = new GameObject("Orbital Planet"); go.transform.SetParent(transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            drawing = go.AddComponent<MeshRenderer>(); drawing.sharedMaterial = material; drawing.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; drawing.receiveShadows = false;
-            Debug.Log($"[Primal] Orbital view: {cols}x{rows} cells of {step:0.0} m, {n} nodes.");
+            world = planet; var d = OrbitalAltitude.Default;
+            // a scene saved before these heights existed holds zeros for them
+            if (set.GlobeStart <= 0) set.GlobeStart = d.GlobeStart; if (set.TilesEnd <= 0) set.TilesEnd = d.TilesEnd; if (set.FlatRadius <= 0) set.FlatRadius = d.FlatRadius;
+            if (set.SpaceStart <= 0) set.SpaceStart = d.SpaceStart; if (set.BlendStart <= 0) set.BlendStart = d.BlendStart;
+            altitude = set;
+            globe = new PlanetGlobe(world, transform);
+            var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere); ball.name = "Orbital Air"; Destroy(ball.GetComponent<Collider>()); ball.transform.SetParent(transform, false);
+            airLook = new Material(Shader.Find("Primal/Orbital Atmosphere")) { name = "Orbital air" }; var r = ball.GetComponent<MeshRenderer>(); r.sharedMaterial = airLook; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            shell = ball.transform; ball.SetActive(false);
+            WorldSky.LocalSun = SunHere;
         }
 
-        int Node(int i, int j) => (j * cols) + ((i % cols) + cols) % cols;
-
-        /// <summary>Puts every node at its flat place nearest the camera, and cuts tears: a triangle that would reach across the planet gets its own corners.</summary>
-        void Layout(PlanetFrame frame, Vector3 near)
+        void OnDestroy()
         {
-            int n = dirs.Length; verts.Clear(); normals.Clear(); uvs.Clear(); cols32.Clear(); faces.Clear();
-            for (int k = 0; k < n; k++) { Flat(frame, k, near, out var p, out var nm); verts.Add(p); normals.Add(nm); uvs.Add(dirs[k]); cols32.Add(colours[k]); }
-            float tear = step * 3;
-            for (int j = 0; j < rows; j++)
-                for (int i = 0; i < cols; i++)
-                {
-                    int a = Node(i, j), b = Node(i + 1, j), c = Node(i, j + 1), d = Node(i + 1, j + 1);
-                    Add(frame, a, c, b, tear); Add(frame, b, c, d, tear);
-                }
-            mesh.Clear(); mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; mesh.SetVertices(verts); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetColors(cols32); mesh.SetTriangles(faces, 0, false);
-            mesh.bounds = new Bounds(near, Vector3.one * 1e6f);
-            builtFrame = frame; builtX = frame.TileX; builtZ = frame.TileZ; builtTurned = frame.Turned; builtAt = near; shifted = false;
+            if (flying) Land(true);
+            if (WorldSky.LocalSun == (System.Func<Vector3, Vector3>)SunHere) WorldSky.LocalSun = null;
+            WorldSky.Space = 0; Shader.SetGlobalFloat("_PrimalSpace", 0); if (eye && farClip > 0) { eye.farClipPlane = farClip; eye.nearClipPlane = nearClip; }
+            globe?.Close(); if (airLook) Destroy(airLook);
         }
 
-        void Flat(PlanetFrame frame, int k, Vector3 near, out Vector3 p, out Vector3 n)
+        // ------------------------------------------------------------------ where the sphere is
+        /// <summary>A direction of the planet in local axes.</summary>
+        Vector3 ToLocal(Vector3 p) => new Vector3(Vector3.Dot(rowE, p), Vector3.Dot(rowU, p), Vector3.Dot(rowN, p));
+
+        /// <summary>The planet's east, up and north at a plane position, as local axes (east and north turned with the frame).</summary>
+        void Axes(PlanetFrame frame, (double x, double z) plane)
         {
-            p = frame.Local(new Place { x = places[k].x, z = places[k].y, y = (float)(heights[k] + WorldPlan.SeaLevel) }, near, out float yaw);
-            var c = canon[k]; n = Mathf.Abs(Mathf.DeltaAngle(yaw, 0)) > 90 ? new Vector3(-c.x, c.y, -c.z) : c;
+            var s = world.Surface; const double e = 2; var up = Norm(s.Direction(plane.x, plane.z));
+            var east = Norm(Sub(s.Direction(plane.x + e, plane.z), s.Direction(plane.x - e, plane.z))); var north = Sub(s.Direction(plane.x, plane.z + e), s.Direction(plane.x, plane.z - e));
+            east = Norm(Sub(east, Mul(up, Dot(east, up)))); north = Norm(Sub(Sub(north, Mul(up, Dot(north, up))), Mul(east, Dot(north, east)))); // square, as the map is conformal
+            float sign = frame.Turned ? -1 : 1; rowE = V(east) * sign; rowU = V(up); rowN = V(north) * sign;
+            scale = System.Math.Min(maxScale, System.Math.Max(minScale, s.GroundScale(plane.x, plane.z)));
         }
 
-        void Add(PlanetFrame frame, int a, int b, int c, float tear)
+        /// <summary>The clock's sun direction as it is drawn here: the game's own on the ground; higher up, the same sun held fixed against the planet.</summary>
+        Vector3 SunHere(Vector3 clock)
         {
-            Vector3 pa = verts[a], pb = verts[b], pc = verts[c];
-            if (Mathf.Abs(pa.x - pb.x) < tear && Mathf.Abs(pa.z - pb.z) < tear && Mathf.Abs(pa.x - pc.x) < tear && Mathf.Abs(pa.z - pc.z) < tear) { faces.Add(a); faces.Add(b); faces.Add(c); return; }
-            // a tear: copy the corners that lie far from the first, taking the copy of the ground that lies nearest to it
-            int Own(int k, Vector3 first) { if (Mathf.Abs(verts[k].x - first.x) < tear && Mathf.Abs(verts[k].z - first.z) < tear) return k; Flat(frame, k, first, out var p, out var nm); verts.Add(p); normals.Add(nm); uvs.Add(dirs[k]); cols32.Add(colours[k]); return verts.Count - 1; }
-            faces.Add(a); faces.Add(Own(b, pa)); faces.Add(Own(c, pa));
+            if (Blend <= 0) return clock;
+            var planet = sunE * clock.x + sunU * clock.y + sunN * clock.z; // in the planet's axes, as it stood where the player left the ground
+            return Vector3.Slerp(clock, ToLocal(planet), Blend).normalized;
         }
 
-        // ------------------------------------------------------------------ each frame
+        // ------------------------------------------------------------------ every frame
         void Update()
         {
+            if (world == null || world.Local == null || world.Local.Motor == null) return;
+            if (Input.GetKeyDown(flightKey)) ToggleFlight();
+            if (flying) Fly();
+        }
+
+        void LateUpdate()
+        {
             if (world == null || world.Local == null) return;
-            if (Input.GetKeyDown(toggleKey)) Toggle();
-            if (Flying) Fly();
+            var me = world.Local; var frame = me.Region.Frame; var at = me.At; var plane = frame.Plane(at); var s = world.Surface;
+            double R = s.Radius, D = 2 * R; float sea = (float)WorldPlan.SeaLevel;
+            float above = at.y - (Mathf.Max(0, (float)world.Ground.Height(plane.x, plane.z, out _)) + sea);
+            Height = me.Region != lastRegion ? above : Mathf.Lerp(Height, above, 1 - Mathf.Exp(-Time.deltaTime / .5f)); lastRegion = me.Region; // a cliff edge changes the view smoothly
+            Blend = altitude.BlendAt(Height, s); Space = altitude.SpaceAt(Height, s);
+            oldE = rowE; oldU = rowU; oldN = rowN; Axes(frame, plane);
+            if (flying && oldU != Vector3.zero) Transport();
+            if (Blend <= 0) { sunE = rowE; sunU = rowU; sunN = rowN; }
+            Radius = (float)(R * Mathf.Lerp((float)scale, 1, Blend));
+            centre = new Vector3(at.x, sea - Radius, at.z);
+
+            // what is drawn: client-local, nothing here is sent or saved
+            float flatOut = (float)(altitude.FlatRadius * D) * (1 - Blend), band = (float)(altitude.FlatRadius * D) * (1 - Blend) + 1;
+            double high = Height / D; world.Streaming = high < altitude.TilesEnd * 1.6; // tiles come back before they are drawn
+            TilesShown = high < altitude.TilesEnd && flatOut >= PlanetRegion.Reach + 64 && (TilesShown || me.Region.Solid(at, 120)); // once shown, a patch still on its way does not swap them out
+            GlobeShown = globe.Ready && (high >= altitude.GlobeStart || !world.FarReady || !TilesShown);
+            world.FarHidden = GlobeShown; world.TilesHidden = !TilesShown; globe.Shown = GlobeShown;
+            var m = globe.Material;
+            m.SetVector("_AxisE", rowE); m.SetVector("_AxisU", rowU); m.SetVector("_AxisN", rowN); m.SetVector("_Centre", centre);
+            m.SetVector("_Radius", new Vector4(Radius, s.Period, frame.Turned ? -1 : 1, TilesShown ? 1 : 0));
+            m.SetVector("_Anchor", new Vector4((float)plane.x, (float)plane.z, at.x, at.z));
+            m.SetVector("_Flat", new Vector4(flatOut, flatOut + band, foldBand, sea));
+            m.SetVector("_Look", new Vector4(GlobeShown ? Space : 0, TilesShown ? PlanetRegion.Reach - 16 : 0, 0, 0)); m.SetColor("_Atmo", air);
+            float space = GlobeShown ? Space : 0;
+            shell.gameObject.SetActive(space > .001f);
+            if (space > .001f) { float top = Radius * 1.12f; shell.position = centre; shell.localScale = Vector3.one * (2 * top * 1.01f); airLook.SetVector("_Centre", centre); airLook.SetVector("_Radii", new Vector4(Radius, top, space, 0)); airLook.SetColor("_Atmo", air); }
+            WorldSky.Space = space; Shader.SetGlobalFloat("_PrimalSpace", space);
+            var stars = Matrix4x4.identity; stars.SetColumn(0, rowE); stars.SetColumn(1, rowU); stars.SetColumn(2, rowN); Shader.SetGlobalMatrix("_PrimalStarFrame", stars); // local rays to the planet's axes
+
+            if (!eye) { eye = Camera.main; if (eye) { farClip = eye.farClipPlane; nearClip = eye.nearClipPlane; follow = eye.GetComponent<ThirdPersonCamera>(); } }
+            if (!eye) return;
+            if (flying) Frame(me);
+            float lift = Mathf.Max(0, eye.transform.position.y - sea);
+            eye.farClipPlane = GlobeShown ? Mathf.Max(farClip, (lift + 2.5f * Radius) * 1.1f) : farClip; // the player's camera sees a few hundred metres
+            eye.nearClipPlane = GlobeShown && Height > 60 ? Mathf.Max(nearClip, Height * .002f) : nearClip;
+            globe.Update(eye.transform.position, centre, Radius, ToLocal);
         }
 
-        public Camera Camera => cam;
-        public void Toggle() { if (Flying) Leave(); else Enter(); }
-        void Enter()
+        // ------------------------------------------------------------------ the debug flight
+        void TakeOff()
         {
-            main = Camera.main; if (!main) return; if (mesh == null) Build();
-            var go = new GameObject("Orbital Camera"); cam = go.AddComponent<Camera>(); cam.CopyFrom(main); cam.depth = main.depth + 10; go.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation);
-            var look = go.transform.eulerAngles; yawLook = look.y; pitchLook = look.x > 180 ? look.x - 360 : look.x;
-            main.enabled = false; Flying = true; drawing.enabled = true;
-            playerInput = world.Local.Motor ? world.Local.Motor.GetComponent<Gameplay.LocalPlayerInput>() : null; if (playerInput) playerInput.enabled = false;
-            Debug.Log("[Primal] Orbital view on. WASD fly, Space up, Ctrl down, Shift fast, mouse looks, F9 returns.");
+            var me = world.Local; eye = Camera.main; if (!eye || !me.Motor.controlsReady) return;
+            follow = eye.GetComponent<ThirdPersonCamera>(); if (follow) follow.enabled = false;
+            look = eye.transform.rotation; flying = true;
+            // the body stops walking and falling; the flight moves it. Turning the input off frees the cursor, which the flight wants held.
+            input = me.Motor.GetComponent<LocalPlayerInput>(); if (input) input.enabled = false; Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            Say($"Flying. Move keys fly, Jump climbs, Crouch drops, Sprint is faster. {flightKey} lands near the ground.");
         }
 
-        void Leave()
+        /// <summary>Back on foot: only within a few metres of ground that is loaded, unless the view is closing.</summary>
+        void Land(bool anyway)
         {
-            Flying = false; world.Hidden = false; if (drawing) drawing.enabled = false; if (main) main.enabled = true; if (cam) Destroy(cam.gameObject); if (playerInput) playerInput.enabled = true;
+            var me = world.Local; if (me == null || !me.Motor) { flying = false; return; }
+            var at = me.At;
+            if (!anyway)
+            {
+                if (Height > 8) { Say("Come down within 8 m of the ground to land."); return; }
+                if (!me.Region.Solid(at, 40)) { Say("The ground here is still loading."); return; }
+            }
+            if (Physics.Raycast(at + Vector3.up * 10, Vector3.down, out var hit, 40, 1, QueryTriggerInteraction.Ignore)) at.y = hit.point.y + .05f;
+            var forward = look * Vector3.forward; float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(Mathf.Clamp(forward.y, -1, 1)) * Mathf.Rad2Deg;
+            if (input) input.enabled = true; me.Motor.Teleport(at, Quaternion.Euler(0, yaw, 0)); flying = false;
+            if (follow) { follow.Face(yaw, pitch); follow.enabled = true; }
+            Say("Landed.");
         }
-
-        void OnDestroy() { if (Flying) Leave(); if (mesh) Destroy(mesh); if (material) Destroy(material); }
 
         void Fly()
         {
-            var frame = world.Local.Region.Frame; var t = cam.transform;
-            yawLook += Input.GetAxis("Mouse X") * 2.2f; pitchLook = Mathf.Clamp(pitchLook - Input.GetAxis("Mouse Y") * 2.2f, -89, 89); t.rotation = Quaternion.Euler(pitchLook, yawLook, 0);
-            // speed grows with height, so that the way up and down takes a few seconds at any world size
-            float speed = Mathf.Max(8, Height * .6f) * (Input.GetKey(KeyCode.LeftShift) ? 4 : 1);
-            var move = t.forward * Input.GetAxisRaw("Vertical") + t.right * Input.GetAxisRaw("Horizontal") + Vector3.up * ((Input.GetKey(KeyCode.Space) ? 1 : 0) - (Input.GetKey(KeyCode.LeftControl) ? 1 : 0));
-            var at = t.position + move * (speed * Time.deltaTime);
-            var plane = frame.Plane(at); double ground = Mathf.Max(0, (float)world.Ground.Height(plane.x, plane.z, out _)) + WorldPlan.SeaLevel;
-            at.y = Mathf.Max(at.y, (float)ground + 2); t.position = at;
-            Drive(frame, at, plane, ground);
+            var me = world.Local; var frame = me.Region.Frame; float dt = Time.deltaTime; float c = Blend;
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                float turn = 2.5f * GameSettings.Data.mouseSensitivity;
+                float yaw = Input.GetAxisRaw("Mouse X") * turn, pitch = Input.GetAxisRaw("Mouse Y") * turn * (GameSettings.Data.invertY ? -1 : 1);
+                // near the ground the horizon stays level; out in space the view turns about its own axes
+                look = Quaternion.AngleAxis(yaw, Vector3.Slerp(Vector3.up, look * Vector3.up, c)) * look * Quaternion.AngleAxis(-pitch, Vector3.right);
+                var f = look * Vector3.forward; if (Mathf.Abs(f.y) < .999f) look = Quaternion.Slerp(Quaternion.LookRotation(f, Vector3.up), look, c);
+            }
+            float x = Axis("Move Right", "Move Left"), z = Axis("Move Forward", "Move Back"), y = Axis("Jump", "Crouch");
+            if (Autopilot != Vector3.zero) { x = Autopilot.x; y = Autopilot.y; z = Autopilot.z; }
+            float speed = Mathf.Max(12, Height * .8f) * (LocalPlayerInput.Held("Sprint") ? 4 : 1);
+            var move = (look * new Vector3(x, 0, z) + Vector3.up * y) * (speed * dt);
+            var at = me.At; float sea = (float)WorldPlan.SeaLevel, lift = at.y - sea;
+            // flat: straight on in local space. Round: a straight line past the sphere, then back to the ground under it (a metre on the globe is
+            // GroundScale metres of the plan there, east and north being local x and z).
+            var p = new Vector3(0, Radius + lift, 0) + move; float across = new Vector2(p.x, p.z).magnitude, angle = Mathf.Atan2(across, p.y);
+            var round = across > 1e-6f ? new Vector2(p.x, p.z) / across * (angle * (float)(world.Surface.Radius * scale)) : Vector2.zero;
+            var walk = Vector2.Lerp(new Vector2(move.x, move.z), round, c); float to = Mathf.Lerp(lift + move.y, p.magnitude - Radius, c);
+            var next = new Vector3(at.x + walk.x, sea + to, at.z + walk.y);
+            var plane = frame.Plane(next); float floor = Mathf.Max(0, (float)world.Ground.Height(plane.x, plane.z, out _)) + sea + .3f;
+            if (next.y < floor) next.y = floor;
+            var heading = look * Vector3.forward; me.Motor.Glide(next, Quaternion.Euler(0, Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg, 0));
         }
 
-        /// <summary>Sets the morph for a camera at a local point: the blend, the sphere's size and its turn to the local axes.</summary>
-        void Drive(PlanetFrame frame, Vector3 at, (double x, double z) plane, double ground)
+        /// <summary>The origin moved or the ground's axes turned under the player since last frame: high up, the view keeps its heading against the planet.</summary>
+        void Transport()
         {
-            var surface = world.Surface; Height = (float)(at.y - ground); Blend = altitude.BlendAt(Height, surface);
-            cam.farClipPlane = Mathf.Max(main.farClipPlane, (Height + 2.2f * (float)surface.Radius) * 1.05f); cam.nearClipPlane = Mathf.Max(main.nearClipPlane, Height * .005f); // the camera copied the player's, which sees a few hundred metres
-            if (shifted || frame != builtFrame || frame.TileX != builtX || frame.TileZ != builtZ || frame.Turned != builtTurned || Flat2(at - builtAt) > rebuildMetres) Layout(frame, at);
-            // the sphere's east, up and north where the camera is; the map is conformal, so the two ground directions are square to each other
-            const double e = 2; var up = Norm(surface.Direction(plane.x, plane.z));
-            var east = Norm(Sub(surface.Direction(plane.x + e, plane.z), surface.Direction(plane.x - e, plane.z))); var north = Norm(Sub(surface.Direction(plane.x, plane.z + e), surface.Direction(plane.x, plane.z - e)));
-            double sign = frame.Turned ? -1 : 1; Scale = Mathf.Clamp((float)surface.GroundScale(plane.x, plane.z), minScale, maxScale);
-            float radius = (float)surface.Radius * Mathf.Lerp(Scale, 1, Blend);
-            material.SetVector("_AxisE", V(east, sign)); material.SetVector("_AxisU", V(up, 1)); material.SetVector("_AxisN", V(north, sign));
-            material.SetVector("_Focus", new Vector4(at.x, (float)ground, at.z, (float)(ground - WorldPlan.SeaLevel)));
-            bool tiles = Blend < hideTilesAtBlend; material.SetVector("_Morph", new Vector4(Blend, radius, 0, 0));
-            world.Hidden = !tiles; drawing.enabled = !tiles; // below the threshold the real game is drawn as it always is
-            double hand = (east.x * north.y - east.y * north.x) * up.z + (east.y * north.z - east.z * north.y) * up.x + (east.z * north.x - east.x * north.z) * up.y;
-            status = $"height {Height:0} m = {Height / (2 * surface.Radius):0.00} diameters   blend {Blend:0.00}   ground scale {Scale:0.00}   sphere radius {radius:0} m   handedness {(hand > 0 ? "+" : "-")}";
+            Vector3 T(Vector3 v) => ToLocal(oldE * v.x + oldU * v.y + oldN * v.z);
+            var turn = Quaternion.LookRotation(T(Vector3.forward), T(Vector3.up));
+            look = Quaternion.Slerp(Quaternion.identity, turn, Blend) * look;
         }
 
-        static float Flat2(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
-        static (double x, double y, double z) Sub((double x, double y, double z) a, (double x, double y, double z) b) => (a.x - b.x, a.y - b.y, a.z - b.z);
-        static (double x, double y, double z) Norm((double x, double y, double z) a) { double l = System.Math.Sqrt(a.x * a.x + a.y * a.y + a.z * a.z); return (a.x / l, a.y / l, a.z / l); }
-        static Vector4 V((double x, double y, double z) a, double s) => new Vector4((float)(a.x * s), (float)(a.y * s), (float)(a.z * s), 0);
+        /// <summary>The flight's camera: behind and over the body, as far as the player's own camera keeps.</summary>
+        void Frame(PlanetPlayer me)
+        {
+            float back = GameSettings.Data.cameraDistance * Mathf.Pow(me.Motor.BodySize, .4f);
+            var pivot = me.At + (look * Vector3.up) * me.Motor.CameraHeight;
+            eye.transform.SetPositionAndRotation(pivot - look * Vector3.forward * back, look);
+        }
 
-        void OnGUI() { if (Flying && showHud) GUI.Label(new Rect(12, 8, 1000, 24), status, new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.yellow } }); }
+        static float Axis(string plus, string minus) => (LocalPlayerInput.Held(plus) ? 1 : 0) - (LocalPlayerInput.Held(minus) ? 1 : 0);
+        void Say(string text) { note = text; noteUntil = Time.unscaledTime + 4; Debug.Log("[Primal] Orbital view: " + text); }
+
+        void OnGUI()
+        {
+            if (!showHud || world == null || world.Local == null || (!flying && !GlobeShown)) return;
+            var s = world.Surface; var style = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = Color.yellow } };
+            GUI.Label(new Rect(12, 8, 1200, 24), $"height {Height:0} m = {Height / (2 * s.Radius):0.00} diameters   curve {Blend:0.00}   space {Space:0.00}   radius {Radius:0} m (scale {scale:0.00})   tiles {(TilesShown ? "on" : "off")}   streaming {(world.Streaming ? "on" : "off")}   globe detail {globe.Detail}, building {globe.Building}", style);
+            if (Time.unscaledTime < noteUntil) GUI.Label(new Rect(12, 30, 1200, 24), note, style);
+        }
+
+        static (double x, double y, double z) Sub((double x, double y, double z) a, (double x, double y, double z) b) => (a.x - b.x, a.y - b.y, a.z - b.z);
+        static (double x, double y, double z) Mul((double x, double y, double z) a, double k) => (a.x * k, a.y * k, a.z * k);
+        static double Dot((double x, double y, double z) a, (double x, double y, double z) b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        static (double x, double y, double z) Norm((double x, double y, double z) a) { double l = System.Math.Sqrt(Dot(a, a)); return (a.x / l, a.y / l, a.z / l); }
+        static Vector3 V((double x, double y, double z) a) => new Vector3((float)a.x, (float)a.y, (float)a.z);
 
         // ------------------------------------------------------------------ measuring the ground against the sphere
         /// <summary>How far the flat ground is from the sphere: the ground scale by latitude, and the walk along lines of the plane against the great circle it follows.</summary>
@@ -189,5 +260,4 @@ namespace Primal.Planet
             return text.ToString();
         }
     }
-
 }

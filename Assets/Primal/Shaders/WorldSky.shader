@@ -22,6 +22,7 @@ Shader "Primal/World Sky"
             float4 _Zenith, _Horizon;
             float _Phase, _Afternoon, _Haze;
             float4 _CloudDeck; // y = deck surface altitude, z = its radius, w = 1 while it is drawn
+            float _PrimalSpace; float4x4 _PrimalStarFrame; // set by a planet's orbital view: 0 on the ground, 1 in space; local axes to the planet's
             struct v2f
             {
                 float4 position : SV_POSITION;
@@ -148,6 +149,17 @@ Shader "Primal/World Sky"
                 float band = 1 - smoothstep(-.01, .26 + .14 * _Haze, ray.y); // hazy days soften a deeper horizon
                 float overDeck = _PrimalCloudLayer.y > 0 ? saturate((_WorldSpaceCameraPos.y - _PrimalCloudLayer.x) / 300) * body : 0;
                 sky = lerp(sky, haze, (band * band * (3 - 2 * band) * .92 + (1 - horizon) * .08) * (1 - overDeck * .7));
+                if (_PrimalSpace > 0)
+                {
+                    // a planet's orbital view (OrbitalView.cs): the air thins into black, with stars fixed to the planet's axes and a bare sun
+                    float3 starWay = mul((float3x3)_PrimalStarFrame, ray);
+                    float2 field = float2(atan2(starWay.z, starWay.x) / 6.2831853 + .5, asin(clamp(starWay.y, -1, 1)) / 3.14159265 + .5) * float2(512, 256);
+                    float2 spot = floor(field);
+                    float2 middle = .25 + .5 * float2(hash(spot + 5), hash(spot + 17));
+                    float twinkle = (1 - smoothstep(.05, .2, length(frac(field) - middle))) * step(.93, hash(spot + 71)) * lerp(.3, 1, hash(spot + 3));
+                    float3 outer = float3(.82, .88, 1) * twinkle + float3(1, .96, .88) * smoothstep(.99963, .99975, sunDot) + float3(1, .9, .72) * pow(saturate(sunDot), 300) * .35;
+                    sky = lerp(sky, outer, _PrimalSpace);
+                }
                 return float4(PS1Quantize(sky, i.screen.xy / i.screen.w * _ScreenParams.xy), 1);
             }
             ENDCG

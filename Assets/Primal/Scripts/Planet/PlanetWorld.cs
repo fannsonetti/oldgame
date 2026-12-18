@@ -226,6 +226,7 @@ namespace Primal.Planet
             Missing = 0; int budget = PatchBudget;
             foreach (var r in Regions)
             {
+                if (!Streaming && Local != null && r == Local.Region) { if (r.Patches > 0) r.Stream(nowhere, 0); continue; } // too high for ground: nothing stays loaded behind
                 points.Clear(); foreach (var p in Players) { if (p.Region == r && (Authority || p.Local)) points.Add(p.At); else if (p.next == r) points.Add(Arrival(p)); }
                 if (points.Count > 0) Missing += r.Stream(points, budget);
             }
@@ -307,10 +308,22 @@ namespace Primal.Planet
 
         void CloseEmpty() { for (int i = Regions.Count - 1; i >= 0; i--) { var r = Regions[i]; if (!Players.Exists(p => p.Region == r || p.next == r)) Drop(r); } }
         void Drop(PlanetRegion r) { foreach (var t in Things.Values) if (t.Region == r) Hide(t); Regions.Remove(r); r.Close(); }
-        void Draw() { foreach (var r in Regions) r.Drawn = !hidden && (Local == null || r == Local.Region); }
-        bool hidden;
-        /// <summary>Hides the flat ground and the sea sheet (not their colliders) while the orbital view draws the planet in their place.</summary>
-        public bool Hidden { get => hidden; set { if (hidden == value) return; hidden = value; if (sea) sea.gameObject.SetActive(!value); if (view) view.SetActive(!value); Draw(); } }
+        void Draw() { foreach (var r in Regions) r.Drawn = !tilesHidden && (Local == null || r == Local.Region); }
+        bool tilesHidden, farHidden;
+        /// <summary>Hides the streamed ground tiles (not their colliders) while the orbital globe draws the ground in their place. Client-local.</summary>
+        public bool TilesHidden { get => tilesHidden; set { if (tilesHidden == value) return; tilesHidden = value; Draw(); } }
+        /// <summary>Hides the far ground and the flat sea sheet while the orbital globe draws them. Client-local.</summary>
+        public bool FarHidden { get => farHidden; set { if (farHidden == value) return; farHidden = value; if (sea) sea.gameObject.SetActive(!value); if (view) view.SetActive(!value); } }
+        /// <summary>
+        /// False while the local player is too high for ground: the local region drops its tiles and the far ground and sea stop following.
+        /// Turned back on before the descent reaches the ground, so that it streams round wherever the player comes down. Client-local.
+        /// </summary>
+        public bool Streaming = true;
+        /// <summary>Whether the far ground and sea have been built round the local player where it stands now.</summary>
+        public bool FarReady => Local != null && view && viewRegion == Local.Region && Flat(Local.At - viewCentre) < 150;
+        /// <summary>Metres from its middle to the edge of the far ground.</summary>
+        public float FarRadius => viewCells * WorldPlan.Cell;
+        static readonly List<Vector3> nowhere = new List<Vector3>();
 
         // ------------------------------------------------------------------ changes
         public bool Gone(int tree) => gone.Contains(tree);
@@ -413,7 +426,9 @@ namespace Primal.Planet
                 viewCells = Mathf.Min(88, (int)(Surface.Period * .45f / WorldPlan.Cell)); int n = viewCells * 2; viewMesh = new Mesh { name = "Far ground", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; viewColours = new Texture2D(n, n, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp };
                 view = new GameObject("Far ground"); view.transform.SetParent(transform, false); view.AddComponent<MeshFilter>().sharedMesh = viewMesh; viewLook = new Material(groundMaterial) { mainTexture = viewColours }; view.AddComponent<MeshRenderer>().sharedMaterial = viewLook;
                 sea = new GameObject("Sea").AddComponent<PlanetSea>(); sea.transform.SetParent(transform, false); sea.Open(this);
+                if (farHidden) { view.SetActive(false); sea.gameObject.SetActive(false); }
             }
+            if (!Streaming) return;
             sea.Follow(Local);
             if (viewTask != null && viewTask.IsCompleted)
             {
