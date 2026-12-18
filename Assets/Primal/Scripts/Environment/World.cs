@@ -91,6 +91,9 @@ namespace Primal
         public virtual bool Recopy(Vector3 local, out Recopied move) { move = default; return false; }
         /// <summary>Writes canonical places into a save's records just before it is written. Nothing on a world with one fixed origin.</summary>
         public virtual void Stamp(SaveData save) { }
+        /// <summary>Distance along the ground between two local points, measured between their places: on a planet the short way round,
+        /// whichever copies the points are.</summary>
+        public virtual float Apart(Vector3 a, Vector3 b) { float x = a.x - b.x, z = a.z - b.z; return Mathf.Sqrt(x * x + z * z); }
     }
 
     /// <summary>How something moves from one copy of its place to another on a planet: from one local point to another, half-turned or not.

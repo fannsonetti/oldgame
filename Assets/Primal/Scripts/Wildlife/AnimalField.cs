@@ -760,16 +760,20 @@ namespace Primal.Gameplay
 
         // ------------------------------------------------------------------ shared world
 
-        public void Write(BinaryWriter w)
+        public void Write(BinaryWriter w) => Write(w, null);
+
+        /// <summary>The animals a player is told of: those near enough that <paramref name="shown"/> accepts them, or all. Positions travel
+        /// as <see cref="Wire"/> says: as places on a planet.</summary>
+        public void Write(BinaryWriter w, System.Predicate<Vector3> shown)
         {
-            int count = Mathf.Min(255, animals.Count(a => a)); w.Write((byte)count);
+            int count = Mathf.Min(255, animals.Count(a => a && (shown == null || shown(a.transform.position)))); w.Write((byte)count);
             foreach (var a in animals)
             {
-                if (!a || count-- <= 0) continue;
+                if (!a || shown != null && !shown(a.transform.position) || count-- <= 0) continue;
                 var p = a.transform.position; var m = a.motion;
                 w.Write(a.id); w.Write(a.species.networkId); w.Write((byte)m.activity);
                 w.Write((byte)((a.dead ? 1 : 0) | (m.run ? 2 : 0) | (m.downed ? 4 : 0)));
-                w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write(a.heading); w.Write(m.speed); w.Write((byte)Mathf.RoundToInt(m.injury * 100));
+                w.Write(Wire.Turn(a.heading, Wire.Point(w, p))); w.Write(m.speed); w.Write((byte)Mathf.RoundToInt(m.injury * 100));
                 // the fleece: growth (255 none) and colour
                 w.Write((byte)(a.wool < 0 ? 255 : Mathf.RoundToInt(Mathf.Clamp01(a.wool) * 250))); w.Write((byte)(a.woolTint >> 16)); w.Write((byte)(a.woolTint >> 8)); w.Write((byte)a.woolTint);
             }
@@ -783,8 +787,8 @@ namespace Primal.Gameplay
             for (int i = 0; i < count; i++)
             {
                 int id = reader.ReadInt32(); byte kind = reader.ReadByte(); var activity = (AnimalActivity)reader.ReadByte(); byte flags = reader.ReadByte();
-                var p = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
-                float yaw = reader.ReadSingle(), speed = reader.ReadSingle(), injury = reader.ReadByte() / 100f;
+                var p = Wire.Point(reader, out bool turned);
+                float yaw = Wire.Turn(reader.ReadSingle(), turned), speed = reader.ReadSingle(), injury = reader.ReadByte() / 100f;
                 byte grown = reader.ReadByte(); int tint = reader.ReadByte() << 16 | reader.ReadByte() << 8 | reader.ReadByte();
                 float check = p.sqrMagnitude + yaw + speed;
                 var type = System.Array.Find(species, s => s.networkId == kind);

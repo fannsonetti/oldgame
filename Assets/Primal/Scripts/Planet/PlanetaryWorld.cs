@@ -53,6 +53,11 @@ namespace Primal.Planet
             move = new Recopied { from = local, to = to, turned = Mathf.Abs(Mathf.DeltaAngle(yaw, 0)) > 90 }; return true;
         }
         public override void Stamp(SaveData save) => PlanetRecords.Stamp(save, this);
+        public override float Apart(Vector3 a, Vector3 b)
+        {
+            if (!Canonical(a, 0, out var p) || !Canonical(b, 0, out var q)) return base.Apart(a, b);
+            return (float)planet.Surface.Distance(p.x, p.z, q.x, q.z);
+        }
 
         /// <summary>The frame of the region a point lies in, or of the nearest region's when it lies beyond them all (it came round the planet).</summary>
         PlanetFrame FrameNear(Vector3 at)
