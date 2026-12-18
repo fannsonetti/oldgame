@@ -97,6 +97,39 @@ MonoBehaviour:
   injuredLegSpeed: 0.35
   injuredArmEffectiveness: 0.25
   hasStateAuthority: 1
+  minorRecoveryRate: 0.6
+  recoveryRestTime: 12
+  exertionDissipation: 0.6
+  exertionThreshold: 10
+  aggravationDamage: 2
+  maximumActionDelay: 1
+  minimumHopSupport: 0.3
+  headImpairmentStart: 0.55
+  headSeverityExponent: 2
+  torsoSeverityExponent: 1.5
+  maximumStaminaCostMultiplier: 3.5
+  minimumStaminaRecovery: 0.12
+  stabBleed: 0.5
+  cutBleed: 0.35
+  severBleed: 1
+  woundRecovery: 1800
+  fractureRecovery: 3600
+  fractureDamage: 28
+  fractureSpan: 35
+  contaminationRate: 0.00083333335
+  infectionRate: 0.0011111111
+  infectionRecovery: 0.00041666668
+  bloodLossRate: 0.0015
+  bloodRecovery: 0.00055555557
+  bloodWeakness: 0.85
+  bloodVision: 0.72
+  bloodFaint: 0.5
+  bloodWake: 0.56
+  bloodDeath: 0.3
+  clotRate: 0.01
+  soakRate: 0.02
+  dirtRate: 0.0011111111
+  embeddedStrain: 6
 --- !u!114 &1226817554380074557
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128,7 +161,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52a4710a8e5b0894bb8e6988278d7b62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  walkSpeed: 2.8
+  walkSpeed: 1
   sprintSpeed: 6.4
   crouchSpeed: 1.7
   acceleration: 19
@@ -143,6 +176,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   controlsReady: 0
+  reversalAcceleration: 36
+  hopHeight: 0.1
+  hopGroundPause: 0.16
+  jumpWindupTime: 0.1
 --- !u!114 &2874726293508013778
 MonoBehaviour:
   m_ObjectHideFlags: 0
