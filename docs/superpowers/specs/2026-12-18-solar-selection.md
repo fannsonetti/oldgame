@@ -17,6 +17,14 @@ SolarMenuPage prepares SoulStage under the opaque solar image. A selected plan c
 
 The local assignment key is `Vestige.Planet.<save ID>.Survivor` in PlayerPrefs. The selected survivor is recorded when StartGame sets SaveSystem.Current for that local world. Browsing alone does not assign one. A missing or deleted ID leaves an unformed arrival, including at eight profiles. An older world without this key requires one explicit choice. Guest assignment and host-authoritative progress remain multiplayer integration work.
 
+## Unoccupied survivor
+
+Select a formed survivor, open F8 and enable **Preview instability on selected survivor**. Closing F8 clears the preview. The two sliders persist locally. Instability intensity defaults to 0.72 and ranges from 0 to 1. Animation speed defaults to 1 and ranges from 0 to 2. Zero speed holds the resonance pattern while the suspended idle continues.
+
+The unoccupied state uses separate depth, translucent body and plasma passes in VestigeBody. The ordinary formation passes retain their original coverage and lighting when Dormant is zero. The moving surface samples the existing resonance fields in the survivor's coordinate frame. Coincident vertices share displacement across normal seams. The neutral layer carries the survivor texture and the exposed resonance takes the player's party color.
+
+Checked isolated Unity renders of both survivor models at multiple shader times, two party colors, black and gray backgrounds, zero intensity and ordinary manifestation. This check used temporary cameras and the existing suspended idle clip. It did not run a planetary arrival.
+
 ## Integration plan dependencies
 
 1. Step 5 owns the network protocol. SurvivorStore.Bind attaches the selected local profile's KnowledgeState to the host and world records before launch. Gameplay mutates this object by reference. The profile book flushes on scene unload and application quit. Inventory, clothing grants and physical state remain per world. The old world knowledge fields are replaced on launch. There is no automatic attribution of pre-profile knowledge to a new survivor.
