@@ -20,7 +20,10 @@ namespace Primal
         RectTransform column;
         InputField title, seed;
         Text heading;
-        int preset, size = 1, difficulty = 1, selected = -1, page;
+        int preset, selected = -1, page;
+        MenuSlider area, temperature, ocean, ruggedness;
+        SoulStage destination;
+        readonly List<GameObject> explanations = new List<GameObject>();
         float zoom, formation = 1;
         bool flying, editing, pickingDelete;
         SaveData deleting;
@@ -57,6 +60,8 @@ namespace Primal
         protected override void OnHidden()
         {
             StopAllCoroutines();
+            if (destination) destination.Exit();
+            destination = null;
             sky?.Dispose();
             sky = null;
         }
@@ -89,6 +94,8 @@ namespace Primal
                 control.gameObject.SetActive(false);
                 Destroy(control.gameObject);
             }
+            foreach (var line in explanations) Destroy(line);
+            explanations.Clear();
             rows.Clear();
             navOrder.Clear();
             heading.text = caption;
@@ -156,6 +163,19 @@ namespace Primal
         {
             var f = UIFactory.Field(column,label,value,22,null,420);
             Place((RectTransform)f.transform,new Vector2(0,-y),new Vector2(420,54));
+            foreach (var text in new[] { f.textComponent, (Text)f.placeholder })
+            {
+                var r = text.rectTransform;
+                r.anchoredPosition = new Vector2(140,0);
+                r.sizeDelta = new Vector2(260,32);
+                text.supportRichText = false;
+            }
+            var underline = (RectTransform)f.transform.Find("Underline");
+            if (underline)
+            {
+                underline.anchoredPosition = new Vector2(138,-16);
+                underline.sizeDelta = new Vector2(264,1);
+            }
             navOrder.Add(f);
             return f;
         }
@@ -164,24 +184,75 @@ namespace Primal
         {
             editing = true;
             Clear("NEW PLANET");
-            title = Field("Name","Planet " + (saves.Count+1),95);
-            seed = Field("Seed",Guid.NewGuid().ToString("N").Substring(0,10),165);
-            Cycle(260,() => "Climate   /   " + Presets[preset],() => preset = (preset+1)%Presets.Length);
-            Cycle(330,() => "Area   /   " + Sizes[size] + " km²",() => size = (size+1)%Sizes.Length);
-            Cycle(400,() => "Survival   /   " + Difficulty.All[difficulty].name,() => difficulty = (difficulty+1)%Difficulty.All.Length);
-            Link("Form planet",520,CreatePlanet,true);
-            Link("Cancel",610,Browse);
+            title = Field("Name","Planet " + (saves.Count+1),65);
+            seed = Field("Seed",Guid.NewGuid().ToString("N").Substring(0,10),126);
+            MenuTextAction choice = null;
+            choice = Link("Preset   ·   " + Presets[preset],190,() =>
+            {
+                preset = (preset+1)%Presets.Length;
+                choice.GetComponentInChildren<Text>().text = "PRESET   ·   " + Presets[preset].ToUpperInvariant();
+                ApplyPreset();
+            });
+            area = Setting(248,"World area",0,Sizes.Length-1,x => Sizes[(int)x]+" km²",
+                "Total surface area, including oceans.");
+            temperature = Setting(332,"Temperature",-25,25,x => x.ToString("+0;-0;0")+" °C",
+                "Warms or cools every region relative to its climate.");
+            ocean = Setting(416,"Sea level",25,70,x => x.ToString("0")+" / 100",
+                "Higher seas flood lowlands. Ocean coverage varies by seed.");
+            ruggedness = Setting(500,"Ruggedness",0,100,x => x.ToString("0")+"%",
+                "From gentle slopes to broken ridges and steep ground.");
+            Link("Form planet",595,CreatePlanet,true);
+            Link("Cancel",650,Browse);
+            ApplyPreset();
+            seed.onEndEdit.AddListener(_ => UpdateClimate(false));
             Focus();
         }
 
-        void Cycle(int y, Func<string> label, Action advance)
+        MenuSlider Setting(int top, string label, int min, int max, Func<float,string> format, string help)
         {
-            MenuTextAction button = null;
-            button = Link(label(),y,() =>
+            var slider = UIFactory.Slider(column,label,min,min,max,1,null,format);
+            Place((RectTransform)slider.transform,new Vector2(0,-top),new Vector2(420,48));
+            slider.track.anchoredPosition = new Vector2(167,0);
+            slider.track.sizeDelta = new Vector2(145,2);
+            var value = slider.valueText.rectTransform;
+            value.anchoredPosition = new Vector2(320,0);
+            value.sizeDelta = new Vector2(82,36);
+            slider.valueText.alignment = TextAnchor.MiddleRight;
+            slider.valueText.resizeTextForBestFit = true;
+            slider.valueText.resizeTextMinSize = 13;
+            var visual = slider.GetComponent<RowVisual>();
+            if (visual)
             {
-                advance();
-                button.GetComponentInChildren<Text>().text = label().ToUpperInvariant();
-            });
+                visual.label.fontSize = 18;
+                visual.cinematic = true;
+                visual.shift = 0;
+                if (visual.bar) visual.bar.gameObject.SetActive(false);
+                MenuTextAction.AnimateLabel(slider,visual.label);
+            }
+            var hint = UIFactory.Label(column,help,Theme.Sans,15,Theme.Muted,TextAnchor.UpperLeft);
+            Place(hint.rectTransform,new Vector2(12,-top-48),new Vector2(412,36));
+            hint.raycastTarget = false;
+            explanations.Add(hint.gameObject);
+            navOrder.Add(slider);
+            return slider;
+        }
+
+        WorldSettings previousDefaults;
+
+        void ApplyPreset()
+        {
+            area.SetValue(preset==1 || preset==3 ? 2 : 1,false);
+            UpdateClimate(true);
+        }
+
+        void UpdateClimate(bool reset)
+        {
+            var defaults = Settings(SaveSystem.SeedToInt(seed.text.Trim()),preset,16);
+            if (reset || temperature.value == previousDefaults.temperatureOffset)
+                temperature.SetValue(defaults.temperatureOffset,false);
+            if (reset || ocean.value == previousDefaults.sea) ocean.SetValue(defaults.sea,false);
+            if (reset || ruggedness.value == previousDefaults.roughness) ruggedness.SetValue(defaults.roughness,false);
+            previousDefaults = defaults;
         }
 
         internal static WorldSettings Settings(int seed, int preset, int area)
@@ -192,6 +263,7 @@ namespace Primal
             s.sea = rng.Next(44,52);
             s.continentScale = rng.Next(25,45);
             s.mountains = rng.Next(42,71);
+            s.roughness = rng.Next(30,54);
             s.temperatureOffset = rng.Next(-5,6);
             s.moistureOffset = rng.Next(-10,11);
             switch (preset)
@@ -222,7 +294,11 @@ namespace Primal
             { menu.ShowStatus("All eight slots are in use."); Reload(); return; }
             try
             {
-                var save = SaveSystem.Create(title.text,key,difficulty,Settings(SaveSystem.SeedToInt(key),preset,Sizes[size]));
+                var settings = Settings(SaveSystem.SeedToInt(key),preset,Sizes[(int)area.value]);
+                settings.temperatureOffset = (int)temperature.value;
+                settings.sea = (int)ocean.value;
+                settings.roughness = (int)ruggedness.value;
+                var save = SaveSystem.Create(title.text,key,1,settings);
                 saves.Add(save);
                 sky.Add(save, () => Visit(saves.IndexOf(save),false));
                 editing = false;
@@ -245,10 +321,13 @@ namespace Primal
 
         IEnumerator Approach(SaveData save, bool fresh)
         {
+            menu.lobby.World = save;
+            destination = SoulStage.Prepare(menu,sky.Destination(selected));
+            float deadline = Time.unscaledTime+90;
             formation = fresh ? 0 : 1;
             if (fresh)
             {
-                while (sky.Waiting(selected))
+                while (sky.Waiting(selected) && !destination.Failed && Time.unscaledTime < deadline)
                 {
                     formation = .065f + .025f * Mathf.Sin(Time.unscaledTime * 3);
                     zoom = Mathf.MoveTowards(zoom,.28f,Time.unscaledDeltaTime * .18f);
@@ -263,15 +342,45 @@ namespace Primal
                 }
                 formation = 1;
             }
+            // Ease into a near orbit while the detailed globe uploads its first complete frame.
             float start = zoom;
-            for (float t=0; t<1; t+=Time.unscaledDeltaTime/1.5f)
+            for (float t=0; t<1; t+=Time.unscaledDeltaTime/1.65f)
+            {
+                zoom = Mathf.SmoothStep(start,.79f,t);
+                yield return null;
+            }
+            while (!destination.Ready)
+            {
+                if (destination.Failed || Time.unscaledTime >= deadline)
+                {
+                    destination.Exit();
+                    destination = null;
+                    menu.lobby.World = null;
+                    menu.lobby.Leave();
+                    OnShown();
+                    menu.ShowStatus("Could not prepare this globe. Your save is still available.");
+                    yield break;
+                }
+                zoom = Mathf.MoveTowards(zoom,.86f,Time.unscaledDeltaTime*.012f);
+                yield return null;
+            }
+
+            start = zoom;
+            for (float t=0; t<1; t+=Time.unscaledDeltaTime/1.25f)
             {
                 zoom = Mathf.SmoothStep(start,1,t);
+                sky.Fade(Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,1,t)));
                 yield return null;
             }
             zoom = 1;
-            menu.lobby.World = save;
-            menu.Open<SoulLobbyPage>();
+            sky.Fade(1);
+            var page = menu.Page<SoulLobbyPage>();
+            var returning = page.Assigned(save);
+            destination.Arrive(returning);
+            while (destination.Arriving) yield return null;
+            page.Receive(destination);
+            destination = null;
+            menu.Open(page);
         }
 
         void LateUpdate()
@@ -283,7 +392,9 @@ namespace Primal
             if (IsOpen && !flying && !editing && deleting == null)
                 for (int i=0; i<rows.Count; i++)
                     if (EventSystem.current.currentSelectedGameObject == rows[i].gameObject) selected = i;
-            sky.Draw(selected,zoom,formation);
+            float panel = (52+420*column.localScale.x)/root.rect.width;
+            sky.Draw(selected,zoom,formation,Mathf.Min(.55f,panel),flying,
+                IsOpen && !editing && !flying && deleting == null && GetComponent<CanvasGroup>().interactable);
         }
     }
 }

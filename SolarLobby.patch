@@ -17,7 +17,7 @@
 +                settings = save.world.Copy();
 +                seed = SaveSystem.SeedToInt(save.seed);
 +            }
-+            planetBuild = Task.Run(() => WorldGenerator.Build(seed, settings));
++            planetBuild ??= Task.Run(() => WorldGenerator.Build(seed, settings));
          }
  
          void OpenGlobe(WorldPlan plan)
@@ -135,15 +135,37 @@
          }
  
          /// <summary>The customization column: name, gender, hair swatches, and the six primary sliders.</summary>
-@@ -167,7 +174,6 @@
+@@ -165,21 +172,34 @@
+             ((RectTransform)next.transform).anchoredPosition = new Vector2(half, 215);
+         }
  
++        // A local assignment is independent of the world's network player IDs.
++        static string Assignment(SaveData world) => "Vestige.Planet." + world.id + ".Survivor";
++        public SurvivorProfile Assigned(SaveData world)
++        {
++            if (world == null) return null;
++            string id = PlayerPrefs.GetString(Assignment(world),"");
++            foreach (var profile in SurvivorStore.All) if (profile.id == id) return profile;
++            return null;
++        }
++
++        public void Receive(SoulStage prepared) => stage = prepared;
++
          protected override void OnShown()
          {
 -            menu.lobby.World = null;
              menu.lobby.OpenParty();
-             stage = SoulStage.Enter(menu);
+-            stage = SoulStage.Enter(menu);
++            if (!stage) stage = SoulStage.Enter(menu);
              stage.SetCustomizationBounds((RectTransform)editor.transform, partyControls);
-@@ -180,6 +186,8 @@
+             EndEdit(); confirmingDelete = false;
+-            var last = SurvivorStore.Last; // first time in: none, so the unformed soul stays
+-            ShowEntry(last != null ? SurvivorStore.IndexOf(last) : 0);
++            var last = Assigned(menu.lobby.World);
++            ShowEntry(last != null ? SurvivorStore.IndexOf(last) : Count, true);
+         }
+ 
+         protected override void OnHidden()
          {
              StopAllCoroutines();
              EndEdit(); confirmingDelete = false;
@@ -152,7 +174,7 @@
              if (stage) stage.Exit();
              stage = null;
              menu.lobby.World = null;
-@@ -187,13 +195,15 @@
+@@ -187,13 +207,24 @@
              menu.ShowLocalCharacter();
          }
  
@@ -160,27 +182,49 @@
 +        protected override Selectable FirstSelection() => Editing ? nameField : confirmingDelete ? deleteNo : create.gameObject.activeSelf ? create : launch.gameObject.activeSelf ? launch : edit.gameObject.activeSelf ? edit : next.gameObject.activeSelf ? next : (Selectable)back;
  
          /// <summary>Shows a survivor, or (the last entry) the unformed soul, to the party. Browsing only chooses; nothing is made.</summary>
-         void ShowEntry(int i)
+-        void ShowEntry(int i)
++        // An unassigned planet has a one-time unformed entry even at capacity.
++        static int CarouselIndex(int requested, int count, bool arrival)
          {
 -            int n = Count + 1; index = (i % n + n) % n;
 -            var me = menu.lobby.Local; var kind = me != null ? me.character : CharacterKind.Caveman; var look = me != null ? me.appearance : default;
-+            int n = Count < SurvivorStore.Capacity ? Count + 1 : Count; index = (i % n + n) % n;
++            if (arrival && requested == count) return count;
++            if (count >= SurvivorStore.Capacity && requested == count+1) return 0;
++            int entries = count < SurvivorStore.Capacity ? count+1 : count;
++            return (requested%entries + entries)%entries;
++        }
++
++        void ShowEntry(int i, bool arrival = false)
++        {
++            index = CarouselIndex(i,Count,arrival);
 +            var me = menu.lobby.Local;
 +            if (!menu.lobby.IsLeader && me != null && me.ready) menu.lobby.SetReady(false);
 +            var kind = me != null ? me.character : CharacterKind.Caveman; var look = me != null ? me.appearance : default;
              if (index < Count)
              {
                  var s = SurvivorStore.All[index];
-@@ -212,6 +222,8 @@
+@@ -201,7 +232,7 @@
+                 menu.lobby.SetSurvivor(s.id, s.character, s.appearance); // restores the saved look, whatever a cancelled edit had shown
+                 nameLabel.text = confirmingDelete ? "DELETE " + s.name.ToUpperInvariant() + "?" : s.name.ToUpperInvariant();
+             }
+-            else { menu.lobby.SetSurvivor(null, kind, look); nameLabel.text = "NEW SURVIVOR"; }
++            else { menu.lobby.SetSurvivor(null, kind, look); nameLabel.text = Count < SurvivorStore.Capacity ? "NEW SURVIVOR" : "CHOOSE SURVIVOR"; }
+             Mode(false);
+         }
+ 
+@@ -212,8 +243,10 @@
              bool onNew = index >= Count;
              nameLabel.gameObject.SetActive(!customizing);
              bool browse = !customizing && !confirmingDelete;
 +            planetLabel.gameObject.SetActive(browse);
 +            UpdateLaunch();
              prev.gameObject.SetActive(browse && Count > 0); next.gameObject.SetActive(browse && Count > 0);
-             create.gameObject.SetActive(browse && onNew);
+-            create.gameObject.SetActive(browse && onNew);
++            create.gameObject.SetActive(browse && onNew && Count < SurvivorStore.Capacity);
              edit.gameObject.SetActive(browse && !onNew); delete.gameObject.SetActive(browse && !onNew);
-@@ -255,11 +267,13 @@
+             deleteYes.gameObject.SetActive(!customizing && confirmingDelete); deleteNo.gameObject.SetActive(!customizing && confirmingDelete);
+             back.gameObject.SetActive(browse);
+@@ -255,11 +288,13 @@
          // ------------------------------------------------------------------ creating
          void BeginCreate()
          {
@@ -195,7 +239,7 @@
              PushDraft();                                          // the default survivor manifests...
              nameLabel.gameObject.SetActive(false); create.gameObject.SetActive(false); prev.gameObject.SetActive(false); next.gameObject.SetActive(false); back.gameObject.SetActive(false);
              StartCoroutine(OpenEditor());
-@@ -298,6 +312,7 @@
+@@ -298,6 +333,7 @@
              if (creating)
              {
                  var saved = SurvivorStore.Add((CharacterKind)gender.index, Draft, draftId, nameField.text); // same id as shown, so the body is not re-formed
@@ -203,7 +247,7 @@
                  EndEdit(); ShowEntry(SurvivorStore.IndexOf(saved));
              }
              else
-@@ -318,11 +333,44 @@
+@@ -318,11 +354,56 @@
  
          void EndEdit() { StopAllCoroutines(); creating = false; editingId = null; }
  
@@ -239,6 +283,18 @@
 +            menu.StartGame(lobby.World);
 +        }
 +
++        void LateUpdate()
++        {
++            if (!IsOpen || Editing || index >= Count) return;
++            var world = menu.lobby.World;
++            if (world == null || world.remote || SaveSystem.Current != world) return;
++            string key = Assignment(world);
++            string id = SurvivorStore.All[index].id;
++            if (PlayerPrefs.GetString(key,"") == id) return;
++            PlayerPrefs.SetString(key,id);
++            PlayerPrefs.Save();
++        }
++
          void Update()
          {
              if (!IsOpen) return;
@@ -268,3 +324,156 @@
          protected override void OnShown()
          {
              SetShade(false); SetKeyHints(false);
+--- a/Assets/Primal/Scripts/Menu/SoulStage.cs
++++ b/Assets/Primal/Scripts/Menu/SoulStage.cs
+@@ -31,6 +31,7 @@
+             public Color tint;
+             public Vector3 target;
+             public float alpha, phase;
++            public Vector3 restOffset;
+             public bool leaving;
+             // body: none until a survivor is chosen, then it grows out of the soul; switching dissolves it back first
+             public CharacterKind? wanted, shown;
+@@ -82,11 +83,35 @@
+ 
+         public Camera Camera => cam;
+ 
+-        public static SoulStage Enter(MenuController menu)
++        bool preparing;
++        float arrival;
++        public bool Arriving => arrival > 0;
++        public bool Ready => globe != null && globe.Ready && globeCamera.enabled;
++        public bool Failed => planetBuild == null && globe == null;
++
++        public static SoulStage Prepare(MenuController menu, System.Threading.Tasks.Task<WorldGen.WorldPlan> plan)
+         {
++            return Enter(menu,true,plan);
++        }
++
++        public void Arrive(SurvivorProfile profile)
++        {
++            var local = lobby.Local;
++            if (local != null)
++                lobby.SetSurvivor(profile?.id,profile?.character ?? local.character,profile?.appearance ?? local.appearance);
++            preparing = false;
++            arrival = 2.8f;
++            dirty = true;
++        }
++
++        public static SoulStage Enter(MenuController menu, bool prepare = false,
++            System.Threading.Tasks.Task<WorldGen.WorldPlan> plan = null)
++        {
+             var go = new GameObject("Soul Stage") { layer = Layer };
+             go.transform.position = Origin;
+             var stage = go.AddComponent<SoulStage>();
++            stage.preparing = prepare;
++            stage.planetBuild = plan;
+             stage.Begin(menu);
+             return stage;
+         }
+@@ -199,6 +224,7 @@
+             instance.layer = i == 0 ? Layer : RemoteLayer;
+             root.gameObject.layer = instance.layer;
+             s.effect = instance.GetComponent<Renderer>();
++            s.restOffset = instance.transform.localPosition;
+             var target = Positions[Mathf.Clamp(i, 0, Positions.Length - 1)];
+             root.localPosition = target;
+             return s;
+@@ -422,6 +448,7 @@
+                     s.next.surface.Draw(s.surface,t,true);
+                 }
+                 if (!s.effect.enabled || s.manifest <= 0) continue;
++                if (Arriving && s.slot == 0 && arrival > 1) continue;
+                 FitFolds(s);
+                 s.effect.SetPropertyBlock(s.properties);
+             }
+@@ -436,6 +463,7 @@
+ 
+         void Update()
+         {
++            if (preparing) return;
+             if (Input.GetKeyDown(KeyCode.F8)) debugOpen = !debugOpen;
+             if (dirty) Sync();
+             float dt = Time.unscaledDeltaTime, time = Time.unscaledTime;
+@@ -448,18 +476,46 @@
+                 var bob = new Vector3(Mathf.Sin(time * .19f + s.phase) * .08f, Mathf.Cos(time * .23f + s.phase) * .07f, Mathf.Sin(time * .16f + s.phase * 1.7f) * .06f);
+                 s.root.localPosition = Vector3.Lerp(s.root.localPosition, s.target + bob, 1 - Mathf.Exp(-dt * 3f));
+                 s.root.rotation = cam.transform.rotation; // billboards
+-                Manifest(s, dt);
++                bool inbound = Arriving && pair.Key == lobby.LocalId;
++                float merge = 1;
++                if (inbound)
++                {
++                    // The body stays at its orbital anchor. Only the resonant core follows the approach arc.
++                    float progress = Mathf.Clamp01((2.8f-arrival)/1.85f);
++                    float arc = Mathf.SmoothStep(0,1,progress);
++                    float width = 8*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad)*cam.aspect;
++                    var offset = new Vector3((1-arc)*(width+.4f), (1-arc)*1.28f+.35f*Mathf.Sin(arc*Mathf.PI),
++                        -2.2f*(1-arc));
++                    s.effect.transform.localPosition = s.restOffset+offset;
++                    merge = Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.1f,0,arrival));
++                    if (s.wanted.HasValue)
++                    {
++                        s.manifest = Mathf.Lerp(.79f+.035f*Mathf.Sin(time*12),1,merge);
++                        Manifest(s,0);
++                        if (s.forming) s.forming.SetFloat("_Dormant",1-merge);
++                    }
++                }
++                else Manifest(s, dt);
+                 float residual = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, .96f, s.manifest));
+-                s.tint.a = s.alpha * residual;
+-                s.properties.SetFloat("_Form", s.manifest);
++                s.tint.a = s.alpha * (inbound && s.wanted.HasValue ? 1-merge : residual);
++                s.properties.SetFloat("_Form", inbound ? s.manifest*merge : s.manifest);
+                 s.effect.enabled = s.tint.a > 0;
+                 if (s.effect.enabled)
+                 {
+                     s.properties.SetColor(Party, s.tint);
+                     s.properties.SetFloat(Seconds, time - Time.time + s.phase);
+-                    if (!s.skin) s.effect.SetPropertyBlock(s.properties);
++                    if (!s.skin || inbound) s.effect.SetPropertyBlock(s.properties);
+                 }
+             }
++            if (Arriving)
++            {
++                arrival = Mathf.Max(0,arrival-dt);
++                if (!Arriving && souls.TryGetValue(lobby.LocalId,out var local))
++                {
++                    local.effect.transform.localPosition = local.restOffset;
++                    if (local.forming) local.forming.SetFloat("_Dormant",0);
++                }
++            }
+             if (gone != null) foreach (var id in gone) { Release(souls[id]); souls.Remove(id); }
+         }
+ 
+--- a/Assets/Resources/VestigeBody.shader
++++ b/Assets/Resources/VestigeBody.shader
+@@ -6,6 +6,7 @@
+     _Cloud("Noise",3D)=""{}
+     _Grid("Offsets",2D)="gray"{}
+     _Wave("Reconstruction",2D)="black"{}
++    _Dormant("Unbound survivor",Range(0,1))=0
+     _Form("Progress",Range(0,1))=0
+ }
+ SubShader {
+@@ -15,7 +16,7 @@
+     float4x4 _ToSoul;
+     #include "../Primal/VestigeFields.cginc"
+     sampler2D _Wave;
+-    float _Form, _Clock, _Growth, _Side, _Travel, _Motion;
++    float _Dormant, _Form, _Clock, _Growth, _Side, _Travel, _Motion;
+     float front(float3 p) {
+         float n=tex3D(_Cloud,p*.38+float3(0,-.03*_Clock,0)).r;
+         float radius=saturate(length(p)/max(.01,_Growth)*.93);
+@@ -50,7 +51,10 @@
+             clip(abs(boundary(p))-bandWidth*saturate((pores-.48)*6));
+         }
+         o.Albedo=tex2D(_MainTex,i.uv_MainTex).rgb*_Color.rgb;
+-        o.Emission=(_Party.rgb+.7)*pow(saturate(1-edge*10),3)*(1-smoothstep(.9,1,_Form));
++        float grey=dot(o.Albedo,float3(.2126,.7152,.0722));
++        o.Albedo=lerp(o.Albedo,grey*float3(.68,.76,.86),_Dormant);
++        float pulse=.5+.5*sin(21*p.y+_Clock*4+tex3D(_Cloud,p*1.5).r*9);
++        o.Emission=_Dormant*float3(.08,.13,.19)*pulse+(_Party.rgb+.7)*pow(saturate(1-edge*10),3)*(1-smoothstep(.9,1,_Form));
+     }
+     ENDCG
+     Pass {
