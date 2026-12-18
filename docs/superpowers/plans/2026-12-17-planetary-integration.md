@@ -2,7 +2,7 @@
 
 **This is the primary roadmap.** Read it before changing planet code. Other agents work from it; keep it current when a step lands.
 
-Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Step 5 (canonical messages) is the next pending step. No commit after `35adb30` implements it in this checkout. Steps 6 to 11 are pending.
+Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Step 5 (canonical messages) is implemented on branch `dagsi/planet-messages` (from `origin/main` `ff657ea`), not yet committed; see section 10. Step 6 (scatter per tile) is implemented on the same branch, also not committed; see "Step 6 as implemented" in section 10. Steps 7 to 11 are pending.
 
 The integration is being done by another agent on a separate computer. Its unpublished work is not in this checkout. Confirmed, experimental, planned and unverified items are labelled in sections 7 to 10. The orbital view is experimental work outside the 11 steps (section 9).
 
@@ -140,7 +140,7 @@ Three systems are separate. Do not conflate them.
 
 ## 10. Outstanding multiplayer migration (before retiring `PlanetPrototype`)
 
-Confirmed: shared planets still open in `PlanetPrototype` (`SceneOf` with `Together`). The following live there or depend on it, and must move into `GamePlanet` (step 5, plus the parts of steps 2 and 4 that are solo-only today):
+Before step 5, shared planets opened in `PlanetPrototype` (`SceneOf` with `Together`). The following live there or depend on it, and must move into `GamePlanet` (step 5, plus the parts of steps 2 and 4 that are solo-only today):
 
 - `PlanetSession` (shared world, `StateFile` in `PlanetPrototype.Folder`), `PlanetTogether`, `LocalLobby` hooks, `PlanetTrials`, `PlanetMenuTrial`.
 - `PlanetPrototype.Settings()` and `Begin` (the `procedural` option and the trial and host/guest options). These depend on `PlanetPrototype.Option(...)` and `Folder`.
@@ -151,6 +151,41 @@ Requirements before retirement:
 2. `OrbitalView` and `PlanetRecords.Restore` run on the shared path too (unverified whether they are needed there; check before deciding).
 3. `PlanetTrials` and `PlanetMenuTrial` are updated to the new scene and keep their checks.
 4. `PlanetPrototype.unity` is deleted only after 1 to 3 and an explicit approval. Do not rename it into `GamePlanet`.
+
+### Step 5 as implemented (2026-12-18, branch `dagsi/planet-messages`)
+
+- **Routing:** `MenuController.SceneOf` opens every planet, alone or shared, in `GamePlanet`. `PlanetPrototype` only stands in when `GamePlanet` is not built. The shared path therefore runs all of `PlanetScene` (seed build, `PlanetRecords.Restore` from the host's save copy, camp and spawn, `OrbitalView`).
+- **Sharing is the game's `SharedWorld`, not the prototype's `PlanetSession`.** This replaces requirement 1's "run `PlanetSession`". `PlanetSession`'s interest rules were carried over in simpler form.
+- **One region per machine** (user's choice). `PlanetWorld.Shared` makes every machine keep one region round its own player. `PlanetScene` registers the other players' bodies (`AddBody`/`Forget`), and the host streams ground round all of them. `PlanetWorld.KeepsRegion` makes a teleport (`Send`) in the game scene keep that region and recentre by an ordinary origin move.
+- **Wire format:** `World.Send`/`Receive` (identity on the preset map, so the bytes are unchanged), `HalfTurn`, `World.Outgoing`/`Incoming` (rigid moves for records), and `World.Beside` (a sent point is placed beside the player nearest it). On a planet, the three floats of a point are the canonical x, height and z. Float precision is a few millimetres at tens of kilometres.
+- **Converted messages:** player state (position, heading and motion directions, gather point), shots, throws, hits and their reports, animal blows, resource uses, item and log drops, item spawns, timber rests, landmark regrowth, building operations and states (`BuildOp`, `BuildingRecord`), food operations and states (`FoodOp`, `FoodRecord`, including its loose points), farm requests and pages (soil cells by canonical cell, crops by place), and the animal stream.
+- **Interest:** on a planet, players more than 780 m apart hear each other's state every 0.5 s. Each player hears only the animals within 300 m of them. The preset map is unchanged.
+- **Separate fix:** the orbital shaders (`Primal/Orbital Surface`, `Primal/Orbital Atmosphere`) are now always included in builds. Without this, any build of `GamePlanet` threw in `PlanetScene.Awake`.
+- **Validated:** `PlanetSharedTrial` (`-locallobby NAME -sharedtrial RUN -out FOLDER`, built by *PRIMAL/World/Build Shared Planet Trial*) ran five programs through the real menu into `GamePlanet`, standing on both sides of the z = Period/2 seam.
+  - Each saw the other four at their canonical places, beside them and facing the right way on the half-turned copy.
+  - The host had ground under every guest.
+  - Stones dropped by the host and by a guest on the turned side were found by place and heading. They were found again after everyone crossed the seam and after a forced origin move.
+  - Result: 65 and 4 × 52 checks, no failures. On the preset map, building operations write the same bytes as before.
+- **Not yet covered:** joining a running planet (`SendJoinState` replays history in canonical form, but this is untested); weather and mushroom messages (none carries a position); wild-plant keys in farm pages (planet farming waits for step 8).
+- **Still to do for retirement:** `PlanetMenuTrial` and `PlanetTogether` still drive the prototype. With the new routing, `PlanetMenuTrial`'s checks would now land in `GamePlanet`, so they must be moved to `PlanetSharedTrial` or rewritten (requirement 3). `PlanetSession` is unused by the game scene.
+
+### Step 6 as implemented (2026-12-18, branch `dagsi/planet-messages`)
+
+- **One `WorldScatter`, with a planet mode** (`Gameplay/WorldScatterPlanet.cs`, a partial of the same class). `GameplaySession` starts it with `BeginPlanet` when the world is a `PlanetaryWorld`. The preset map keeps its terrain path.
+- **Stable ids:** on a planet, the 64 m chunk grid is local to the player's frame. It is aligned to the region's bay, moves with origin moves, and is never rebuilt. Each local chunk finds the canonical chunk it shows (`canon = cz × Period/64 + cx`, and whether it is half-turned) from its centre. Ids, random draws, noise, the distance to the camp and the biome all come from the canonical chunk and canonical coordinates. The same plant therefore has the same id and the same canonical place on every machine, on every lap and after every origin move. The id layout (`IdBase` + chunk × 512 + slot, clusters at `ClusterIdBase`) is unchanged and fits planets up to 128 km² (about 32k chunks).
+- **Biome data:** what grows comes from the planet's own ground (`Ground.Height`/`Paint` at canonical points, a 16 × 16 weight map per chunk). Height and slope come from `World.GroundAt`. There are no authored regions and no meadow plans on a planet.
+- **Sharing:** uses travel by id as before. Mushroom strains are requested and sent by canonical chunk (`WireKey`). Gathered plants are remembered by canonical place to the decimetre. Bush removal on a planet is by id only. `ResourceField`'s origin move skips the scatter's sources, which move with their chunks.
+- **The planet's stand-in trees** (`PlanetRegion` cylinders) are off in `GamePlanet` (`PlanetWorld.StandIns = false`). The prototype keeps them.
+- **Separate fix:** strains that reach a guest for a chunk already standing now place their mushrooms at once. Before, the job waited behind every queued far mesh (about 270 jobs on a planet), so guests showed mushrooms late. This also applies on the preset map.
+- **Validated:**
+  - `PlanetSharedTrial` now also compares every machine's scattered sources within 90 m of the seam by id and canonical place. It ran with five programs: 86 sources, all present on every machine, same ids, 0 m apart, same kinds.
+  - p2, on the half-turned side, picked up a scattered stick, flint or stone, and it was gone on every machine.
+  - Result: 77 and 4 × 57 checks, no failures.
+  - On the preset map, the scatter round the spawn (878 sources and 1491 objects: ids, kinds, positions, headings, sizes) is byte-identical to the committed code.
+- **Known limitations:**
+  - Dense grass (`DenseGrass`) is not on planets yet.
+  - Beside a fold point, where the same ground shows twice, its plants stand only on the first copy raised.
+  - The far mesh and the grass use the same canonical placement, but have not been checked, on screen or across machines.
 
 ## 11. Branches and implementation status
 

@@ -165,6 +165,7 @@ namespace Primal.Planet
             /// <summary>Stand-in trees. Places and ids depend on the canonical tile alone.</summary>
             void Grow(PlanetGround.Tile tile)
             {
+                if (!world.StandIns) return;
                 int seed = GenNoise.Stream(world.Plan.Seed, 90);
                 for (int k = 0; k < PlanetWorld.TreesPerTile; k++)
                 {

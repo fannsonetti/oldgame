@@ -67,6 +67,14 @@ namespace Primal.Gameplay
                 Scatter.Begin(this, environment, ResourceNodes, World.Current.Single, arrival);
                 Physics.SyncTransforms();
             }
+            else if (ResourceNodes && environment.harvestable && World.Current is Planet.PlanetaryWorld round)
+            {
+                // a planet grows the same plants per canonical chunk, round whichever copy of the ground is near
+                var arrival = spawnPoints != null && spawnPoints.Length > 0 && spawnPoints[0] ? spawnPoints[0].position : environment.transform.position;
+                Scatter = new GameObject("World Scatter").AddComponent<WorldScatter>(); Scatter.transform.SetParent(transform, false);
+                Scatter.BeginPlanet(this, environment, ResourceNodes, round.Planet, arrival);
+                Physics.SyncTransforms();
+            }
             if (ResourceNodes) { Animals = new GameObject("Animal Field").AddComponent<AnimalField>(); Animals.transform.SetParent(transform, false); Animals.Begin(this, ResourceNodes); }
             Buildings = new GameObject("Buildings").AddComponent<BuildingWorld>(); Buildings.transform.SetParent(transform, false); Buildings.Begin(this);
             Food = new GameObject("Food").AddComponent<FoodWorld>(); Food.transform.SetParent(transform, false);

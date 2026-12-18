@@ -760,16 +760,19 @@ namespace Primal.Gameplay
 
         // ------------------------------------------------------------------ shared world
 
-        public void Write(BinaryWriter w)
+        public void Write(BinaryWriter w) => Write(w, null);
+
+        /// <summary>The animals <paramref name="shown"/> (by position; all when null), where every machine understands them (see World.Send).</summary>
+        public void Write(BinaryWriter w, System.Func<Vector3, bool> shown)
         {
-            int count = Mathf.Min(255, animals.Count(a => a)); w.Write((byte)count);
+            int count = Mathf.Min(255, animals.Count(a => a && (shown == null || shown(a.transform.position)))); w.Write((byte)count);
             foreach (var a in animals)
             {
-                if (!a || count-- <= 0) continue;
-                var p = a.transform.position; var m = a.motion;
+                if (!a || shown != null && !shown(a.transform.position) || count-- <= 0) continue;
+                var p = World.Current.Send(a.transform.position, out bool turned); var m = a.motion;
                 w.Write(a.id); w.Write(a.species.networkId); w.Write((byte)m.activity);
                 w.Write((byte)((a.dead ? 1 : 0) | (m.run ? 2 : 0) | (m.downed ? 4 : 0)));
-                w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write(a.heading); w.Write(m.speed); w.Write((byte)Mathf.RoundToInt(m.injury * 100));
+                w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write(HalfTurn.Yaw(a.heading, turned)); w.Write(m.speed); w.Write((byte)Mathf.RoundToInt(m.injury * 100));
                 // the fleece: growth (255 none) and colour
                 w.Write((byte)(a.wool < 0 ? 255 : Mathf.RoundToInt(Mathf.Clamp01(a.wool) * 250))); w.Write((byte)(a.woolTint >> 16)); w.Write((byte)(a.woolTint >> 8)); w.Write((byte)a.woolTint);
             }
@@ -789,8 +792,10 @@ namespace Primal.Gameplay
                 float check = p.sqrMagnitude + yaw + speed;
                 var type = System.Array.Find(species, s => s.networkId == kind);
                 if (!type || activity > AnimalActivity.LegBite || float.IsNaN(check) || float.IsInfinity(check)) continue;
+                var known = Find(id); // beside its own copy, if this machine has one, so that it walks on smoothly
+                p = known ? World.Current.Receive(p, known.transform.position, out bool turned) : World.Current.Receive(p, out turned); yaw = HalfTurn.Yaw(yaw, turned);
                 seen.Add(id);
-                var a = Find(id) ?? Add(id, type, p, yaw);
+                var a = known ? known : Add(id, type, p, yaw);
                 a.missing = 0;
                 a.wool = grown == 255 ? -1 : grown / 250f; a.woolTint = tint; a.ShowWool();
                 if (a.dead) continue;

@@ -91,6 +91,35 @@ namespace Primal
         public virtual bool Recopy(Vector3 local, out Recopied move) { move = default; return false; }
         /// <summary>Writes canonical places into a save's records just before it is written. Nothing on a world with one fixed origin.</summary>
         public virtual void Stamp(SaveData save) { }
+
+        // ------------------------------------------------------------------ sent positions
+        // What one machine sends another names a point both understand. With one fixed origin that is the local position itself, so
+        // messages are as they always were. On a planet it is the canonical place in the same three floats (x and z on the canonical ground,
+        // and the height), and each machine's copy of it may lie half-turned: headings, directions and rotations turn with it (HalfTurn).
+
+        /// <summary>A local point as it is sent; <paramref name="turned"/> when this machine's copy of it lies half-turned.</summary>
+        public virtual Vector3 Send(Vector3 local, out bool turned) { turned = false; return local; }
+        /// <summary>A sent point here: its copy nearest a local point; <paramref name="turned"/> when that copy lies half-turned.</summary>
+        public virtual Vector3 Receive(Vector3 sent, Vector3 near, out bool turned) { turned = false; return sent; }
+        /// <summary>A sent point here, beside the player nearest it (see <see cref="Beside"/>).</summary>
+        public Vector3 Receive(Vector3 sent, out bool turned) => Receive(sent, Beside != null ? Beside(sent) : default, out turned);
+        /// <summary>Metres between two sent points, along the ground.</summary>
+        public virtual float Apart(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
+        /// <summary>Set by a shared world: the local point beside which a sent point is placed, by default the player nearest it.</summary>
+        public System.Func<Vector3, Vector3> Beside;
+        /// <summary>The rigid move from a local thing to how it is sent, for things with more than one point or a rotation.</summary>
+        public Recopied Outgoing(Vector3 local) { var to = Send(local, out bool turned); return new Recopied { from = local, to = to, turned = turned }; }
+        /// <summary>The rigid move from a sent thing to its copy here.</summary>
+        public Recopied Incoming(Vector3 sent) { var to = Receive(sent, out bool turned); return new Recopied { from = sent, to = to, turned = turned }; }
+    }
+
+    /// <summary>Turns a heading, a direction or a rotation by half a turn about the vertical, when the copy it belongs to lies so.</summary>
+    public static class HalfTurn
+    {
+        public static float Yaw(float yaw, bool turned) => turned ? Mathf.Repeat(yaw + 180, 360) : yaw;
+        public static Vector3 Direction(Vector3 v, bool turned) => turned ? new Vector3(-v.x, v.y, -v.z) : v;
+        public static Vector2 Direction(Vector2 v, bool turned) => turned ? -v : v;
+        public static Quaternion Rotation(Quaternion q, bool turned) => turned ? Quaternion.Euler(0, 180, 0) * q : q;
     }
 
     /// <summary>How something moves from one copy of its place to another on a planet: from one local point to another, half-turned or not.

@@ -16,16 +16,23 @@ namespace Primal.Gameplay
         public BuildOpKind kind; public uint piece; public string def; public Vector3 position; public Quaternion rotation; public ItemId item; public int count; public float amount; public TimberData timber;
         public void Write(BinaryWriter w)
         {
-            w.Write((byte)kind); w.Write(piece); w.Write(def ?? ""); w.Write(position.x); w.Write(position.y); w.Write(position.z);
-            w.Write(rotation.x); w.Write(rotation.y); w.Write(rotation.z); w.Write(rotation.w); w.Write((int)item); w.Write(count); w.Write(amount);
+            // where, as every machine understands it (see World.Send): on a planet, the canonical place and its turn
+            var sent = World.Current.Send(position, out bool turned); var turn = HalfTurn.Rotation(rotation, turned);
+            w.Write((byte)kind); w.Write(piece); w.Write(def ?? ""); w.Write(sent.x); w.Write(sent.y); w.Write(sent.z);
+            w.Write(turn.x); w.Write(turn.y); w.Write(turn.z); w.Write(turn.w); w.Write((int)item); w.Write(count); w.Write(amount);
             w.Write(timber == null ? "" : JsonUtility.ToJson(timber));
         }
-        public static BuildOp Read(BinaryReader r) => new BuildOp
+        public static BuildOp Read(BinaryReader r)
         {
-            kind = (BuildOpKind)r.ReadByte(), piece = r.ReadUInt32(), def = r.ReadString(), position = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
-            rotation = new Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()), item = (ItemId)r.ReadInt32(), count = r.ReadInt32(), amount = r.ReadSingle(),
-            timber = ReadTimber(r),
-        };
+            var op = new BuildOp
+            {
+                kind = (BuildOpKind)r.ReadByte(), piece = r.ReadUInt32(), def = r.ReadString(), position = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+                rotation = new Quaternion(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()), item = (ItemId)r.ReadInt32(), count = r.ReadInt32(), amount = r.ReadSingle(),
+                timber = ReadTimber(r),
+            };
+            op.position = World.Current.Receive(op.position, out bool turned); op.rotation = HalfTurn.Rotation(op.rotation, turned);
+            return op;
+        }
         static TimberData ReadTimber(BinaryReader r) { var json = r.ReadString(); return string.IsNullOrEmpty(json) ? null : TimberData.Checked(JsonUtility.FromJson<TimberData>(json)); }
     }
 

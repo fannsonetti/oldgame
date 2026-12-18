@@ -35,6 +35,7 @@ namespace Primal.Planet
             string id = PlanetPrototype.Option("locallobby"); if (id == null) return null;
             var lobby = new GameObject("Local lobby").AddComponent<LocalLobby>(); DontDestroyOnLoad(lobby.gameObject); lobby.Menu = true; lobby.joining = id == "host" ? null : id; lobby.members.Add(lobby.Person("host")); Application.runInBackground = true;
             if (PlanetPrototype.Option("menutrial") != null) lobby.gameObject.AddComponent<PlanetMenuTrial>().Begin(lobby, id);
+            if (PlanetPrototype.Option("sharedtrial") != null) lobby.gameObject.AddComponent<PlanetSharedTrial>().Begin(lobby, id);
             return lobby;
         }
 

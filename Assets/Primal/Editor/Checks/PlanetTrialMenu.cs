@@ -31,6 +31,16 @@ namespace Primal.EditorTools
             if (report.summary.result == BuildResult.Succeeded) Debug.Log("[Planet] Built " + Playable); else Debug.LogError("[Planet] The build failed: " + report.summary.totalErrors + " errors");
         }
 
+        public const string SharedProgram = "Builds/PlanetShared/Primal.exe";
+
+        /// <summary>The main menu and the planet game scene, for the five-player shared-planet trial (PlanetSharedTrial).</summary>
+        [MenuItem("PRIMAL/World/Build Shared Planet Trial")]
+        public static void BuildShared()
+        {
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/GamePlanet.unity" }, locationPathName = SharedProgram, target = BuildTarget.StandaloneWindows64, options = BuildOptions.Development });
+            if (report.summary.result == BuildResult.Succeeded) Debug.Log("[Planet] Built " + SharedProgram); else Debug.LogError("[Planet] The build failed: " + report.summary.totalErrors + " errors");
+        }
+
         [MenuItem("PRIMAL/World/Build Planet Prototype")]
         public static void Build()
         {

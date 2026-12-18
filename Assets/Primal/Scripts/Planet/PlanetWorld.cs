@@ -56,6 +56,18 @@ namespace Primal.Planet
         public PlanetSurface Surface => Plan.Surface;
         /// <summary>True on the host: it simulates things and decides about changes.</summary>
         public bool Authority = true;
+        /// <summary>
+        /// The game's shared world, not the prototype's: every machine keeps one region round its own player, the game moves other players'
+        /// bodies itself (SharedWorld), and the host streams ground round all of them so that what it simulates near a guest has ground under it.
+        /// </summary>
+        public bool Shared;
+        /// <summary>
+        /// Set by the game's scene, where everything lives in the local player's one frame: a move elsewhere (<see cref="Send"/>) keeps the region,
+        /// goes to the nearest copy of the place and recentres by an ordinary origin move, which carries the whole scene along (see Shifted).
+        /// </summary>
+        public bool KeepsRegion;
+        /// <summary>The prototype's stand-in trees on each tile. Off in the game's scene, whose scatter grows the real ones.</summary>
+        public bool StandIns = true;
         public readonly List<PlanetRegion> Regions = new List<PlanetRegion>(); public readonly List<PlanetPlayer> Players = new List<PlanetPlayer>();
         public readonly Dictionary<int, Thing> Things = new Dictionary<int, Thing>();
         public PlanetPlayer Local { get; private set; }
@@ -171,6 +183,16 @@ namespace Primal.Planet
             Draw(); return region;
         }
 
+        /// <summary>Shared worlds: another player's body, which the game moves. It is carried with the region's origin, and the host streams ground round it.</summary>
+        public PlanetPlayer AddBody(string id, PlayerMotor motor)
+        {
+            var region = Local != null ? Local.Region : Regions.Count > 0 ? Regions[0] : null; if (region == null) return null;
+            var p = new PlanetPlayer { Id = id, Local = false, Region = region, Body = motor.transform, Motor = motor, Heard = Time.unscaledTime, Place = region.Frame.Canonical(motor.transform.position, 0) };
+            Players.Add(p); return p;
+        }
+        /// <summary>Shared worlds: forgets another player's body without touching it; the game removes it.</summary>
+        public void Forget(PlanetPlayer p) { if (p != null && !p.Local) Players.Remove(p); }
+
         public void Remove(PlanetPlayer p) { if (p == null || !Players.Remove(p)) return; absent[p.Id] = p.Place; if (p.Body) Destroy(p.Body.gameObject); if (p == Local) Local = null; CloseEmpty(); }
         public PlanetPlayer Find(string id) => Players.Find(p => p.Id == id);
 
@@ -184,14 +206,19 @@ namespace Primal.Planet
         public void Send(PlanetPlayer p, double x, double z)
         {
             var old = p.Region; var f = Surface.Fold(x, z); var place = new Place { x = f.x, z = f.z, y = HeightAt(x, z) + .1f }; p.Motor.controlsReady = false;
+            if (KeepsRegion && p.Local && old != null)
+            {
+                p.next = null; p.Place = place; var to = old.Frame.Local(place, p.At, out float turn); p.Motor.Teleport(to, Quaternion.Euler(0, turn, 0));
+                Physics.SyncTransforms(); if (Flat(to - old.Frame.Bay) > Drift) Shift(old, to); Draw(); return;
+            }
             p.Region = NewRegion(f.x, f.z); p.next = null; p.Place = place; p.Motor.Teleport(p.Region.Frame.Local(place, p.Region.Frame.Bay, out float yaw), Quaternion.Euler(0, yaw, 0));
-            if (!Authority) foreach (var q in Players) if (q != p) q.Region = p.Region; if (!Players.Exists(q => q.Region == old)) Drop(old); Draw();
+            if (!Authority || Shared) foreach (var q in Players) if (q != p) q.Region = p.Region; if (!Players.Exists(q => q.Region == old)) Drop(old); Draw(); // shared: one region, which every body follows
         }
 
         void Shift(PlanetRegion region, Vector3 about)
         {
             var by = region.Recentre(about); if (by == Vector3.zero) return; Shifts++;
-            foreach (var p in Players) if (p.Region == region) Carry(p, p.At + by, p.Body.rotation);
+            foreach (var p in Players) if (p.Region == region && p.Body) Carry(p, p.At + by, p.Body.rotation);
             foreach (var t in Things.Values) if (t.View && t.Region == region) { t.View.transform.position += by; }
             if (view && Local != null && Local.Region == region) { view.transform.position += by; viewCentre += by; }
             if (nextRegion == region) nextCentre += by; if (sea) sea.Shift(region, by);
@@ -217,8 +244,10 @@ namespace Primal.Planet
                 if (Flat(Local.At - Local.Region.Frame.Bay) > Drift) Shift(Local.Region, Local.At);
                 Local.Place = Local.Region.Frame.Canonical(Local.At, Local.Body.eulerAngles.y); Local.Velocity = Local.Region.Frame.ToCanonical(Local.Motor.ActualVelocity, Local.At); Local.Heard = Time.unscaledTime;
             }
-            if (Authority) foreach (var r in Regions) FollowTogether(r); else foreach (var p in Players) if (!p.Local) Follow(p, Local != null ? Local.At : p.At); // a guest sees the copy of a player nearest to itself
-            if (Authority)
+            if (Shared) Players.RemoveAll(p => !p.Local && !p.Body); // the game removed a body before the scene noticed
+            if (Shared) foreach (var p in Players) { if (!p.Local && p.Body) p.Place = p.Region.Frame.Canonical(p.At, p.Body.eulerAngles.y); }
+            else if (Authority) foreach (var r in Regions) FollowTogether(r); else foreach (var p in Players) if (!p.Local) Follow(p, Local != null ? Local.At : p.At); // a guest sees the copy of a player nearest to itself
+            if (Authority && !Shared)
             {
                 foreach (var r in Regions) { if (Local != null && r == Local.Region) continue; var p = Players.Find(q => q.Region == r); if (p != null && Flat(p.At - r.Frame.Bay) > Drift) Shift(r, p.At); }
                 if (Time.unscaledTime >= regroupAt) { regroupAt = Time.unscaledTime + .25f; Regroup(); }

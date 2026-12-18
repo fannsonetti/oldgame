@@ -28,6 +28,8 @@ namespace Primal.Planet
         /// <summary>Milliseconds from waking to standing ground.</summary>
         public long Took { get; private set; }
         PlanetaryWorld entered; readonly List<Transform> carried = new List<Transform>();
+        /// <summary>Other players' bodies the planet carries, by the session's slot.</summary>
+        readonly Dictionary<int, PlanetPlayer> others = new Dictionary<int, PlanetPlayer>();
 
         // ------------------------------------------------------------------ made while the menu fades
         static Task<WorldPlan> making; static SaveData madeFor;
@@ -56,6 +58,10 @@ namespace Primal.Planet
             Planet = new GameObject("Planet").AddComponent<PlanetWorld>();
             Planet.groundMaterial = groundMaterial; Planet.waterMaterial = waterMaterial; Planet.objectMaterial = objectMaterial; Planet.Open(plan);
             entered = new PlanetaryWorld(Planet); World.Enter(entered);
+            // with a party the game shares the world (SharedWorld); the leader decides about it
+            var net = NetworkLobbyService.Instance; if (net && net.Party != null) { Planet.Shared = true; Planet.Authority = net.IsLeader; }
+            Planet.KeepsRegion = true; // the whole scene lives in the one frame
+            Planet.StandIns = false; // the game's scatter grows the real plants (WorldScatter on a planet)
 
             var start = plan.Centre(plan.start); var region = Planet.Prepare(start.x, start.z, groundWait);
             var home = region.Frame.Local(new Place { x = start.x, z = start.z }, region.Frame.Bay, out _);
@@ -77,12 +83,28 @@ namespace Primal.Planet
         /// <summary>The session spawns its player after this scene wakes; that body is the one the planet follows.</summary>
         void Update()
         {
-            if (Planet.Local != null || !session) return;
-            foreach (var motor in session.Players.Values)
+            if (!session) return;
+            if (Planet.Local == null)
             {
-                var input = motor ? motor.GetComponent<LocalPlayerInput>() : null; if (!input || !input.isLocalPlayer) continue;
-                Planet.Adopt("local", motor); return;
+                foreach (var motor in session.Players.Values)
+                {
+                    var input = motor ? motor.GetComponent<LocalPlayerInput>() : null; if (!input || !input.isLocalPlayer) continue;
+                    Planet.Adopt("local", motor); break;
+                }
+                if (Planet.Local == null) return;
             }
+            if (!Planet.Shared) return;
+            // other players come and go with the party
+            foreach (var pair in session.Players)
+            {
+                if (!pair.Value || pair.Value.transform == Planet.Local.Body) continue;
+                if (others.TryGetValue(pair.Key, out var known) && known.Body == pair.Value.transform) continue;
+                if (known != null) Planet.Forget(known);
+                var added = Planet.AddBody("slot " + pair.Key, pair.Value); if (added != null) others[pair.Key] = added;
+            }
+            List<int> gone = null;
+            foreach (var pair in others) if (!pair.Value.Body || !session.Players.TryGetValue(pair.Key, out var m) || !m || m.transform != pair.Value.Body) (gone ??= new List<int>()).Add(pair.Key);
+            if (gone != null) foreach (int slot in gone) { Planet.Forget(others[slot]); others.Remove(slot); }
         }
 
         /// <summary>The origin moved under the player. The planet has moved its ground and carried its players; everything else follows.</summary>
