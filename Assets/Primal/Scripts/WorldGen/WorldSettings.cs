@@ -22,6 +22,24 @@ namespace Primal.WorldGen
         /// <summary>Percent. Sea is the share of the world under the sea; continents is how wide they are and fragmentation how broken up; vegetation may pass 100.</summary>
         public int sea, continents, fragmentation, roughness, mountains, temperature, humidity, vegetation, rivers, islands;
 
+        /// <summary>Procedural planets only. Scale counts noise cells across the planet's diameter, in tenths. Size gathers land into wider masses.
+        /// The offsets are °C and percentage points. On these worlds sea is a height on the elevation field, not a share, so the share of land differs between seeds.</summary>
+        public int continentScale, continentSize, temperatureOffset, moistureOffset;
+
+        /// <summary>True for Procedural worlds that are planets. Those made before are bounded squares and stay so.</summary>
+        public bool Hybrid => mode == WorldMode.Procedural && generator >= WorldGenerator.Planetary;
+        /// <summary>True when the land covers a whole planet.</summary>
+        public bool Round => mode == WorldMode.Planet || Hybrid;
+        /// <summary>True when this version of the game can still make the land: the preset map, every world of <see cref="WorldGenerator.Version"/>, and Procedural planets.</summary>
+        public bool Makeable => mode == WorldMode.Preset || generator == WorldGenerator.Version || mode == WorldMode.Procedural && generator == WorldGenerator.Planetary;
+
+        /// <summary>The settings a Procedural planet starts from.</summary>
+        public static WorldSettings ProceduralPlanet() => new WorldSettings
+        {
+            mode = WorldMode.Procedural, generator = WorldGenerator.Planetary, sizeKm2 = 128, sea = 48, continentScale = 33, continentSize = 42, fragmentation = 88,
+            roughness = 45, mountains = 70, temperatureOffset = -3, moistureOffset = 0, vegetation = 65, continents = 50, temperature = 50, humidity = 50, rivers = 50, islands = 35,
+        };
+
         /// <summary>The settings the Create World page starts from.</summary>
         public static WorldSettings Procedural() => new WorldSettings
         {
@@ -46,10 +64,11 @@ namespace Primal.WorldGen
         public WorldSettings Clamped()
         {
             var s = Copy();
-            s.sizeKm2 = Limit(sizeKm2, MinSize, mode == WorldMode.Planet ? MaxPlanet : MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
+            s.sizeKm2 = Limit(sizeKm2, MinSize, Round ? MaxPlanet : MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
             s.continents = Limit(continents, 0, 100); s.fragmentation = Limit(fragmentation, 0, 100); s.roughness = Limit(roughness, 0, 100); s.mountains = Limit(mountains, 0, 100);
             s.temperature = Limit(temperature, 0, 100); s.humidity = Limit(humidity, 0, 100);
             s.rivers = Limit(rivers, 0, 100); s.islands = Limit(islands, 0, 100);
+            if (Hybrid) { s.continentScale = Limit(continentScale, 10, 100); s.continentSize = Limit(continentSize, 0, 100); s.temperatureOffset = Limit(temperatureOffset, -30, 30); s.moistureOffset = Limit(moistureOffset, -50, 50); }
             return s;
         }
 
@@ -57,6 +76,7 @@ namespace Primal.WorldGen
 
         public bool Same(WorldSettings o) => o != null && mode == o.mode && generator == o.generator && sizeKm2 == o.sizeKm2 && sea == o.sea
             && continents == o.continents && fragmentation == o.fragmentation && roughness == o.roughness && mountains == o.mountains && temperature == o.temperature
-            && humidity == o.humidity && vegetation == o.vegetation && rivers == o.rivers && islands == o.islands;
+            && humidity == o.humidity && vegetation == o.vegetation && rivers == o.rivers && islands == o.islands
+            && continentScale == o.continentScale && continentSize == o.continentSize && temperatureOffset == o.temperatureOffset && moistureOffset == o.moistureOffset;
     }
 }

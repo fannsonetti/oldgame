@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Primal.Planet
 {
     /// <summary>A canonical place and heading on a planet: the only kind of position that is saved, sent or compared between machines.</summary>
-    public struct Place
+    [System.Serializable] public struct Place
     {
         /// <summary>x in [0, Period), z in [0, Period / 2].</summary>
         public double x, z;

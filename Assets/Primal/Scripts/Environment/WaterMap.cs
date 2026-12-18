@@ -36,7 +36,7 @@ namespace Primal
         /// <summary>Gives the water shader the terrain's heightmap, so its colour and clarity follow the real depth under each pixel.</summary>
         public static void BindGround()
         {
-            var t = Terrain.activeTerrain; var heights = t ? t.terrainData.heightmapTexture : null;
+            var t = World.Current.Single; var heights = t ? t.terrainData.heightmapTexture : null;
             if (t == boundGround && heights == boundHeights) return;
             boundGround = t; boundHeights = heights;
             if (!t) { Shader.SetGlobalVector("_PrimalGroundRect", Vector4.zero); return; }
@@ -50,7 +50,7 @@ namespace Primal
         public static bool TryGet(float x, float z, out float level, out float speed, out bool open)
         {
             level = speed = 0; open = false;
-            var g = grid; if (g == null) return false;
+            var g = grid; if (g == null) return World.Current.TryWater(x, z, out level, out speed, out open);
             int i = Mathf.FloorToInt((x - g.x0) / g.cell), j = Mathf.FloorToInt((z - g.z0) / g.cell);
             if (i < 0 || j < 0 || i >= g.width || j >= g.height) return false;
             var t = g.texels[j * g.width + i]; if (t.a == 0) return false;

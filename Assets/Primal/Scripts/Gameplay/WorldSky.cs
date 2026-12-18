@@ -20,6 +20,13 @@ namespace Primal.Gameplay
         public float Haze { get; private set; }
         Quaternion sunRotation;
         Vector3 setting;
+        /// <summary>
+        /// Set by a planet's orbital view (client-local): 0 on the ground, 1 in space. Space has no fog, no clouds and no moonlight swap; the sun
+        /// keeps lighting the globe from where it stands, even from below the player's horizon.
+        /// </summary>
+        public static float Space;
+        /// <summary>Set by a planet's orbital view: turns the clock's sun direction into the one to draw with, here and now. Null: the clock's own.</summary>
+        public static System.Func<Vector3, Vector3> LocalSun;
 
         public void Begin(GameplaySession session, CampsiteEnvironment env, Shader shader)
         {
@@ -80,12 +87,14 @@ namespace Primal.Gameplay
             angle += (afternoonAngle - 2 * Mathf.PI * WorldClock.Afternoon) * Mathf.Pow(Mathf.Max(0, -Mathf.Sin(2 * angle)), 2)
                 / Mathf.Pow(Mathf.Max(.01f, -Mathf.Sin(4 * Mathf.PI * WorldClock.Afternoon)), 2) * (phase < .5f ? 1 : 0);
             Vector3 direction = Vector3.up * Mathf.Sin(angle) - setting * Mathf.Cos(angle);
+            if (LocalSun != null) direction = LocalSun(direction);
+            float space = Mathf.Clamp01(Space);
             float height = direction.y;
             float day = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.16f, .36f, height));
             float twilight = 1 - Mathf.SmoothStep(0, 1, Mathf.Abs(height) / .3f);
             float moonlit = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.02f, .4f, -height));
             float shadows = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.02f, .52f, height));
-            var lightDirection = height >= 0 ? direction : -direction;
+            var lightDirection = height >= 0 || space > .5f ? direction : -direction;
             sun.transform.rotation = Quaternion.FromToRotation(-(sunRotation * Vector3.forward), lightDirection) * sunRotation;
             var weather = WeatherSystem.Instance;
             // the weather where the camera is: a local cell overhead darkens the light and sky like the real thing
@@ -109,10 +118,11 @@ namespace Primal.Gameplay
             sun.intensity = daylightIntensity * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, .52f, height)) * w.sunlight + moonlit * .22f * (1 - cover * .7f);
             sun.color = height >= 0 ? Color.Lerp(new Color(1, .46f, .22f), daylightSun, shadows) : new Color(.49f, .63f, 1);
             sun.shadowStrength = daylightShadows * shadows * Mathf.Lerp(.3f, 1, w.sunlight) + moonlit * .25f * (1 - cover);
+            if (space > 0) { sun.intensity = Mathf.Lerp(sun.intensity, daylightIntensity, space); sun.color = Color.Lerp(sun.color, daylightSun, space); } // above the air the sun is plain white light
             var ambient = Color.Lerp(new Color(.16f, .20f, .28f), daylightAmbient, day);
             float grey = ambient.grayscale;
             ambient = Color.Lerp(ambient, new Color(grey, grey * 1.02f, grey * 1.07f) * 1.15f, cover * .75f) * w.ambient * w.tint;
-            RenderSettings.ambientLight = ambient + new Color(.55f, .6f, .75f) * flash * .45f;
+            RenderSettings.ambientLight = Color.Lerp(ambient + new Color(.55f, .6f, .75f) * flash * .45f, new Color(.07f, .075f, .09f), space);
             if (cameraLook)
             {
                 var fog = Color.Lerp(new Color(.045f, .067f, .105f), daylightFog, day);
@@ -122,12 +132,13 @@ namespace Primal.Gameplay
                 fog *= w.tint * Mathf.Lerp(1, .78f, wet * cover); // rain darkens the air
                 fog = Color.Lerp(fog, Color.Lerp(new Color(.06f, .07f, .1f), new Color(.82f, .84f, .86f), day), inCloud * .9f);
                 fog += new Color(.4f, .44f, .55f) * flash * .25f;
+                fog = Color.Lerp(fog, Color.black, space); // the air thins out into black
                 cameraLook.fogColor = fog;
                 var sunFog = Color.Lerp(new Color(.07f, .10f, .17f, .05f), daylightSunFog, day);
                 sunFog.a *= 1 - cover * .75f;
                 cameraLook.sunFog = sunFog;
                 cameraLook.ambientGround = Color.Lerp(new Color(.082f, .098f, .145f, daylightGround.a), daylightGround, day);
-                cameraLook.weatherFog = 1 + .3f * Haze + .45f * cover + 1.6f * mist + 2.6f * here.fog + 1.8f * wet + 30 * inCloud;
+                cameraLook.weatherFog = (1 + .3f * Haze + .45f * cover + 1.6f * mist + 2.6f * here.fog + 1.8f * wet + 30 * inCloud) * (1 - space);
                 cameraLook.weatherFogFloor = 1 - Mathf.Clamp01(here.fog * .9f + wet * .4f + inCloud);
                 cameraLook.saturation = daylightSaturation - .1f * cover - .06f * mist - .08f * wet;
                 cameraLook.contrast = daylightContrast - .06f * cover;
@@ -155,7 +166,7 @@ namespace Primal.Gameplay
             {
                 var view = Camera.main; var at = view.transform.position;
                 float top = w.altitude + weather.Settings.tallestColumn + 16, above = at.y - top;
-                float reach = view.farClipPlane * .95f, radius = above > 2 && above < reach ? Mathf.Sqrt(reach * reach - above * above) : 0;
+                float reach = view.farClipPlane * .95f, radius = above > 2 && above < reach && space < .02f ? Mathf.Sqrt(reach * reach - above * above) : 0;
                 deck.gameObject.SetActive(radius > 0);
                 if (radius > 0)
                 {

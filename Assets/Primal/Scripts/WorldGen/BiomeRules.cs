@@ -48,5 +48,22 @@ namespace Primal.WorldGen
             R(Biomes.Sand,          0, 1,        0, 1,       0, 3,     0, 12,   1.5, 40),
             R(Biomes.Cliff,         0, 1,        0, 1,       0, 999,   35, 90,  1.4),
         };
+
+        /// <summary>Procedural planets: <see cref="All"/> with these rows in place of its own. Cold lands keep their snow on slopes and coasts,
+        /// tundra gets a belt of its own below it, and the dry tropics reach a little further.</summary>
+        public static readonly BiomeRule[] Planet = With(
+            R(Biomes.Snow,          0, .11,      0, 1,       0, 999,   0, 48,   1.1),
+            R(Biomes.Tundra,        .10, .21,    0, 1,       0, 170,   0, 34,   1.02),
+            R(Biomes.Taiga,         .20, .38,    .30, 1,     0, 170,   0, 32,   .97),
+            R(Biomes.Woodland,      .35, .72,    .47, .85,   0, 150,   0, 30,   1.0),
+            R(Biomes.Desert,        .70, 1,      0, .26,     0, 140,   0, 25,   1.0),
+            R(Biomes.MountainRock,  .10, 1,      0, 1,       70, 999,  26, 60,  .9),
+            R(Biomes.Sand,          .15, 1,      0, 1,       0, 3,     0, 12,   1.5, 40),
+            R(Biomes.Cliff,         .10, 1,      0, 1,       0, 999,   38, 90,  1.4));
+
+        static BiomeRule[] With(params BiomeRule[] changed)
+        {
+            var rules = (BiomeRule[])All.Clone(); foreach (var rule in changed) rules[Array.FindIndex(rules, r => r.paint == rule.paint)] = rule; return rules;
+        }
     }
 }

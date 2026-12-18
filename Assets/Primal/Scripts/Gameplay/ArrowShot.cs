@@ -8,8 +8,11 @@ namespace Primal.Gameplay
     /// archer's machine; hits go through the same path as melee blows. A slingshot's stone flies the same way but never
     /// sticks: it drops to the ground where it struck as an ordinary loose stone, and is lost if it struck flesh.
     /// </summary>
-    public sealed class ArrowShot : MonoBehaviour
+    public sealed class ArrowShot : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) => position += by;
+
         public const float Speed = 56, Gravity = 6, Flight = 8, Lifetime = 300, Tip = .46f, Sink = .1f; // Speed: full draw. Tip: grip to point, Sink: how deep it buries, metres
         const float StoneSpeed = 38, StoneScale = .35f; // a pebble, against the fist-sized item
         /// <summary>Metres per second off a full draw.</summary>

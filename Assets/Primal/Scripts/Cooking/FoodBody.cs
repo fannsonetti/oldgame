@@ -8,8 +8,11 @@ namespace Primal.Gameplay
     /// same bones), so it hangs, lies and flops as one body, and each part can be targeted and taken off. It can be held
     /// rigid (on the spit, on a shoulder) or left to physics until it comes to rest, when it is frozen where it lies.
     /// </summary>
-    public sealed class FoodBody : MonoBehaviour
+    public sealed class FoodBody : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { foreach (var p in parts) { p.tip += by; p.was += by; } }
+
         public const float SettleSpeed = .07f, SettleSpin = .8f, SettleTime = .6f, Timeout = 9;
         public FoodData food;
         /// <summary>The record this shows, or 0.</summary>

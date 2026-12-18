@@ -46,7 +46,7 @@ namespace Primal.WorldGen
         /// equator and in middle latitudes, and the wind comes from the east in the tropics and from the west beyond them.</summary>
         static byte[] Rainfall(WorldPlan p, CancellationToken cancel)
         {
-            int seed = GenNoise.Stream(p.Seed, Rain); double globe = p.Globe, humidity = p.Settings.humidity / 100.0; var rain = new byte[p.Cells];
+            int seed = GenNoise.Stream(p.Seed, Rain); double globe = p.Globe, humidity = (p.Settings.Hybrid ? 50 + p.Settings.moistureOffset : p.Settings.humidity) / 100.0; var rain = new byte[p.Cells];
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
@@ -66,7 +66,7 @@ namespace Primal.WorldGen
                     }
                     double band = p.Flat ? 0 : .14 * (1 - Smooth(0, .3, north)) - .15 * (1 - Smooth(0, .22, Math.Abs(north - .45))) + .07 * (1 - Smooth(0, .25, Math.Abs(north - .78))) - .06 * Smooth(.88, 1, north);
                     double coast = 1 / (1 + p.ShoreMetres(i) / 900), v = .27 + .34 * coast + band + Math.Min(.2, climb * .004) - Math.Min(.38, above * .0045)
-                        + (p.Flat ? .62 : .34) * GenNoise.Fbm(seed, x * globe / 1400, y * globe / 1400, z * globe / 1400, 3) + (humidity - .5) * 1.0;
+                        + (p.Flat || p.Settings.Hybrid ? .62 : .34) * GenNoise.Fbm(seed, x * globe / 1400, y * globe / 1400, z * globe / 1400, 3) + (humidity - .5) * 1.0;
                     rain[i] = (byte)(Clamp01(v) * 255);
                 }
             });
@@ -162,7 +162,7 @@ namespace Primal.WorldGen
                         int j = p.Step(i, dx, dz); if (p.IsLake(j)) floor[i] = Math.Max(floor[i], p.water[j]);
                     }
             }
-            if (p.Flat) Prune(p, order, land);
+            if (p.Flat || p.Settings.Hybrid) Prune(p, order, land);
             for (int k = land - 1; k >= 0; k--) // upstream first: a surface is never above the one it comes from
             {
                 int i = order[k], d = p.down[i];

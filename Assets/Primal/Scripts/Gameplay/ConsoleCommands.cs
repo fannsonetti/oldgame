@@ -29,6 +29,7 @@ namespace Primal.Gameplay
             S("summon", "[animal] [x y z] [count]"), S("thirst", "[0-100]"), S("tp", "[x] [z]"),
             S("freecam", "fly the camera, again to return"), S("gamemode", "[creative|survival]"), S("settime", "[hour 0-24]"),
             S("settimescale", "[0.05-10]"), S("setmovespeed", "[number]"), S("setjumpforce", "[number]"),
+            S("fly", "toggle flying"), S("flyspeed", "[0-500]"),
             S("revealmap", "[biome]"), S("research", "[all|reset|engram|discovery]"),
             S("weather", "[set kind secs|next|pause|auto|cover|thickness|rain|wind|quality]"),
             S("setweather", "[kind] [local] [secs] | auto | info"),
@@ -77,6 +78,7 @@ namespace Primal.Gameplay
             "parts: all, or a list like head,torso,leftarm,rightarm,leftleg,rightleg",
             "gamemode creative|survival    setmovespeed 1    setjumpforce 1    (1 is normal)",
             "freecam    settime 0-24    settimescale 1",
+            "fly    flyspeed 0-500 (metres a second; jump up, crouch down)",
             "revealmap [biome]    (no biome: the whole map)",
             "weather    weather set clear|partlycloudy|overcast|lightrain|heavyrain|thunderstorm|fog|snow [seconds]",
             "weather next|pause|auto    weather cover|thickness|rain 0-1|auto    weather wind degrees m/s|auto    weather quality 0-2|auto",
@@ -285,6 +287,10 @@ namespace Primal.Gameplay
                 float min = o.verb == "settimescale" ? .05f : 0, max = o.verb == "settime" ? 24 : 10;
                 if (args.Count != 1 || !Number(args[0], out o.amount) || o.amount < min || o.amount > max) { error = usage; return false; }
             }
+            else if (o.verb == "flyspeed")
+            {
+                if (args.Count != 1 || !Number(args[0], out o.amount) || o.amount < 0 || o.amount > 500) { error = usage; return false; }
+            }
             else if (o.verb == "revealmap")
             {
                 int region = -1;
@@ -447,6 +453,14 @@ namespace Primal.Gameplay
                     if (!target.TryGetComponent(out PlayerMotor body)) return $"{name} cannot move.";
                     if (order.verb == "setmovespeed") body.speedScale = order.amount; else body.jumpScale = order.amount;
                     return $"{name}: {(order.verb == "setmovespeed" ? "move speed" : "jump force")} x{order.amount:0.##}.";
+                case "fly":
+                    if (!target.TryGetComponent(out PlayerMotor flier)) return $"{name} cannot fly.";
+                    flier.flying = !flier.flying; flier.flyVelocity = Vector3.zero;
+                    return $"{name}: {(flier.flying ? "flying" : "walking")}.";
+                case "flyspeed":
+                    if (!target.TryGetComponent(out PlayerMotor flyer)) return $"{name} cannot fly.";
+                    flyer.flySpeed = order.amount;
+                    return $"{name}: fly speed {order.amount:0.#} m/s.";
                 case "damage":
                     foreach (var part in order.parts) health.ApplyDamage(part, order.amount / scale);
                     return $"Damaged {name}: {where} by {order.amount:0.#}.";

@@ -167,6 +167,8 @@ namespace Primal.Gameplay
     [System.Serializable] public sealed class TimberRecord
     {
         public int id; public TimberData data; public Vector3 at; public Quaternion turn;
+        /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
+        public Primal.Planet.Place place;
         public float crownStart, full;
         public bool stump, upright, giant, settled;
         /// <summary>Its branches were still on, and had leaves. They come back as the sticks and thatch they were worth.</summary>
@@ -181,8 +183,11 @@ namespace Primal.Gameplay
     /// from it keeps the same transform and the same surface. A loose piece moves under physics until it lies still on
     /// something, then turns kinematic; only then can it be cut or picked up.
     /// </summary>
-    public sealed class TimberPiece : MonoBehaviour
+    public sealed class TimberPiece : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { restFrom += by; restTo += by; previousA += by; previousB += by; }
+
         public int id; public TimberYard yard; public bool stump;
         public float r0, r1, height, crownStart, y0, y1;
         /// <summary>A stump's height as cut, before it is beaten down.</summary>
@@ -784,6 +789,19 @@ namespace Primal.Gameplay
         {
             if (!pieces.TryGetValue(id, out var p) || !Finite(position)) return;
             p.RestAt(position, Quaternion.Normalize(rotation)); Offer(p);
+        }
+
+        /// <summary>Planets: a piece that has come round the planet since it was dropped moves to its nearest copy, with its pickup or stump.</summary>
+        public void Recopy()
+        {
+            foreach (var p in pieces.Values)
+            {
+                if (!p || !World.Current.Recopy(p.transform.position, out var m)) continue;
+                var was = p.transform.position;
+                p.transform.SetPositionAndRotation(m.to, m.Rotation(p.transform.rotation));
+                p.OriginMoved(m.to - was);
+                foreach (var s in field.sources) if (s.timber == p) s.position = m.Point(s.position);
+            }
         }
 
         /// <summary>A piece's pickup, offering it now if it has not come to rest here yet.</summary>

@@ -8,8 +8,11 @@ namespace Primal.Gameplay
     /// Dents a private copy of the rock inward where each blow lands and paints cracks round it (PS1 Lit, _Crack*).
     /// Shared scatter prototypes and materials stay untouched.
     /// </summary>
-    public sealed class StoneDamage : MonoBehaviour
+    public sealed class StoneDamage : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) => rest += by;
+
         const int MaxCracks = 4; // crack sites; later blows nearby lengthen one instead of laying another over it
         // the rock texture runs 64 texels to a mesh unit, and the cracks are drawn on the same grid
         const float RockTexels = 64, CrackReach = 1;

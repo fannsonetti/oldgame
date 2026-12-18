@@ -60,11 +60,11 @@ namespace Primal.Gameplay
             Physics.SyncTransforms();
             CreateTestWorldBoundary();
             if (environment) { ResourceNodes = new GameObject("Resource Field").AddComponent<ResourceField>(); ResourceNodes.transform.SetParent(transform, false); ResourceNodes.clock = clock; ResourceNodes.yieldScale = Rules.yield; ResourceNodes.regrowSeconds *= Rules.regrow; ResourceNodes.Build(environment); }
-            if (ResourceNodes && environment.harvestable && Terrain.activeTerrain)
+            if (ResourceNodes && environment.harvestable && World.Current.Single)
             {
                 var arrival = spawnPoints != null && spawnPoints.Length > 0 && spawnPoints[0] ? spawnPoints[0].position : environment.transform.position;
                 Scatter = new GameObject("World Scatter").AddComponent<WorldScatter>(); Scatter.transform.SetParent(transform, false);
-                Scatter.Begin(this, environment, ResourceNodes, Terrain.activeTerrain, arrival);
+                Scatter.Begin(this, environment, ResourceNodes, World.Current.Single, arrival);
                 Physics.SyncTransforms();
             }
             if (ResourceNodes) { Animals = new GameObject("Animal Field").AddComponent<AnimalField>(); Animals.transform.SetParent(transform, false); Animals.Begin(this, ResourceNodes); }
@@ -77,7 +77,7 @@ namespace Primal.Gameplay
             Food.Begin(this);
             Farm = new GameObject("Farm").AddComponent<FarmWorld>(); Farm.transform.SetParent(transform, false);
             if (mirrors) Farm.Request = op => { };
-            Farm.Begin(this, Terrain.activeTerrain);
+            Farm.Begin(this, World.Current.Single);
             SaveSystem.Current?.Dress(); // however this world was entered, nobody arrives without their starting clothes
             Ready = true;
             // TEMP: bruiser spawn disabled. Re-enable by restoring this call.
@@ -227,14 +227,31 @@ namespace Primal.Gameplay
             // landmarks: the file gets the live state, while the copy in memory keeps the session's start, which a guest joining
             // later receives and replays this session's blows onto
             var landmarksAtStart = save.landmarks; var looseAtStart = save.loose; var timberAtStart = save.timber; int nextTimberAtStart = save.nextTimber; var spentAtStart = save.spent;
-            if (ResourceNodes && Scatter && HasWorldAuthority && World.Current.Generated)
-            { save.timber = ResourceNodes.Timber.Capture(); save.nextTimber = ResourceNodes.Timber.NextId; save.spent = Scatter.CaptureSpent(); }
+            if (ResourceNodes && HasWorldAuthority && World.Current.Generated)
+            { save.timber = ResourceNodes.Timber.Capture(); save.nextTimber = ResourceNodes.Timber.NextId; if (Scatter) save.spent = Scatter.CaptureSpent(); }
             if (ResourceNodes && HasWorldAuthority) save.loose = ResourceNodes.CaptureLoose(); // the same for loose stacks
             if (ResourceNodes && ResourceNodes.Landmarks && HasWorldAuthority) save.landmarks = ResourceNodes.Landmarks.Capture();
             if (Animals && HasWorldAuthority) save.animals = Animals.Capture();
+            World.Current.Stamp(save); // a planet's records carry canonical places in the file
             try { SaveSystem.Write(save); } catch (System.Exception e) { Debug.LogError("[Primal] Could not save world: " + e.Message); }
             finally { save.landmarks = landmarksAtStart; save.loose = looseAtStart; save.timber = timberAtStart; save.nextTimber = nextTimberAtStart; save.spent = spentAtStart; }
         }
+        /// <summary>
+        /// Planets: the origin moved by this much and the scene with it (see OriginShift). Each world system moves the positions it keeps
+        /// and its indexes, and whatever has come round the planet goes to the copy of its place nearest the players, the camp and its
+        /// spawn points with it. Runs after every component has heard of the move, so animals and timber have already moved theirs.
+        /// </summary>
+        public void RecordsMoved(Vector3 by)
+        {
+            if (Buildings) Buildings.OriginMoved(by);
+            if (ResourceNodes && ResourceNodes.OriginMoved(by, out var camp) && spawnPoints != null)
+                foreach (var p in spawnPoints) if (p) p.SetPositionAndRotation(camp.Point(p.position), camp.Rotation(p.rotation));
+            if (Food) Food.OriginMoved(by);
+            if (Farm) Farm.OriginMoved(by);
+            if (Animals) Animals.Recopy();
+            Physics.SyncTransforms();
+        }
+
         internal PlayerRest Rest(int slot) => rests.TryGetValue(slot, out var rest) ? rest : null;
 
         internal void RequestRest(PlayerRest player, uint bed)
@@ -356,9 +373,9 @@ namespace Primal.Gameplay
 void CreateTestWorldBoundary()
         {
             // Walls at the open-world terrain's edges; without one, the old test square around the campsite.
-            var world = Terrain.activeTerrain;
+            if (World.Current.Endless) return;
             Vector3 centre, size;
-            if (world) { var b = world.terrainData.bounds; centre = world.transform.position + b.center; size = b.size; }
+            if (World.Current.Extent(out var b)) { centre = b.center; size = b.size; }
             else if (environment) { centre = environment.transform.position + Vector3.up * 20; size = new Vector3(164, 80, 164); }
             else return;
             for(int i=0;i<4;i++)

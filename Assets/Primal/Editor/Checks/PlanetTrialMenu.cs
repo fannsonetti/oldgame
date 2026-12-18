@@ -12,14 +12,16 @@ namespace Primal.EditorTools
         public const string Playable = "Builds/PrimalPlanet/Primal.exe";
         public const string Program = "Builds/PlanetPrototype/PlanetPrototype.exe";
 
-        static void Play(string trial, int size, int seed = 1)
+        static void Play(string trial, int size, int seed = 1, string world = "")
         {
             if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            SessionState.SetString("Planet.planet", trial); SessionState.SetString("Planet.size", size.ToString()); SessionState.SetString("Planet.seed", seed.ToString()); EditorSceneManager.OpenScene(Scene); EditorApplication.EnterPlaymode();
+            SessionState.SetString("Planet.planet", trial); SessionState.SetString("Planet.size", size.ToString()); SessionState.SetString("Planet.seed", seed.ToString()); SessionState.SetString("Planet.world", world); EditorSceneManager.OpenScene(Scene); EditorApplication.EnterPlaymode();
         }
 
         [MenuItem("PRIMAL/World/Play Planet Prototype")] static void Try() => Play("", 16);
         [MenuItem("PRIMAL/World/Try Walking Round a Planet (4 km2)")] static void Walk() => Play("walk", 4, 3);
+        [MenuItem("PRIMAL/World/Play Procedural Planet")] static void TryProcedural() => Play("", 128, 2, "procedural");
+        [MenuItem("PRIMAL/World/Try Walking Round a Procedural Planet (4 km2)")] static void WalkProcedural() => Play("walk", 4, 3, "procedural");
 
         /// <summary>The main menu and the looping planet without the handcrafted map, small enough to hand to a friend.</summary>
         [MenuItem("PRIMAL/World/Build Menu and Planet")]

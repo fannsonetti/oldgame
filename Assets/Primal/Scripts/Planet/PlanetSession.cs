@@ -14,7 +14,7 @@ namespace Primal.Planet
     public sealed class PlanetSession : MonoBehaviour, ILiveWorld
     {
         // Message types of the prototype, after the game's own.
-        const byte Walks = 60, Joined = 61, FellAsk = 62, Felled = 63, PutAsk = 64, Put = 65, Moving = 66, Away = 67, HitAsk = 68, HitYou = 69, Push = 70, Left = 71, Match = 72, Phase = 73, Say = 74, Here = 75;
+        const byte Walks = 60, Joined = 61, FellAsk = 62, Felled = 63, PutAsk = 64, Put = 65, Moving = 66, Away = 67, HitAsk = 68, HitYou = 69, Push = 70, Left = 71, Match = 72, Phase = 73, Say = 74, Here = 75, Tide = 76;
         // Players are heard often from a little further than they are seen, so nobody comes into sight at an old place.
         const float Often = 1f / 15, Seldom = .5f, Near = PlanetWorld.ShownWithin + 80, Interest = 300, Reach = 4;
 
@@ -76,7 +76,10 @@ namespace Primal.Planet
             if (building != null && building.IsFaulted) { Debug.LogException(building.Exception); building = null; Problem = "The planet could not be made."; }
             if (building != null && building.IsCompleted)
             {
-                var plan = building.Result; building = null; BuildMs = clock.Elapsed.TotalMilliseconds; Checksum = plan.Checksum; opened = proto.Open(plan); World.Authority = Host; Party = net ? net.BindWorld(this) : new[] { me, null, null, null, null }; bound = true; saveAt = Time.unscaledTime + 60;
+                var plan = building.Result; building = null; BuildMs = clock.Elapsed.TotalMilliseconds; Checksum = plan.Checksum;
+                // Everything saved or sent names places on this very land. On any other land it would mean nothing, so a world is never opened on one.
+                string land = Checksum.ToString("x16"); if (string.IsNullOrEmpty(entered.land)) { if (Host) entered.land = land; } else if (entered.land != land) { Problem = "This world's land comes out differently in this version of the game, so it cannot be entered."; Debug.LogError("[Planet] Made " + land + ", but the world was made as " + entered.land); return; }
+                opened = proto.Open(plan); World.Authority = Host; Party = net ? net.BindWorld(this) : new[] { me, null, null, null, null }; bound = true; saveAt = Time.unscaledTime + 60;
                 if (Host) { if (PlanetPrototype.Option("load") == "1" && File.Exists(StateFile)) World.Restore(JsonUtility.FromJson<PlanetState>(File.ReadAllText(StateFile))); if (!Lobby && entered.planet != null) World.Restore(entered.planet); World.Felled += id => Tell(Felled, w => w.Write(id)); World.Placed += t => Tell(Put, w => Write(w, t)); proto.Arrive(me, World.Left(me, out var was) || World.Left("local", out was) ? was : (Place?)null); }
                 while (early.Count > 0) { var (from, data) = early.Dequeue(); using var r = new BinaryReader(new MemoryStream(data)); Hear(from, r.ReadByte(), r); }
             }
@@ -102,6 +105,7 @@ namespace Primal.Planet
         /// <summary>Every player hears often of players and moving things near them and seldom of players far away; of far things not at all.</summary>
         void HostTell(bool slow)
         {
+            if (slow) { double sea = World.SeaTime; foreach (var p in World.Players) if (!p.Local) net.Send(p.Id, Tide, w => w.Write(sea), false); }
             foreach (var to in World.Players)
             {
                 if (to.Local) continue; var about = World.Players.FindAll(p => p != to && (slow || Apart(p.Place, to.Place) < Near)); if (about.Count > 0) net.Send(to.Id, Walks, w => { w.Write((byte)about.Count); foreach (var p in about) Write(w, p); }, false);
@@ -148,7 +152,7 @@ namespace Primal.Planet
         // ------------------------------------------------------------------ hearing
         void Hear(string from, byte type, BinaryReader r)
         {
-            if (type < Walks || type > Here) return; if (World == null || !bound) { early.Enqueue((from, ((MemoryStream)r.BaseStream).ToArray())); return; }
+            if (type < Walks || type > Tide) return; if (World == null || !bound) { early.Enqueue((from, ((MemoryStream)r.BaseStream).ToArray())); return; }
             if (Host) HostHear(from, type, r); else GuestHear(type, r);
         }
 
@@ -191,6 +195,7 @@ namespace Primal.Planet
                 case Moving: { int n = r.ReadUInt16(); MovingSeen = n; for (; n > 0; n--) ReadThing(r).Heard = Time.unscaledTime; break; }
                 case Away: { if (World.Things.TryGetValue(r.ReadInt32(), out var t)) World.Take(t); break; }
                 case HitYou: Hits++; HitBy = r.ReadString(); break;
+                case Tide: World.SetSeaTime(r.ReadDouble()); break;
                 case Left: { int slot = r.ReadByte(); if (Party[slot] != null) World.Remove(World.Find(Party[slot])); Party[slot] = null; break; }
             }
         }

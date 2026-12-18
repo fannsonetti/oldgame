@@ -60,7 +60,7 @@ namespace Primal
             keyboardPreview = false; lastPointer = Input.mousePosition;
             var world = menu.lobby.World; if (world == null) return;
             title.text = world.worldName.ToUpperInvariant();
-            meta.text = $"Day {world.daysSurvived + 1}  ·  {(world.IsPlanet ? "Looping planet" : Difficulty.Of(world.difficulty).name)}{(world.IsProcedural ? $"  ·  Procedural, {world.world.sizeKm2} km²  ·  Seed {world.seed}" : "")}";
+            meta.text = $"Day {world.daysSurvived + 1}  ·  {(world.IsPlanet && !world.IsProcedural ? "Looping planet" : Difficulty.Of(world.difficulty).name)}{(world.IsProcedural ? $"  ·  Procedural, {world.world.sizeKm2} km²  ·  Seed {world.seed}" : "")}";
             var saved = world.Find(menu.lobby.LocalId);
             isReturning = saved != null;
             if (isReturning) menu.lobby.SetAppearance(saved.character, saved.appearance);

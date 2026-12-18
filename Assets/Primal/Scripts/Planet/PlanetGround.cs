@@ -15,7 +15,7 @@ namespace Primal.Planet
         /// <summary>Water samples along a tile, one per 4 m, and colours along it.</summary>
         public const int WaterSamples = PlanetSurface.Tile / 4 + 1, Colours = PlanetSurface.Tile / 4;
         /// <summary>Metres above the sea of the lowest height a tile can hold, and the range above it.</summary>
-        public const double Lowest = -64, Range = 448;
+        public const double Lowest = -128, Range = 640;
         const int Rough = 80, Rougher = 81, Edge = 82, Bank = 12;
 
         public readonly WorldPlan Plan;

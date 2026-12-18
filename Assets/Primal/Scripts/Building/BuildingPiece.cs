@@ -13,6 +13,8 @@ namespace Primal.Gameplay
     {
         public uint id; public string def;
         public Vector3 position; public Quaternion rotation;
+        /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
+        public Primal.Planet.Place place;
         public int placed, seated; public float health; public bool open;
         [Tooltip("An open door or gate swung toward its front (+z), away from someone who opened it from behind.")] public bool reverse;
         public TimberData[] timber;

@@ -170,7 +170,7 @@ namespace Primal.Planet
                 {
                     int id = (Z * world.Ground.TilesAround + X) * PlanetWorld.TreesPerTile + k; if (world.Gone(id)) continue;
                     int x = 3 + (int)(GenNoise.Unit(seed, id, 0) * (Tile - 6)), z = 3 + (int)(GenNoise.Unit(seed, id, 1) * (Tile - 6)), at = z * PlanetGround.Samples + x; float h = tile.Heights[at];
-                    byte paint = tile.Paint[Mathf.Min(z / 4, PlanetGround.Colours - 1) * PlanetGround.Colours + Mathf.Min(x / 4, PlanetGround.Colours - 1)]; if (h < .6f || paint == Biomes.Riverbed || GenNoise.Unit(seed, id, 2) > Biomes.All[paint].trees + .12f) continue;
+                    byte paint = tile.Paint[Mathf.Min(z / 4, PlanetGround.Colours - 1) * PlanetGround.Colours + Mathf.Min(x / 4, PlanetGround.Colours - 1)]; if (h < .6f || paint == Biomes.Riverbed || GenNoise.Unit(seed, id, 2) > (Biomes.All[paint].trees + .12f) * world.Plan.Settings.vegetation / 100f) continue;
                     if (Mathf.Abs(tile.Heights[at + 1] - tile.Heights[at - 1]) > 1.2f) continue;
                     var tree = UnityEngine.Object.Instantiate(world.TreeModel, Root.transform); tree.name = "Tree " + id; tree.SetActive(true);
                     tree.transform.localPosition = new Vector3(Turned ? Tile - x : x, h - (float)PlanetGround.Lowest, Turned ? Tile - z : z); trees.Add(tree); ids.Add(id);

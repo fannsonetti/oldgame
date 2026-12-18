@@ -16,13 +16,13 @@ namespace Primal.WorldGen
         {
             p.temperature = new byte[p.Cells]; p.moisture = new byte[p.Cells]; p.region = new byte[p.Cells];
             var fresh = Fresh(p); int seed = GenNoise.Stream(p.Seed, Warmth), damp = GenNoise.Stream(p.Seed, Dampness);
-            double globe = p.Globe, warm = p.Settings.temperature / 100.0;
+            double globe = p.Globe, warm = p.Settings.Hybrid ? .5 + p.Settings.temperatureOffset / 45.0 : p.Settings.temperature / 100.0; // 60 °C from coldest to hottest
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
                 {
                     double x = p.dirX[i] * globe, y = p.dirY[i] * globe, z = p.dirZ[i] * globe, s = p.dirZ[i];
-                    double t = (p.Flat ? .56 - .3 * p.Latitude(i) : .95 - .98 * s * s) + (warm - .5) * .75 - Math.Max(0, p.Metres(i)) / 500 + (p.Flat ? .3 : .12) * GenNoise.Fbm(seed, x / 1100, y / 1100, z / 1100, 3);
+                    double t = (p.Flat ? .56 - .3 * p.Latitude(i) : .95 - .98 * s * s) + (warm - .5) * .75 - Math.Max(0, p.Metres(i)) / 500 + (p.Flat ? .3 : p.Settings.Hybrid ? .26 : .12) * GenNoise.Fbm(seed, x / 1100, y / 1100, z / 1100, 3);
                     double m = p.rain[i] / 255.0 + .08 * GenNoise.Fbm(damp, x / 500, y / 500, z / 500, 2); if (fresh != null) m += .16 / (1 + fresh[i] * Unit * WorldPlan.Cell / 60);
                     p.temperature[i] = (byte)(Clamp01(t) * 255); p.moisture[i] = (byte)(Clamp01(m) * 255);
                 }

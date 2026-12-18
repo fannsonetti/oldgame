@@ -9,8 +9,11 @@ namespace Primal.Gameplay
     /// </summary>
     // before PlayerBuilder, which asks whether the hands are already spoken for
     [DefaultExecutionOrder(-55)]
-    public sealed class PlayerFarmer : MonoBehaviour
+    public sealed class PlayerFarmer : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) => jobAt += by;
+
         const float InteractReach = 3.2f;
         public static PlayerFarmer Local { get; private set; }
         public bool ClaimsInteract { get; private set; }

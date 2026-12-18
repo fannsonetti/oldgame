@@ -11,8 +11,11 @@ namespace Primal.Gameplay
     /// </summary>
     // after the camera has moved this frame
     [DefaultExecutionOrder(1000)]
-    public sealed class WorldMarkers : MonoBehaviour
+    public sealed class WorldMarkers : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { foreach (var n in numbers) n.point += by; hintAt += by; }
+
         const float Life = .9f, Rise = .35f, FadeFrom = .6f, Cap = 26, Gap = 8;
         LocalPlayerInput input; PlayerInteraction hands; Camera view;
         RectTransform tip, cap; Text key, action, reason; CanvasGroup tipFade;

@@ -9,8 +9,11 @@ namespace Primal.Gameplay
     /// item on the ground (saved and shared like any dropped stack), so everything thrown can be picked up again. A spear
     /// or knife that goes in stays in the body until it is drawn out (<see cref="AnatomicalHealth.Embed"/>).
     /// </summary>
-    public sealed class ThrownItem : MonoBehaviour
+    public sealed class ThrownItem : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) => position += by;
+
         public const float Gravity = 9.81f, Flight = 10, Sink = .12f;
         static readonly List<ThrownItem> active = new List<ThrownItem>();
         static uint nextId;

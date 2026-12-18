@@ -13,6 +13,8 @@ namespace Primal.Gameplay
         public uint id, station; public int slot, animal = -1;
         public FoodData food;
         public Vector3 position; public Quaternion rotation = Quaternion.identity;
+        /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
+        public Primal.Planet.Place place;
         /// <summary>Degrees the meat has been rolled on the spit.</summary>
         public float turn;
         public float spitStart, spitWidth;
@@ -399,6 +401,30 @@ namespace Primal.Gameplay
             if (r.animal >= 0 && animals) { var a = animals.Find(r.animal); if (a) animals.Remove(a); }
             Removed?.Invoke(id);
         }
+
+        /// <summary>Planets: the scene moved by this much. Records follow their bodies; one on the ground that has come round the planet
+        /// moves to its nearest copy, and a body left behind by its station's move is laid on it again.</summary>
+        public void OriginMoved(Vector3 by)
+        {
+            foreach (var r in records.Values)
+            {
+                r.position += by; if (r.at != null) for (int i = 0; i < r.at.Length; i++) r.at[i] += by;
+                if (r.animal >= 0) continue; // the animal carries its carcass (AnimalField.Recopy)
+                if (r.station != 0)
+                {
+                    var piece = Piece(r.station);
+                    if (piece && views.TryGetValue(r.id, out var v) && v.body && (v.body.transform.position - piece.transform.position).sqrMagnitude > 100 * 100) Reshow(r.id);
+                    continue;
+                }
+                if (!World.Current.Recopy(r.position, out var m)) continue;
+                r.position = m.to; r.rotation = m.Rotation(r.rotation);
+                if (r.at != null) for (int i = 0; i < r.at.Length; i++) r.at[i] = m.Point(r.at[i]);
+                if (r.turns != null) for (int i = 0; i < r.turns.Length; i++) r.turns[i] = m.Rotation(r.turns[i]);
+                Reshow(r.id);
+            }
+        }
+        /// <summary>Takes a record's body away; the next update makes it again where the record says.</summary>
+        void Reshow(uint id) { if (views.TryGetValue(id, out var v) && v.body) { v.body.gameObject.SetActive(false); Destroy(v.body.gameObject); } views.Remove(id); }
 
         void Drop(uint id)
         {

@@ -95,6 +95,8 @@ namespace Primal.Gameplay
         /// <summary>Whether a piece of timber is a landmark's own: the log or bridge itself, or a notable tree's stump or top.</summary>
         public bool Owns(int piece) => entries.ContainsKey(piece) || entries.TryGetValue(piece - 1, out var e) && e.tree || entries.TryGetValue(piece - 2, out e) && e.tree;
         public Entry Get(int id) => entries.TryGetValue(id, out var e) ? e : null;
+        /// <summary>Planets: the scene moved by this much. Homes and fallen tops follow it.</summary>
+        public void OriginMoved(Vector3 by) { foreach (var e in entries.Values) { e.home += by; if (e.state != null && e.state.felled) e.state.topPosition += by; } }
         double Today => field.clock != null ? field.clock.Day + field.clock.Phase : 0;
 
         public void Build(ResourceField owner)
@@ -153,7 +155,7 @@ namespace Primal.Gameplay
             else
             {
                 var filter = go.GetComponentInChildren<MeshFilter>(); var bounds = filter.GetComponent<Renderer>().bounds;
-                var t = Terrain.activeTerrain; float ground = t ? t.SampleHeight(bounds.center) + t.transform.position.y : bounds.min.y;
+                float ground = World.Current.GroundAt(bounds.center.x, bounds.center.z, out float g) ? g : bounds.min.y;
                 var at = new Vector3(bounds.center.x, Mathf.Clamp(ground, bounds.min.y, bounds.max.y), bounds.center.z);
                 float radius = Mathf.Max(.3f, Mathf.Min(bounds.extents.x, bounds.extents.z));
                 var s = field.RockSource(at, radius, filter.gameObject);
@@ -355,7 +357,7 @@ namespace Primal.Gameplay
                     var damage = s.visual.GetComponent<StoneDamage>(); if (damage) { damage.Apply(0, s.yield); DestroyImmediate(damage); }
                     var move = e.home + offset - root.position; move.y = 0;
                     root.position += move; s.position += move;
-                    if (move != Vector3.zero) { var t = Terrain.activeTerrain; if (t) { float dy = t.SampleHeight(s.position) + t.transform.position.y - s.position.y; root.position += Vector3.up * dy; s.position.y += dy; } }
+                    if (move != Vector3.zero) { if (World.Current.GroundAt(s.position.x, s.position.z, out float g)) { float dy = g - s.position.y; root.position += Vector3.up * dy; s.position.y += dy; } }
                     s.visual.SetActive(true);
                 }
                 e.state = new LandmarkState { id = e.id, regrowths = e.state.regrowths + 1, dx = dx, dz = dz };

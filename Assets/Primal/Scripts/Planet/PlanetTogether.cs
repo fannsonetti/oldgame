@@ -169,7 +169,7 @@ namespace Primal.Planet
         double Gentle(bool seam, double reach, int skip = 0)
         {
             var found = new List<(double steep, double at)>(); int from = (int)(World.Surface.Half * .16), to = (int)(World.Surface.Half * .84);
-            for (int k = from; k < to; k += 16) { double worst = 0; for (int lane = -8; lane <= 8; lane += 4) { double last = double.NaN; for (double s = -reach; s <= reach; s += 2) { double h = seam ? World.Ground.Height(s, k + lane, out _) : World.Ground.Height(k + lane, World.Surface.Half + s, out _); if (!double.IsNaN(last)) worst = Math.Max(worst, Math.Abs(h - last) / 2); if (h < .5) worst += .02; last = h; } } found.Add((worst, k)); }
+            for (int k = from; k < to; k += 16) { double worst = 0, wet = 0; for (int lane = -8; lane <= 8; lane += 4) { double last = double.NaN; for (double s = -reach; s <= reach; s += 2) { double h = seam ? World.Ground.Height(s, k + lane, out _) : World.Ground.Height(k + lane, World.Surface.Half + s, out _); if (!double.IsNaN(last)) worst = Math.Max(worst, Math.Abs(h - last) / 2); if (h < .5) wet += .02; last = h; } } found.Add((worst > .7 ? 1000 + worst : worst + wet, k)); } /* dry ground is nicer, but nobody climbs a wall */
             found.Sort(); return found[Math.Min(skip * 4, found.Count - 1)].at;
         }
 

@@ -23,7 +23,7 @@ namespace Primal.Planet
         public float Yaw, Pitch = 18; Vector3 pivot; bool snap = true; public Vector3 Pivot => pivot;
         /// <summary>True in a world entered from the menu.</summary>
         public bool Played { get; private set; }
-        PauseMenu pause; int visit;
+        PauseMenu pause; int visit; PlanetaryWorld entered;
         public static string Folder = "Temp/PrimalValidation/Planet";
 
         /// <summary>The value after a command line switch, or of the same name set by an editor menu.</summary>
@@ -50,11 +50,12 @@ namespace Primal.Planet
             if (Scripted) gameObject.AddComponent<PlanetTrials>().Begin(this, trial); else { Cursor.lockState = CursorLockMode.Locked; Application.targetFrameRate = 120; }
         }
 
-        public WorldSettings Settings() { var s = WorldSettings.Planet(); s.sizeKm2 = sizeKm2; return s; }
+        /// <summary>Settings of a world made without the menu: the looping planet's, or with "-world procedural" a Procedural planet's.</summary>
+        public WorldSettings Settings() { var s = Option("world") == "procedural" ? WorldSettings.ProceduralPlanet() : WorldSettings.Planet(); s.sizeKm2 = sizeKm2; return s; }
 
         public PlanetWorld Open(WorldPlan plan)
         {
-            World = new GameObject("Planet").AddComponent<PlanetWorld>(); World.groundMaterial = groundMaterial; World.waterMaterial = waterMaterial; World.objectMaterial = objectMaterial; World.playerPrefab = playerPrefab; World.Open(plan);
+            World = new GameObject("Planet").AddComponent<PlanetWorld>(); World.groundMaterial = groundMaterial; World.waterMaterial = waterMaterial; World.objectMaterial = objectMaterial; World.playerPrefab = playerPrefab; World.Open(plan); Primal.World.Enter(entered = new PlanetaryWorld(World));
             World.Shifted += (region, by) => { if (World.Local != null && World.Local.Region == region) { pivot += by; eye.transform.position += by; } }; return World;
         }
 
@@ -71,7 +72,7 @@ namespace Primal.Planet
             return p;
         }
 
-        void OnDestroy() { if (Played) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } }
+        void OnDestroy() { if (entered != null && Primal.World.Current == entered) Primal.World.Enter(null); if (Played) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } }
 
         void Update()
         {

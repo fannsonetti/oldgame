@@ -13,8 +13,11 @@ namespace Primal.Gameplay
     /// </summary>
     // before PlayerInteraction, so the mouse is claimed in the frame it is used
     [DefaultExecutionOrder(-50)]
-    public sealed class PlayerBuilder : MonoBehaviour
+    public sealed class PlayerBuilder : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { aimPoint += by; settingAt += by; }
+
         public const float InteractReach = 3.6f, DismantleTime = 1.5f, HammerStamina = 2, RepairPerHit = .2f, SetTime = .45f, StrikeSlack = .7f;
         public static PlayerBuilder Local { get; private set; }
         Inventory inventory; PlayerInteraction hands; LocalPlayerInput input; AnatomicalHealth health; PlayerStamina stamina; CharacterPresentation body;

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Primal.Gameplay
 {
     /// <summary>aim: face the camera yaw (drawing a bow) instead of the way being walked. attacking: hold the facing the blow was started with. faceView: first person, the body turns with the view; it changes nothing else.</summary>
-    public struct PlayerCommand { public Vector2 move; public float cameraYaw; public bool sprint, jump, crouch, aim, attacking, faceView; }
+    public struct PlayerCommand { public Vector2 move; public float cameraYaw, cameraPitch; public bool sprint, jump, crouch, aim, attacking, faceView; }
     public struct MotorState
     {
         public bool grounded, crouching, sprinting;
@@ -14,7 +14,7 @@ namespace Primal.Gameplay
     [RequireComponent(typeof(CharacterController), typeof(AnatomicalHealth), typeof(PlayerStamina))]
     public sealed class PlayerMotor : MonoBehaviour
     {
-        [Min(0)] public float walkSpeed = 2.8f, sprintSpeed = 6.4f, crouchSpeed = 1.7f;
+        [Min(0)] public float walkSpeed = 1f, sprintSpeed = 6.4f, crouchSpeed = 1.7f;
         [Min(0)] public float acceleration = 19, deceleration = 24, rotationSpeed = 14, jumpHeight = 1.1f;
         public float gravity = -25;
         [Range(0, 1)] public float airControl = .18f;
@@ -25,6 +25,10 @@ namespace Primal.Gameplay
         [System.NonSerialized] public bool Anchored;
         /// <summary>Console multipliers.</summary>
         [System.NonSerialized] public float speedScale = 1, jumpScale = 1;
+        /// <summary>Console fly mode: no falling; jump climbs, crouch drops. flySpeed in metres a second.</summary>
+        [System.NonSerialized] public bool flying;
+        [System.NonSerialized] public float flySpeed = 10;
+        internal Vector3 flyVelocity;
         public bool Grounded { get; private set; }
         public bool Crouching { get; private set; }
         public bool Sprinting { get; private set; }
@@ -77,7 +81,7 @@ namespace Primal.Gameplay
             if(float.IsNaN(command.cameraYaw)||float.IsInfinity(command.cameraYaw)||float.IsNaN(command.move.x)||float.IsInfinity(command.move.x)||float.IsNaN(command.move.y)||float.IsInfinity(command.move.y)) command=default;
             // equal steps: a leftover of microseconds would measure the speed over less than a position can hold
             dt = Mathf.Min(dt, 1); int steps = Mathf.CeilToInt(dt * 60);
-            for (int i = 0; i < steps; i++) { SimulateStep(command, dt / steps); command.jump = false; }
+            for (int i = 0; i < steps; i++) { SimulateStep(command, dt / steps); if (!flying) command.jump = false; } // flying holds jump for every step
         }
         void SimulateStep(PlayerCommand command, float dt)
         {
@@ -106,6 +110,21 @@ namespace Primal.Gameplay
             var direction = Quaternion.Euler(0, command.cameraYaw, 0) * new Vector3(command.move.x, 0, command.move.y);
             direction = Vector3.ClampMagnitude(direction, 1);
             MoveDirection=direction;
+            if (flying && !Carried)
+            {
+                // the view's pitch and yaw give the way; jump climbs, crouch drops; speed eases in and out
+                var look = Quaternion.Euler(command.cameraPitch, command.cameraYaw, 0) * new Vector3(command.move.x, 0, command.move.y);
+                var want = Vector3.ClampMagnitude(look, 1) * flySpeed;
+                want.y += ((command.jump ? 1 : 0) - (command.crouch ? 1 : 0)) * flySpeed;
+                want = Vector3.ClampMagnitude(want, flySpeed);
+                flyVelocity = Vector3.MoveTowards(flyVelocity, want, flySpeed * 4 * dt);
+                Vector3 start = transform.position;
+                controller.Move(flyVelocity * dt);
+                ActualVelocity = (transform.position - start) / dt; PlanarAcceleration = Vector3.zero; Speed = Vector3.ProjectOnPlane(ActualVelocity, Vector3.up).magnitude;
+                velocity = Vector3.zero; Grounded = false; Sprinting = false; DesiredVelocity = want;
+                if (!health.IsIncapacitated) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, command.cameraYaw, 0), 1 - Mathf.Exp(-rotationSpeed * dt));
+                return;
+            }
             if (!inventory) inventory = GetComponent<Inventory>();
             bool carryingLog = inventory && inventory.Hauling;
             float burden = Anatomy.Burden(inventory); stamina.burden = burden; // heavy armour: slower, lower jumps, costlier effort

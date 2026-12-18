@@ -33,6 +33,8 @@ namespace Primal.Planet
         [Serializable] public struct Item { public int id, kind; public double x, z; public float y, yaw; }
         [Serializable] public struct Person { public string id; public double x, z; public float y, yaw; }
         public List<int> gone = new List<int>(); public List<Item> things = new List<Item>(); public List<Person> people = new List<Person>(); public int nextThing = 1;
+        /// <summary>The game's own records (buildings, food, timber, loose stacks, animals, farm plots) carry canonical places: see <see cref="PlanetRecords"/>.</summary>
+        public bool placed;
     }
 
     /// <summary>
@@ -72,10 +74,38 @@ namespace Primal.Planet
         readonly HashSet<int> gone = new HashSet<int>(); readonly Dictionary<string, Place> absent = new Dictionary<string, Place>(); readonly List<Vector3> points = new List<Vector3>(); int nextThing = 1; float regroupAt, viewsAt; Material[] looks;
         public int PatchBudget = 2;
 
+        // ------------------------------------------------------------------ the sea
+        public SeaWaves Waves { get; private set; }
+        /// <summary>Seconds on the sea's clock, which a guest sets by the host's so that waves agree.</summary>
+        public double SeaTime => Time.unscaledTimeAsDouble + seaAhead;
+        double seaAhead; PlanetSea sea;
+        public void SetSeaTime(double hosts) { double off = hosts - SeaTime; seaAhead += Math.Abs(off) > 1 ? off : off * .2; }
+
+        /// <summary>The region a local point belongs to, or null.</summary>
+        public PlanetRegion RegionAt(Vector3 local) => Regions.Find(r => Flat(local - r.Frame.Bay) < BaySpacing / 2);
+
+        /// <summary>World height of the sea at a local point, waves included. Anything that swims or floats asks here.</summary>
+        public float SeaAt(Vector3 local)
+        {
+            var region = RegionAt(local); if (region == null) return (float)WorldPlan.SeaLevel; var p = region.Frame.Plane(local);
+            return (float)WorldPlan.SeaLevel + Waves.Height(SeaWaves.Solid(Surface, p.x, p.z), SeaWaves.Strength(-Ground.Height(p.x, p.z, out _)), SeaTime);
+        }
+
+        /// <summary>Host: loose bodies float.</summary>
+        void FixedUpdate()
+        {
+            if (Plan == null || !Authority) return;
+            foreach (var t in Things.Values)
+            {
+                if (!t.Body || t.Body.isKinematic) continue; var at = t.Body.position; if (at.y > WorldPlan.SeaLevel + 2) continue;
+                float under = Mathf.Clamp01(SeaAt(at) - at.y + .5f); if (under > 0) t.Body.AddForce((-Physics.gravity * 1.6f - t.Body.velocity * 1.5f) * under, ForceMode.Acceleration);
+            }
+        }
+
         // ------------------------------------------------------------------ opening
         public void Open(WorldPlan plan)
         {
-            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground);
+            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); Waves = new SeaWaves(plan.Seed);
             // Five players in a row must not be able to close a ring round the planet, or one copy of the ground could not hold them all.
             Part = Mathf.Min(760, plan.Surface.Period / 5f - 8); Meet = Part * .74f;
             Material Look(float r, float g, float b) => new Material(objectMaterial) { color = new Color(r, g, b) };
@@ -121,6 +151,26 @@ namespace Primal.Planet
             p.Body = go.transform; Players.Add(p); Draw(); return p;
         }
 
+        /// <summary>Makes a body the game has spawned already this machine's player, in the region it stands in. Its own input moves it.</summary>
+        public PlanetPlayer Adopt(string id, PlayerMotor motor)
+        {
+            var at = motor.transform.position; var region = RegionAt(at) ?? (Regions.Count > 0 ? Regions[0] : NewRegion(0, 0));
+            var p = new PlanetPlayer { Id = id, Local = true, Region = region, Body = motor.transform, Motor = motor, Heard = Time.unscaledTime, Place = region.Frame.Canonical(at, motor.transform.eulerAngles.y) };
+            Local = p; Players.Add(p); Draw(); return p;
+        }
+
+        /// <summary>
+        /// Opens a region round a canonical place and builds the ground there before returning, for a scene that sets things on it as it
+        /// loads. Gives up after <paramref name="seconds"/>; streaming then goes on as usual once a player stands there.
+        /// </summary>
+        public PlanetRegion Prepare(double x, double z, float seconds)
+        {
+            var region = NewRegion(x, z); var around = new List<Vector3> { region.Frame.Local(new Place { x = x, z = z }, region.Frame.Bay, out _) };
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (region.Stream(around, 64) > 0 && clock.Elapsed.TotalSeconds < seconds) System.Threading.Thread.Sleep(2);
+            Draw(); return region;
+        }
+
         public void Remove(PlanetPlayer p) { if (p == null || !Players.Remove(p)) return; absent[p.Id] = p.Place; if (p.Body) Destroy(p.Body.gameObject); if (p == Local) Local = null; CloseEmpty(); }
         public PlanetPlayer Find(string id) => Players.Find(p => p.Id == id);
 
@@ -144,6 +194,7 @@ namespace Primal.Planet
             foreach (var p in Players) if (p.Region == region) Carry(p, p.At + by, p.Body.rotation);
             foreach (var t in Things.Values) if (t.View && t.Region == region) { t.View.transform.position += by; }
             if (view && Local != null && Local.Region == region) { view.transform.position += by; viewCentre += by; }
+            if (nextRegion == region) nextCentre += by; if (sea) sea.Shift(region, by);
             Physics.SyncTransforms(); Shifted?.Invoke(region, by);
         }
 
@@ -175,6 +226,7 @@ namespace Primal.Planet
             Missing = 0; int budget = PatchBudget;
             foreach (var r in Regions)
             {
+                if (!Streaming && Local != null && r == Local.Region) { if (r.Patches > 0) r.Stream(nowhere, 0); continue; } // too high for ground: nothing stays loaded behind
                 points.Clear(); foreach (var p in Players) { if (p.Region == r && (Authority || p.Local)) points.Add(p.At); else if (p.next == r) points.Add(Arrival(p)); }
                 if (points.Count > 0) Missing += r.Stream(points, budget);
             }
@@ -223,7 +275,8 @@ namespace Primal.Planet
         /// <summary>Gives every group of players that are near each other one region. The local player's region never changes.</summary>
         void Regroup()
         {
-            int n = Players.Count; var group = new int[n]; for (int i = 0; i < n; i++) group[i] = i;
+            int n = Players.Count; if (n == 0) return; // a region prepared before its player arrives is kept
+            var group = new int[n]; for (int i = 0; i < n; i++) group[i] = i;
             for (int i = 0; i < n; i++)
                 for (int j = i + 1; j < n; j++)
                 {
@@ -255,7 +308,22 @@ namespace Primal.Planet
 
         void CloseEmpty() { for (int i = Regions.Count - 1; i >= 0; i--) { var r = Regions[i]; if (!Players.Exists(p => p.Region == r || p.next == r)) Drop(r); } }
         void Drop(PlanetRegion r) { foreach (var t in Things.Values) if (t.Region == r) Hide(t); Regions.Remove(r); r.Close(); }
-        void Draw() { foreach (var r in Regions) r.Drawn = Local == null || r == Local.Region; }
+        void Draw() { foreach (var r in Regions) r.Drawn = !tilesHidden && (Local == null || r == Local.Region); }
+        bool tilesHidden, farHidden;
+        /// <summary>Hides the streamed ground tiles (not their colliders) while the orbital globe draws the ground in their place. Client-local.</summary>
+        public bool TilesHidden { get => tilesHidden; set { if (tilesHidden == value) return; tilesHidden = value; Draw(); } }
+        /// <summary>Hides the far ground and the flat sea sheet while the orbital globe draws them. Client-local.</summary>
+        public bool FarHidden { get => farHidden; set { if (farHidden == value) return; farHidden = value; if (sea) sea.gameObject.SetActive(!value); if (view) view.SetActive(!value); } }
+        /// <summary>
+        /// False while the local player is too high for ground: the local region drops its tiles and the far ground and sea stop following.
+        /// Turned back on before the descent reaches the ground, so that it streams round wherever the player comes down. Client-local.
+        /// </summary>
+        public bool Streaming = true;
+        /// <summary>Whether the far ground and sea have been built round the local player where it stands now.</summary>
+        public bool FarReady => Local != null && view && viewRegion == Local.Region && Flat(Local.At - viewCentre) < 150;
+        /// <summary>Metres from its middle to the edge of the far ground.</summary>
+        public float FarRadius => viewCells * WorldPlan.Cell;
+        static readonly List<Vector3> nowhere = new List<Vector3>();
 
         // ------------------------------------------------------------------ changes
         public bool Gone(int tree) => gone.Contains(tree);
@@ -345,7 +413,7 @@ namespace Primal.Planet
         }
 
         // ------------------------------------------------------------------ the far ground
-        GameObject view, sea; Mesh viewMesh; Texture2D viewColours; Material viewLook; Vector3 viewCentre; PlanetRegion viewRegion; Task<(Vector3[] points, Vector3[] normals, Color32[] colours)> viewTask; Vector3 nextCentre; PlanetRegion nextRegion;
+        GameObject view; Mesh viewMesh; Texture2D viewColours; Material viewLook; Vector3 viewCentre; PlanetRegion viewRegion; Task<(Vector3[] points, Vector3[] normals, Color32[] colours)> viewTask; Vector3 nextCentre; PlanetRegion nextRegion;
         int viewCells;
         public int ViewsBuilt { get; private set; }
 
@@ -357,9 +425,11 @@ namespace Primal.Planet
             {
                 viewCells = Mathf.Min(88, (int)(Surface.Period * .45f / WorldPlan.Cell)); int n = viewCells * 2; viewMesh = new Mesh { name = "Far ground", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; viewColours = new Texture2D(n, n, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp };
                 view = new GameObject("Far ground"); view.transform.SetParent(transform, false); view.AddComponent<MeshFilter>().sharedMesh = viewMesh; viewLook = new Material(groundMaterial) { mainTexture = viewColours }; view.AddComponent<MeshRenderer>().sharedMaterial = viewLook;
-                sea = Part3(PrimitiveType.Quad, transform, Vector3.zero, Vector3.one * 7000, waterMaterial, false); sea.name = "Sea"; sea.layer = 4; sea.transform.rotation = Quaternion.Euler(90, 0, 0);
+                sea = new GameObject("Sea").AddComponent<PlanetSea>(); sea.transform.SetParent(transform, false); sea.Open(this);
+                if (farHidden) { view.SetActive(false); sea.gameObject.SetActive(false); }
             }
-            sea.transform.position = new Vector3(Local.At.x, (float)WorldPlan.SeaLevel, Local.At.z);
+            if (!Streaming) return;
+            sea.Follow(Local);
             if (viewTask != null && viewTask.IsCompleted)
             {
                 var r = viewTask.Result; viewTask = null;

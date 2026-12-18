@@ -7,8 +7,11 @@ namespace Primal.Gameplay
     /// One living (or dead) animal: its state, its hurtboxes and its physical body. The species' hitbox list doubles
     /// as the ragdoll: one rigidbody per listed bone, kinematic while alive, set loose with the motion it had on death.
     /// </summary>
-    public sealed class Animal : MonoBehaviour
+    public sealed class Animal : MonoBehaviour, IOriginShift
     {
+        /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
+        public void OriginMoved(Vector3 by) { home += by; netPosition += by; pendingPoint += by; brain?.OriginMoved(by); }
+
         public int id;
         public AnimalSpecies species;
         public AnimalAnatomy anatomy;
