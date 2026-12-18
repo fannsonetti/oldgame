@@ -2,7 +2,7 @@
 
 **This is the primary roadmap.** Read it before changing planet code. Other agents work from it; keep it current when a step lands.
 
-Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is `9158a87` on the same branch, also in PR #12. Steps 8 (final ground and water) and 9 (map on M) are implemented and checked on the same branch, also in PR #12. See section 10 for all five. Steps 10 and 11 are pending.
+Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is `9158a87` on the same branch, also in PR #12. Steps 8 (final ground and water) and 9 (map on M) are implemented and checked on the same branch, also in PR #12. See section 10 for all five. Step 10 (Create World previews) is implemented in the working tree, checked in the menu, not committed. Step 11 is pending.
 
 The integration is being done by another agent on a separate computer. Its unpublished work is not in this checkout. Confirmed, experimental, planned and unverified items are labelled in sections 7 to 10. The orbital view is experimental work outside the 11 steps (section 9).
 
@@ -116,7 +116,7 @@ Scene routing is in `MenuController.SceneOf` (line 35): a planet save goes to `G
 
 Three systems are separate. Do not conflate them.
 
-1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10 covers planet previews. Does not use `PlanetMap` yet.
+1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10: a Looping Planet gets the ten sliders and a preview drawn by `PlanetMap` (a globe turned by dragging, or a Mercator map; the four views Natural, Elevation, Biomes, Temperature), with land, sea and lake shares and the area in km². A bounded Procedural world keeps its flat preview. The globe uses `PlanetMap.GlobeTurning`, a lookup in a 1024 × 512 table made once, so it redraws while turned (the in-game polar pages still use `PlanetMap.Globe`).
 2. **In-game Mercator map** (`MapPanel`, `Gameplay/MapPanel.cs`). Step 9: on a planet its pages come from `PlanetMap` (`MapPanelPlanet.cs`).
 3. **Orbital rendering** (`OrbitalView`, `PlanetGlobe`, `OrbitalAltitude`). Runtime view of the planet from above. Experimental.
 
