@@ -1,5 +1,7 @@
 # Looping planet prototype: plan
 
+> **Historical (17 Dec 2026).** This prototype's checks ran and its findings are in `docs/superpowers/specs/2026-12-17-looping-planet-findings.md`. Its "stop after task 6 and ask" gate is past. Current status: `docs/superpowers/plans/2026-12-17-planetary-integration.md`.
+
 **Goal:** prove or disprove the flat looping planet before any gameplay system moves to it.
 
 **Spec:** `docs/superpowers/specs/2026-12-17-looping-planet-design.md`. Executed in one session with checks written first, one commit per task, nothing pushed.

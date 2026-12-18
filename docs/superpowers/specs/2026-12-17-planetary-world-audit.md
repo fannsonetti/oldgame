@@ -1,5 +1,7 @@
 # Procedural planetary world: Stage 1 architecture audit
 
+> **Historical (17 Dec 2026).** Written for `dagsi/planet-in-menu` (`b7b92cd`). Its findings are superseded: the current direction and status are in `docs/superpowers/plans/2026-12-17-planetary-integration.md`. Do not use this as current guidance.
+
 Date: 17 December 2026. Branch `dagsi/planet-in-menu` at `b7b92cd`. Made by reading code and design documents. Nothing was run in Unity.
 
 **(proposed)** marks a choice the specification leaves open. It can be changed at the Stage 2 visual approval.
