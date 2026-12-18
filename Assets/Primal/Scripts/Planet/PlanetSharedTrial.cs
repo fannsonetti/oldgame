@@ -72,6 +72,7 @@ namespace Primal.Planet
             yield return Census("a");
             yield return PickUp();
             yield return HerdAcross();
+            yield return MapMarks();
             // things: the host drops a stone on its own side, p2 one on the half-turned side; everyone finds both by canonical place
             if (me == "host" || me == "p2")
             {
@@ -241,6 +242,25 @@ namespace Primal.Planet
                 foreach (var pair in mine) if (theirs.TryGetValue(pair.Key, out var t)) { found++; worst = Math.Max(worst, Planet.Surface.Distance(pair.Value.x, pair.Value.z, t.x, t.z)); }
                 Check(found == mine.Count && found > 0 && worst < 1.5, $"{id} sees the herd across the seam where the host has it: {found} of {mine.Count}, {worst:0.00} m apart at most");
             }
+        }
+
+        /// <summary>Step 9 on a shared planet: every machine's own map marks its own player on the right land, also on the half-turned side.
+        /// With -mapkeys the host then waits for someone to press the map's real keys and reports what they did.</summary>
+        IEnumerator MapMarks()
+        {
+            var map = FindObjectOfType<MapPanel>(); yield return Until(() => map && map.PagesReady, 60, "The map's pages are drawn"); if (!map || !map.PagesReady) yield break;
+            map.SetOpen(true); yield return null; yield return null; var mark = map.MarkerNow(); var at = Planet.Local.Place; var plan = Planet.Plan;
+            double off = mark.cell < 0 ? -1 : Planet.Surface.Distance(at.x, at.z, plan.Centre(mark.cell).x, plan.Centre(mark.cell).z);
+            Check(off >= 0 && off <= mark.metresPerPixel * 1.5 + WorldPlan.Cell, $"The map marks this player on its own land ({mark.page}, {off:0} m off, {map.CellsExplored} cells explored)");
+            yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Spot($"map-{me}.png")); yield return Rest(1); map.SetOpen(false); yield return null;
+            if (me == "host" && Array.IndexOf(Environment.GetCommandLineArgs(), "-mapkeys") >= 0)
+            {
+                string State() => map.Open ? map.MarkerNow().page : "closed"; string last = State(), all = last; Raise("keys-ready");
+                for (float end = Time.realtimeSinceStartup + 60; Time.realtimeSinceStartup < end && !File.Exists(Flag("keys-sent", "host"));) { if (State() != last) { last = State(); all += " > " + last; } yield return null; }
+                yield return Rest(1); if (State() != last) all += " > " + State();
+                Check(all == "closed > Mercator > North > Mercator > South > Mercator > closed", "M, Right, Left, Q, E, M on a keyboard: " + all);
+            }
+            Raise("mapped"); yield return Until(() => AllRaised("mapped"), 90, "Everyone has looked at the map");
         }
 
         /// <summary>p2, on the half-turned side, picks up the scattered stick, flint or stone nearest it; nobody sees it there afterwards.</summary>

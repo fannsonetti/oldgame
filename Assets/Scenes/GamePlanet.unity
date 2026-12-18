@@ -177,7 +177,17 @@ MonoBehaviour:
   groundMaterial: {fileID: 2100000, guid: 7ac2d9563c8ace744b298f3418e3ad19, type: 2}
   waterMaterial: {fileID: 2100000, guid: 2d42ea2488a527a45a4dca5d2f326078, type: 2}
   objectMaterial: {fileID: 2100000, guid: b18858bcc10ed754b8ea2d1578d9cead, type: 2}
+  terrainMaterial: {fileID: 2100000, guid: 096be8b290d53c945bc8e2f484d68d37, type: 2}
+  seaMaterial: {fileID: 2100000, guid: 6182915c85d81174bae0fb6686ac8d72, type: 2}
+  freshMaterial: {fileID: 2100000, guid: 8467415f90a84b047a53351db491881a, type: 2}
+  iceMaterial: {fileID: 2100000, guid: 22487bf5d6dc2a847945507a0d57e29d, type: 2}
   groundWait: 30
+  orbital:
+    BlendStart: 0.25
+    SpaceStart: 1
+    GlobeStart: 0.15
+    TilesEnd: 0.15
+    FlatRadius: 0.3
   seed: 1
   sizeKm2: 16
 --- !u!1 &285554284

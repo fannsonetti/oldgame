@@ -18,6 +18,7 @@ namespace Primal.Planet
         public CampsiteEnvironment environment;
         public Transform[] spawnPoints;
         public Material groundMaterial, waterMaterial, objectMaterial;
+        [Tooltip("The game's own look; see PlanetWorld.")] public Material terrainMaterial, seaMaterial, freshMaterial, iceMaterial;
         [Tooltip("Seconds the scene may wait for the ground around the start before it goes on without it.")] public float groundWait = 30;
         [Header("Orbital view (prototype, F9 flies)")] public OrbitalAltitude orbital = OrbitalAltitude.Default;
         [Header("Played straight from the editor, without a saved world")]
@@ -56,7 +57,8 @@ namespace Primal.Planet
             if (saved && string.IsNullOrEmpty(save.land)) save.land = LandOf(plan);
 
             Planet = new GameObject("Planet").AddComponent<PlanetWorld>();
-            Planet.groundMaterial = groundMaterial; Planet.waterMaterial = waterMaterial; Planet.objectMaterial = objectMaterial; Planet.Open(plan);
+            Planet.groundMaterial = groundMaterial; Planet.waterMaterial = waterMaterial; Planet.objectMaterial = objectMaterial;
+            Planet.terrainMaterial = terrainMaterial; Planet.seaMaterial = seaMaterial; Planet.freshMaterial = freshMaterial; Planet.iceMaterial = iceMaterial; Planet.Open(plan);
             entered = new PlanetaryWorld(Planet); World.Enter(entered);
             // with a party the game shares the world (SharedWorld); the leader decides about it
             var net = NetworkLobbyService.Instance; if (net && net.Party != null) { Planet.Shared = true; Planet.Authority = net.IsLeader; }

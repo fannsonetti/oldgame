@@ -51,6 +51,10 @@ namespace Primal.Planet
         public const float Drift = 1024, Sight = 190;
         const float BaySpacing = 8192;
         public Material groundMaterial, waterMaterial, objectMaterial; public GameObject playerPrefab;
+        /// <summary>The game's own look: its terrain shader, sea, fresh water and ice. Without them tiles and water use the plain materials above, and nothing freezes.</summary>
+        public Material terrainMaterial, seaMaterial, freshMaterial, iceMaterial;
+        /// <summary>Whether ice is shown, and its colour; background work may read these.</summary>
+        internal bool Freezes; internal Color IceColour;
 
         public WorldPlan Plan { get; private set; }
         public PlanetGround Ground { get; private set; }
@@ -102,8 +106,20 @@ namespace Primal.Planet
         public float SeaAt(Vector3 local)
         {
             var region = RegionAt(local); if (region == null) return (float)WorldPlan.SeaLevel; var p = region.Frame.Plane(local);
-            return (float)WorldPlan.SeaLevel + Waves.Height(SeaWaves.Solid(Surface, p.x, p.z), SeaWaves.Strength(-Ground.Height(p.x, p.z, out _)), SeaTime);
+            return (float)WorldPlan.SeaLevel + Waves.Height(SeaWaves.Solid(Surface, p.x, p.z), WaveStrength(p.x, p.z, Ground.Height(p.x, p.z, out _), out _), SeaTime);
         }
+
+        /// <summary>How high waves stand at a place: less in shallows, none under ice. <paramref name="ice"/> is <see cref="PlanetGround.Frozen"/> there.</summary>
+        internal float WaveStrength(double x, double z, double height, out float ice)
+        {
+            ice = -1; float s = SeaWaves.Strength(-height); if (s <= 0 || !Freezes) return s;
+            ice = Ground.Frozen(x, z, double.NaN); return s * Mathf.Clamp01(-ice * 5);
+        }
+
+        /// <summary>A tile of ground has come into a region.</summary>
+        internal void Grounded(PlanetRegion region, PlanetRegion.Patch patch) { if (sea) sea.Write(region, patch); }
+
+        void OnDestroy() => PlanetSea.Unbind();
 
         /// <summary>Host: loose bodies float.</summary>
         void FixedUpdate()
@@ -119,6 +135,7 @@ namespace Primal.Planet
         // ------------------------------------------------------------------ opening
         public void Open(WorldPlan plan)
         {
+            Freezes = iceMaterial; if (Freezes) IceColour = iceMaterial.color;
             Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); Waves = new SeaWaves(plan.Seed);
             // Five players in a row must not be able to close a ring round the planet, or one copy of the ground could not hold them all.
             Part = Mathf.Min(760, plan.Surface.Period / 5f - 8); Meet = Part * .74f;
@@ -455,7 +472,7 @@ namespace Primal.Planet
             if (!view)
             {
                 viewCells = Mathf.Min(88, (int)(Surface.Period * .45f / WorldPlan.Cell)); int n = viewCells * 2; viewMesh = new Mesh { name = "Far ground", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; viewColours = new Texture2D(n, n, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp };
-                view = new GameObject("Far ground"); view.transform.SetParent(transform, false); view.AddComponent<MeshFilter>().sharedMesh = viewMesh; viewLook = new Material(groundMaterial) { mainTexture = viewColours }; view.AddComponent<MeshRenderer>().sharedMaterial = viewLook;
+                view = new GameObject("Far ground"); view.transform.SetParent(transform, false); view.AddComponent<MeshFilter>().sharedMesh = viewMesh; viewLook = new Material(groundMaterial) { mainTexture = viewColours }; if (terrainMaterial) { viewLook.shader = Shader.Find("Primal/PS1 Lit"); viewLook.SetFloat("_ActorDetail", 1); } view.AddComponent<MeshRenderer>().sharedMaterial = viewLook;
                 sea = new GameObject("Sea").AddComponent<PlanetSea>(); sea.transform.SetParent(transform, false); sea.Open(this);
                 if (farHidden) { view.SetActive(false); sea.gameObject.SetActive(false); }
             }

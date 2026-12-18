@@ -39,7 +39,10 @@ namespace Primal.WorldGen
         static (float x, float z) Share(double x, double y, double z) { var at = shape.Locate(x, y, z); return ((float)(at.x / shape.Period), (float)(at.z / shape.Period)); }
 
         /// <summary>The whole planet between the limits, longitude 0 in the middle. Rows from the south, as textures store them.</summary>
-        public static Color32[] Mercator(WorldPlan p, PreviewMode mode, int width, int height)
+        public static Color32[] Mercator(WorldPlan p, PreviewMode mode, int width, int height) => Mercator(p, mode, width, height, out _);
+
+        /// <summary>As above, and the plan cell under every pixel (the map's own lookup, so a mask kept per cell lines up with it).</summary>
+        public static Color32[] Mercator(WorldPlan p, PreviewMode mode, int width, int height, out int[] cells)
         {
             var places = maps.GetOrAdd((long)width << 32 | (uint)height, _ =>
             {
@@ -47,11 +50,14 @@ namespace Primal.WorldGen
                 Parallel.For(0, height, y => { for (int x = 0; x < width; x++) { var d = FromMap((x + .5) / width, (y + .5) / height); made[y * width + x] = Share(d.x, d.y, d.z); } });
                 return made;
             });
-            return Draw(p, mode, places, width, height, true, y => { double z = FromMap(0, (y + .5) / height).z; return 2 * Math.PI * p.Globe / width * Math.Sqrt(1 - z * z); }, null);
+            return Draw(p, mode, places, width, height, true, y => { double z = FromMap(0, (y + .5) / height).z; return 2 * Math.PI * p.Globe / width * Math.Sqrt(1 - z * z); }, null, out cells);
         }
 
         /// <summary>The planet from outside, with a latitude and longitude in degrees facing the viewer and north up. Clear around it.</summary>
-        public static Color32[] Globe(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude)
+        public static Color32[] Globe(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude) => Globe(p, mode, size, latitude, longitude, out _);
+
+        /// <summary>As above, and the plan cell under every pixel; -1 outside the disc.</summary>
+        public static Color32[] Globe(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude, out int[] cells)
         {
             var places = new (float, float)[size * size]; var light = new float[size * size];
             double lat = latitude * Radians, lon = longitude * Radians, cl = Math.Cos(lat), sl = Math.Sin(lat), co = Math.Cos(lon), so = Math.Sin(lon);
@@ -63,12 +69,12 @@ namespace Primal.WorldGen
                     places[k] = Share(-so * gx - sl * co * gy + cl * co * d, co * gx - sl * so * gy + cl * so * d, cl * gy + sl * d); light[k] = (float)(.4 + .6 * Math.Sqrt(d));
                 }
             });
-            return Draw(p, mode, places, size, size, false, _ => 2 * p.Globe / size, light);
+            return Draw(p, mode, places, size, size, false, _ => 2 * p.Globe / size, light, out cells);
         }
 
-        static Color32[] Draw(WorldPlan p, PreviewMode mode, (float x, float z)[] places, int width, int height, bool wraps, Func<int, double> metresPerPixel, float[] light)
+        static Color32[] Draw(WorldPlan p, PreviewMode mode, (float x, float z)[] places, int width, int height, bool wraps, Func<int, double> metresPerPixel, float[] light, out int[] cellsOut)
         {
-            var cells = new int[places.Length]; double period = p.Surface.Period; var pixels = new Color32[places.Length];
+            var cells = cellsOut = new int[places.Length]; double period = p.Surface.Period; var pixels = new Color32[places.Length];
             Parallel.For(0, height, y => { for (int k = y * width; k < (y + 1) * width; k++) cells[k] = light != null && light[k] < 0 ? -1 : p.Index(places[k].x * period, places[k].z * period); });
             Parallel.For(0, height, y =>
             {

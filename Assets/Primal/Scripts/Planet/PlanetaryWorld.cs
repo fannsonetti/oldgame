@@ -88,6 +88,7 @@ namespace Primal.Planet
             p = region.Frame.Plane(at); return true;
         }
 
+        public override float SeaAt(Vector3 at) => planet ? planet.SeaAt(at) : base.SeaAt(at);
         public override bool TryWater(float x, float z, out float level, out float speed, out bool open)
         {
             level = speed = 0; open = false; var at = new Vector3(x, 0, z); var region = planet ? planet.RegionAt(at) : null; if (region == null) return false;

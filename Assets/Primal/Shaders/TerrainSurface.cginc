@@ -19,6 +19,10 @@ float3 PrimalGroundDetail(float2 uv)
         return tex2D(_Detail,uv).rgb;
     #endif
 }
+// Where ground patterns lie: at world positions, or on a planet's own plane (Primal.Planet.PlanetSea), so that they stay put when its
+// origin moves. xy = plane position of the world's origin, z = 1, or -1 where the plane is turned; zero = world positions.
+float4 _PrimalPlane;
+float2 PrimalPlace(float2 xz) { return _PrimalPlane.z==0 ? xz : xz*_PrimalPlane.z+_PrimalPlane.xy; }
 // Fresh water (Primal.WaterMap): surface height as two bytes in rg, flow speed in b, a = water here (or its margin).
 sampler2D _PrimalWaterMap; float4 _PrimalWaterRect; // x0, z0, 1/width, 1/height (zero = no map)
 // metres of water over a world point (negative: height above the nearby water; -100: no water near)
@@ -80,7 +84,7 @@ float PrimalClump(float2 xz) { return PrimalValueNoise(xz/13+float2(31,17)); }
 // 0 lush .. 1 dry: broad drifts (about 100 m) broken up by smaller ones, plus the Dry Soil and Savanna paint; wetter beside water
 float PrimalDryness(float4 a,float4 e,float3 world,out float riparian)
 {
-    float f=PrimalValueNoise(world.xz/97+float2(17.3,4.1))*.62+PrimalValueNoise(world.xz/29+float2(3.7,41.9))*.38;
+    float f=PrimalValueNoise(PrimalPlace(world.xz)/97+float2(17.3,4.1))*.62+PrimalValueNoise(PrimalPlace(world.xz)/29+float2(3.7,41.9))*.38;
     float speed,depth=PrimalWaterDepth(world,speed);
     riparian=depth>-99 ? 1-smoothstep(.4,3,-depth) : 0;
     float paint=saturate(e.a*1.6+a.b*1.2);
@@ -101,22 +105,22 @@ float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 wo
         float riparian,dry=PrimalDryness(a,e,world,riparian);
         // lush deep green .. olive yellow-green .. sun-bleached straw (relative to the painted colour), then muted a little
         float3 tone=dry<.5 ? lerp(float3(.78,.79,.70),float3(1.04,.94,.82),dry*2) : lerp(float3(1.04,.94,.82),float3(1.4,1.07,.95),dry*2-1);
-        tone*=.9+.2*PrimalValueNoise(world.xz/6.5+float2(9.1,2.3)); // small irregular patches of light and dark
+        tone*=.9+.2*PrimalValueNoise(PrimalPlace(world.xz)/6.5+float2(9.1,2.3)); // small irregular patches of light and dark
         float3 toned=col*tone; toned=lerp(dot(toned,float3(.299,.587,.114)).xxx,toned,.74);
         // flower drifts tint the meadow; the tint grows with distance, where single petals would only read as speckle
-        float bloom=PrimalBloom(world.xz)*saturate((a.g+.6*a.a)*1.5)*(1-.7*dry)*(1-riparian);
+        float bloom=PrimalBloom(PrimalPlace(world.xz))*saturate((a.g+.6*a.a)*1.5)*(1-.7*dry)*(1-riparian);
         float away=saturate((distance(world.xz,_WorldSpaceCameraPos.xz)-20)/70);
-        toned=lerp(toned,PrimalPetal(PrimalPetalHue(world.xz))*.62,bloom*lerp(.05,.2,away));
+        toned=lerp(toned,PrimalPetal(PrimalPetalHue(PrimalPlace(world.xz)))*.62,bloom*lerp(.05,.2,away));
         col=lerp(col,toned,meadow);
     }
-    float cell=PrimalHash(world.xz/_CellSize,7);
+    float cell=PrimalHash(PrimalPlace(world.xz)/_CellSize,7);
     float near=saturate(1-distance(world,_WorldSpaceCameraPos)/60);
     col*=1+(cell-.5)*2*_Variation*near;
     float3 luma=float3(.299,.587,.114);
-    float grain=dot(PrimalGroundDetail(world.xz/_DetailTile),luma)/max(_DetailMean,1e-3);
+    float grain=dot(PrimalGroundDetail(PrimalPlace(world.xz)/_DetailTile),luma)/max(_DetailMean,1e-3);
     col*=lerp(1,grain,_DetailStrength*near);
     float grassy=PrimalGrassCover(a,b,c,d,e);
-    float distant=dot(PrimalGroundDetail(world.xz/(_DetailTile*5)),luma)/max(_DetailMean,1e-3);
+    float distant=dot(PrimalGroundDetail(PrimalPlace(world.xz)/(_DetailTile*5)),luma)/max(_DetailMean,1e-3);
     return col*lerp(1,clamp(distant,.65,1.35),grassy*.22*(1-near));
 }
 // furrowed soil over the ground: ragged where it meets the grass, darkening smoothly from square to square as it is wetted

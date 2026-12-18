@@ -2,7 +2,7 @@
 
 **This is the primary roadmap.** Read it before changing planet code. Other agents work from it; keep it current when a step lands.
 
-Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is implemented on the same branch, not yet committed. See section 10 for all three. Steps 8 to 11 are pending.
+Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is `9158a87` on the same branch, also in PR #12. Steps 8 (final ground and water) and 9 (map on M) are implemented and checked on the same branch, also in PR #12. See section 10 for all five. Steps 10 and 11 are pending.
 
 The integration is being done by another agent on a separate computer. Its unpublished work is not in this checkout. Confirmed, experimental, planned and unverified items are labelled in sections 7 to 10. The orbital view is experimental work outside the 11 steps (section 9).
 
@@ -117,10 +117,10 @@ Scene routing is in `MenuController.SceneOf` (line 35): a planet save goes to `G
 Three systems are separate. Do not conflate them.
 
 1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10 covers planet previews. Does not use `PlanetMap` yet.
-2. **In-game Mercator map** (`MapPanel`, `Gameplay/MapPanel.cs`). Step 9. Does not use `PlanetMap` yet.
+2. **In-game Mercator map** (`MapPanel`, `Gameplay/MapPanel.cs`). Step 9: on a planet its pages come from `PlanetMap` (`MapPanelPlanet.cs`).
 3. **Orbital rendering** (`OrbitalView`, `PlanetGlobe`, `OrbitalAltitude`). Runtime view of the planet from above. Experimental.
 
-`PlanetMap` (`WorldGen/PlanetMap.cs`) is projection and colour code. Its only caller is the editor check tool `Editor/Checks/PlanetPictures.cs`. The earlier statement that `PlanetMap` "draws the globe" for orbital view was wrong and is removed.
+`PlanetMap` (`WorldGen/PlanetMap.cs`) is projection and colour code. Its callers are the map on M and the editor check tool `Editor/Checks/PlanetPictures.cs`. The earlier statement that `PlanetMap` "draws the globe" for orbital view was wrong and is removed.
 
 **How the orbital view works (confirmed in code, not visually approved).** `OrbitalView.LateUpdate` measures height above the ground under the player, smoothed. It derives `Blend` and `Space` from `OrbitalAltitude`, and decides `GlobeShown` and `TilesShown`. `PlanetGlobe` is always a sphere; only a flat middle around the player is drawn, shrinking to nothing between `BlendStart` and `SpaceStart`. The far ground and flat sea are hidden while the globe shows, and the player camera's far plane is raised. `F9` starts a debug flight that moves the player's own body.
 
@@ -211,6 +211,25 @@ Requirements before retirement:
   - Reloading a planet save with sleeping animals has not been run end to end. It uses the same store as falling asleep.
   - Animals don't move, breed or die while asleep.
   - A pack split by the 320 m line sleeps in parts.
+
+### Step 8 as implemented
+
+- **Materials.** `PlanetScene` holds the game's own terrain, ocean, fresh water and ice materials and gives them to `PlanetWorld`. Without them (`PlanetPrototype`) the old plain ground is used and nothing freezes. Saving `GamePlanet` also wrote the `orbital` defaults into the scene, so later changes to `OrbitalAltitude.Default` must be made there too.
+- **Ground.** Each tile has five control maps (one point per 4 m, shared edges, also across the fold) and, where there is fresh water, its own 1 m water map, handed to the shared terrain material by a property block. Steep ground is cliff, shores are sand, river beds and damp banks are the preset map's.
+- **Patterns.** `_PrimalPlane` ties ground and water patterns to the planet's plane, so they stay put when the origin moves. It is zero on other worlds, which means world positions as before.
+- **Depth.** `PlanetSea` keeps a 1024 m square of ground heights on the graphics card, filled as tiles arrive. Water within 200 m of the player takes its colour and clarity from it, further water from the sea sheet's own points.
+- **Waves** are raised in the water shader from the same formula as `SeaWaves.Height`. The underwater view follows them (`World.SeaAt`).
+- **Ice.** `PlanetGround.Frozen` decides: the plan's sea ice, and rivers and lakes below temperature 52 of 255. Near the player it is a solid sheet that can be walked on; far sea ice is drawn on the sea sheet, and the orbital globe shows it.
+- **Checked** (`PlanetLookTrial`, 16 and 64 km2): shader heights match the ground to 0.01 m, also after an origin move; the player stands dry on sea and river ice; a coast, river, underwater view and ice were looked at.
+- **Cost.** Building a tile in the background takes about 33 ms, or 81 ms with fresh water (editor, not compared with the old code).
+- **Not covered:** dense grass; animals and other systems that ask `GroundAt` get the bed under ice, not the ice; frozen rivers feel 13 C because the temperature system does not read the planet's climate; frame rate was not measured.
+
+### Step 9 as implemented
+
+- Three pages from `PlanetMap` (Mercator to 80 degrees, and one above each pole), looked up in the plan's cells. The explored map is one byte per cell, kept per player. M opens it; Left/Right or Q/E turn the page.
+- **Checked** (`PlanetLookTrial`): the marker lies on the player's own land near both poles and at longitudes 0 and 180, the arrow is within 1 m of the line of sight after 70 to 220 m, all pages turn, and a 120 m walk uncovers more of the map.
+- **Checked** (`PlanetSharedTrial`, five programs): each player's map marks their own place on both sides of the seam. With `-mapkeys` the host also checks M, Left, Right, Q and E as window key messages.
+- **Not covered:** an explored map reloaded from a planet save.
 
 ## 11. Branches and implementation status
 

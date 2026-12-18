@@ -11,7 +11,7 @@ namespace Primal.Gameplay
     /// </summary>
     // after PauseMenu (-200), so the Esc that closes the map does not also open the pause menu
     [DefaultExecutionOrder(1000)]
-    public sealed class MapPanel : MonoBehaviour
+    public sealed partial class MapPanel : MonoBehaviour
     {
         const float Side = 940, Contour = 60, MinorContour = 20;
         /// <summary>World height of the sea surface (PrimalWorldGenerator.WorldSeaY).</summary>
@@ -43,6 +43,8 @@ namespace Primal.Gameplay
             PaintArrow(0);
             root.SetActive(false);
             picture.enabled = false;
+            round = World.Current as Planet.PlanetaryWorld;
+            if (round != null) { StartCoroutine(PreparePlanet()); return; } // a planet has its own pages and its own explored map (MapPanelPlanet.cs)
             LoadFog();
             StartCoroutine(Prepare());
         }
@@ -65,6 +67,7 @@ namespace Primal.Gameplay
         void Update()
         {
             if (!input) return;
+            if (round != null) { UpdatePlanet(); return; }
             var world = World.Current.Single;
             // exploration runs whether or not the map is open; a stamp every 2 m of travel
             if (world && motor && (motor.transform.position - lastStamp).sqrMagnitude > 4) { lastStamp = motor.transform.position; Reveal(world, lastStamp); }
@@ -83,10 +86,11 @@ namespace Primal.Gameplay
             if (Mathf.Abs(Mathf.DeltaAngle(yaw, arrowYaw)) > 2) PaintArrow(yaw);
         }
 
-        void SetOpen(bool open)
+        internal void SetOpen(bool open)
         {
             root.SetActive(open); input.UiOpen = open;
             if (open) root.transform.SetAsLastSibling(); // above the hotbar
+            if (open && round != null) OpenPlanet();
             Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = open;
         }
 
@@ -163,6 +167,7 @@ namespace Primal.Gameplay
         /// <summary>Charts one biome region, or the whole map when <paramref name="region"/> is negative (console "revealmap").</summary>
         public void RevealRegion(int region)
         {
+            if (round != null) { RevealPlanetRegion(region); return; }
             var regions = WorldRegions.Map;
             for (int k = 0; k < fog.Length; k++) if (region < 0 || regions != null && regions[k] == region) fog[k] = 255;
             for (int r = 0; r < WorldRegions.Sea; r++) if (region < 0 || r == region) { regionDone[r] = true; regionSeen[r] = regionArea[r]; }
@@ -362,6 +367,6 @@ namespace Primal.Gameplay
         }
 
         void OnApplicationQuit() => SaveFog();
-        void OnDestroy() { SaveFog(); if (texture) Destroy(texture); if (blank) Destroy(blank); if (arrow) Destroy(arrow); if (fogTexture) Destroy(fogTexture); if (fogMaterial) Destroy(fogMaterial); }
+        void OnDestroy() { SaveFog(); if (texture) Destroy(texture); if (blank) Destroy(blank); if (arrow) Destroy(arrow); if (fogTexture) Destroy(fogTexture); if (fogMaterial) Destroy(fogMaterial); DestroyPages(); }
     }
 }

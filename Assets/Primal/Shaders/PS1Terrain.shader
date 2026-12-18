@@ -88,11 +88,11 @@ Shader "Primal/PS1 Terrain"
             {
                 float speed; float depth = PrimalWaterDepth(world, speed);
                 if (depth < -.45) return col;
-                float2 uv = world.xz / _DetailTile;
-                float patch = BedNoise(world.xz * .23), fine = BedNoise(world.xz * .9 + 17), grit = BedHash(floor(world.xz * 12));
+                float2 place = PrimalPlace(world.xz), uv = place / _DetailTile;
+                float patch = BedNoise(place * .23), fine = BedNoise(place * .9 + 17), grit = BedHash(floor(place * 12));
                 float v = speed + (patch - .5) * .3 + (fine - .5) * .14 + (grit - .5) * .05 - saturate(depth - .8) * .08;
                 float3 bed;
-                if (v > .68) bed = BedNoise(world.xz * .55 + 41) > .38 ? tex2D(_BedRock, uv).rgb : tex2D(_BedPebbles, uv).rgb;
+                if (v > .68) bed = BedNoise(place * .55 + 41) > .38 ? tex2D(_BedRock, uv).rgb : tex2D(_BedPebbles, uv).rgb;
                 else if (v > .52) bed = tex2D(_BedPebbles, uv).rgb;
                 else if (v > .38) bed = tex2D(_BedGravel, uv).rgb;
                 else if (v > .2 || depth < .3 + (patch - .5) * .3) bed = tex2D(_BedSand, uv).rgb;
