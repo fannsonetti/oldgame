@@ -35,6 +35,8 @@ namespace Primal.Planet
         public List<int> gone = new List<int>(); public List<Item> things = new List<Item>(); public List<Person> people = new List<Person>(); public int nextThing = 1;
         /// <summary>The game's own records (buildings, food, timber, loose stacks, animals, farm plots) carry canonical places: see <see cref="PlanetRecords"/>.</summary>
         public bool placed;
+        /// <summary>The canonical tiles whose animals have been stocked once; after that they only refill (see AnimalField's planet part).</summary>
+        public List<int> animalTiles = new List<int>();
     }
 
     /// <summary>

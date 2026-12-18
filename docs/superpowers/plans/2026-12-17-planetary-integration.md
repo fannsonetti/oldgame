@@ -2,7 +2,7 @@
 
 **This is the primary roadmap.** Read it before changing planet code. Other agents work from it; keep it current when a step lands.
 
-Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Step 5 (canonical messages) is implemented on branch `dagsi/planet-messages` (from `origin/main` `ff657ea`), not yet committed; see section 10. Step 6 (scatter per tile) is implemented on the same branch, also not committed; see "Step 6 as implemented" in section 10. Steps 7 to 11 are pending.
+Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is implemented on the same branch, not yet committed. See section 10 for all three. Steps 8 to 11 are pending.
 
 The integration is being done by another agent on a separate computer. Its unpublished work is not in this checkout. Confirmed, experimental, planned and unverified items are labelled in sections 7 to 10. The orbital view is experimental work outside the 11 steps (section 9).
 
@@ -186,6 +186,31 @@ Requirements before retirement:
   - Dense grass (`DenseGrass`) is not on planets yet.
   - Beside a fold point, where the same ground shows twice, its plants stand only on the first copy raised.
   - The far mesh and the grass use the same canonical placement, but have not been checked, on screen or across machines.
+
+### Step 7 as implemented (2026-12-18, branch `dagsi/planet-messages`)
+
+- **Planets only.** The host keeps animals per canonical 128 m tile (`Wildlife/AnimalFieldPlanet.cs`, a partial of `AnimalField`). Guests mirror the host as before. The preset map keeps its per-species counts round the players.
+- **Quotas:** each tile holds whole groups of each species. The groups are drawn from the planet's seed, the tile and the species, so they are the same on every run. The species' biome rule is taken at the tile's centre. Quotas are sized so that the tiles within 200 m of one player hold about the species' `count`.
+- **Near players only:**
+  - Every second, sleeping animals within 200 m of a player wake.
+  - Tiles whose centre is within 200 m are stocked: at once the first time, after that by the species' `respawnSeconds`. New animals appear on dry ground of their biome, beyond `spawnMin` of everyone.
+  - An animal more than 320 m from every player sleeps. Guests are sent only animals within 300 m, so they never see one vanish.
+  - The preset map's "left behind, move up" does not run on planets.
+- **Remembered (user's choice):** a sleeping animal is an `AnimalRecord` with its canonical place, wounds, fleece, pack and home tile (new `tile` field), kept under the tile it lies in. It wakes at the copy of its place nearest the player who comes. Saves hold the sleeping animals too, and the tiles stocked so far (`PlanetState.animalTiles`). A hunted-out tile therefore refills on its timer, not on reload.
+- **Seams:** animals walk in the local frame, whose ground runs on across seams.
+- **Validated:**
+  - `PlanetAnimalTrial` (alone, in `GamePlanet`), 23 checks, no failures:
+    - 50 animals round a lone player.
+    - Sent 2.1 km away, all 50 slept and others lived there. Back again, all 48 within waking reach came back within 5 cm of where they slept, with the same wounds and fleece, and nothing new was stocked over them.
+    - A herd of four sheep crossed the z = Period/2 seam without a jump (0.2 m per frame at most) and kept together. It slept, then woke exactly where it slept (0.000 m) at the copy beside a player standing on the other side.
+  - Save: 4 awake and 67 sleeping animals were captured. After a save round trip and stamping, every sleeping animal's place was within 0.1 mm, and every home tile was kept.
+  - `PlanetSharedTrial` (five programs) now also drives a herd across the seam on the host. Every guest saw all four sheep where the host had them, at most 0.17 m off. Result: 84 and 4 × 59 checks, no failures.
+  - Preset map: no animal sleeps, and each species fills to its count as before.
+- **Fixed on the way:** waking first went by the tile's centre, so an animal 148 m from a player stayed asleep because its tile's centre was 229 m away. Waking now goes by each animal's own distance.
+- **Not covered:**
+  - Reloading a planet save with sleeping animals has not been run end to end. It uses the same store as falling asleep.
+  - Animals don't move, breed or die while asleep.
+  - A pack split by the 320 m line sleeps in parts.
 
 ## 11. Branches and implementation status
 

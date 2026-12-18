@@ -71,6 +71,7 @@ namespace Primal.Planet
             yield return Stage("a", false);
             yield return Census("a");
             yield return PickUp();
+            yield return HerdAcross();
             // things: the host drops a stone on its own side, p2 one on the half-turned side; everyone finds both by canonical place
             if (me == "host" || me == "p2")
             {
@@ -195,6 +196,51 @@ namespace Primal.Planet
             var list = new Dictionary<int, (double, double, string)>();
             foreach (var line in File.ReadAllLines(file)) { var p = line.Split(' '); if (p.Length == 4) list[int.Parse(p[0])] = (double.Parse(p[1]), double.Parse(p[2]), p[3]); }
             return list;
+        }
+
+        // ------------------------------------------------------------------ animals (step 7)
+        /// <summary>The host drives a herd of sheep across the seam, 45 m along it from where everyone stands; then every machine says
+        /// where it sees each sheep, by canonical place, and the host compares.</summary>
+        IEnumerator HerdAcross()
+        {
+            if (me == "host")
+            {
+                var field = Session.Animals; var sheep = field.Species("Sheep"); var by = Planet.Local.Motor.transform.position;
+                var start = World.Current.Local(new Place { x = seamX + 45, z = seamZ - 14 }, by, out _);
+                var edge = World.Current.Local(new Place { x = seamX + 45, z = seamZ - 1 }, by, out _);
+                var across = edge - start; across.y = 0; across.Normalize(); World.Current.Send(start, out bool startTurned);
+                var herd = new List<Animal>();
+                for (int i = 0; i < 4; i++)
+                {
+                    var at = start + new Vector3((i % 2) * 2.5f, 0, (i / 2) * 2.5f); World.Current.GroundAt(at.x, at.z, out at.y);
+                    var a = field.Spawn(sheep, at, Mathf.Atan2(across.x, across.z) * Mathf.Rad2Deg); a.pack = 900001; a.home = at; herd.Add(a);
+                }
+                bool Crossed(Animal a) { World.Current.Send(a.transform.position, out bool t); return t != startTurned && Vector3.Dot(a.transform.position - edge, across) > 12; }
+                for (float end = Time.realtimeSinceStartup + 40, push = 0; Time.realtimeSinceStartup < end && !herd.All(a => a && Crossed(a)); )
+                {
+                    if (Time.realtimeSinceStartup >= push) { push = Time.realtimeSinceStartup + .5f; foreach (var a in herd) if (a && !Crossed(a)) a.brain.Flee(a.transform.position, a.transform.position - across * 8); }
+                    yield return null;
+                }
+                Check(herd.All(a => a && Crossed(a)), $"The herd crossed the seam on the host ({herd.Count(a => a && Crossed(a))} of {herd.Count})");
+                foreach (var a in herd) if (a) a.brain.Hold(); // standing still while everyone looks
+                Raise("herd", string.Join(" ", herd.Where(a => a).Select(a => a.id)));
+            }
+            yield return Until(() => File.Exists(Flag("herd", "host")), 90, "The host's herd has crossed");
+            var ids = File.ReadAllText(Flag("herd", "host")).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
+            yield return Rest(2);
+            var seen = new StringBuilder();
+            foreach (var id in ids) { var a = Session.Animals.Find(id); if (!a) continue; var c = World.Current.Send(a.transform.position, out _); seen.AppendLine($"{id} {c.x:R} {c.z:R} Sheep"); }
+            Raise("herdseen", seen.ToString());
+            yield return Until(() => AllRaised("herdseen"), 30, "Everyone has said where they see the herd");
+            if (me != "host") yield break;
+            var mine = Read(Flag("herdseen", "host"));
+            foreach (var id in Party)
+            {
+                if (string.IsNullOrEmpty(id) || id == "host") continue;
+                var theirs = Read(Flag("herdseen", id)); double worst = 0; int found = 0;
+                foreach (var pair in mine) if (theirs.TryGetValue(pair.Key, out var t)) { found++; worst = Math.Max(worst, Planet.Surface.Distance(pair.Value.x, pair.Value.z, t.x, t.z)); }
+                Check(found == mine.Count && found > 0 && worst < 1.5, $"{id} sees the herd across the seam where the host has it: {found} of {mine.Count}, {worst:0.00} m apart at most");
+            }
         }
 
         /// <summary>p2, on the half-turned side, picks up the scattered stick, flint or stone nearest it; nobody sees it there afterwards.</summary>

@@ -29,6 +29,8 @@ namespace Primal.Gameplay
         public bool dead;
         public ResourceField.Source corpse;
         [System.NonSerialized] public int pack;
+        /// <summary>On a planet, the canonical tile whose quota it belongs to (see AnimalField's planet part); -1 elsewhere.</summary>
+        [System.NonSerialized] public int tile = -1;
         [System.NonSerialized] public float detourUntil, detourYaw;
         /// <summary>Fleece growth 0..1 (-1: none) and its colour (an <see cref="ItemStack.tint"/>).</summary>
         public float wool = -1;
