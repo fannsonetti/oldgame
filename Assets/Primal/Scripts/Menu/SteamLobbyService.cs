@@ -31,6 +31,8 @@ namespace Primal
         public override string LocalId => SteamUser.GetSteamID().m_SteamID.ToString();
         public override string LeaderId => lobby.IsValid() ? hostId : LocalId;
 
+        protected override bool SessionJoined => lobby.IsValid() || joining.IsValid();
+
         /// <summary>Null when Steam is not running or the test lobby was asked for.</summary>
         public static LobbyService TryCreate()
         {
@@ -152,6 +154,7 @@ namespace Primal
                 id = key,
                 username = id == SteamUser.GetSteamID() ? SteamFriends.GetPersonaName() : SteamFriends.GetFriendPersonaName(id),
                 avatar = Avatar(id), character = saved?.character ?? kind, ready = isReady,
+                survivor = id == SteamUser.GetSteamID() ? PlayerPrefs.GetString("Primal.Survivor", "") : lobby.IsValid() ? SteamMatchmaking.GetLobbyMemberData(lobby, id, "survivor") : "",
                 appearance = saved?.appearance ?? (id == SteamUser.GetSteamID() ? CharacterAppearance.Preference : CharacterAppearance.FromCode(int.TryParse(SteamMatchmaking.GetLobbyMemberData(lobby, id, "appearance"), out var code) ? code : 0)),
             };
         }
@@ -175,6 +178,7 @@ namespace Primal
             if (lobby.IsValid())
             {
                 SteamMatchmaking.SetLobbyMemberData(lobby, "character", PlayerPrefs.GetInt("Primal.Character", 0).ToString());
+                SteamMatchmaking.SetLobbyMemberData(lobby, "survivor", PlayerPrefs.GetString("Primal.Survivor", ""));
                 SteamMatchmaking.SetLobbyMemberData(lobby, "ready", ready ? "1" : "0");
                 SteamMatchmaking.SetLobbyMemberData(lobby, "appearance", CharacterAppearance.Preference.Code.ToString());
             }
@@ -201,7 +205,7 @@ namespace Primal
             if (!IsLeader) return;
             if (!lobby.IsValid())
             {
-                if (World == null) return;
+                if (World == null && !partyOpen) return;
                 inviteWhenOpen = true; OpenSession(); Fail("Opening a Steam lobby…"); return;
             }
             if (SteamUtils.IsOverlayEnabled()) { SteamFriends.ActivateGameOverlayInviteDialog(lobby); return; }

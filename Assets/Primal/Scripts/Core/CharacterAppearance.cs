@@ -7,14 +7,71 @@ namespace Primal
     public struct CharacterAppearance
     {
         public int skin, face, hair, body;
+        // Original-survivor shape, stored as offsets from the reference build so a default struct (and every older save) is the reference.
+        // height/weight/muscle: -50..50 around 50. masc/fem: 0..100. age: -14..25 years around 34 (age 20..59).
+        public int dHeight, dWeight, dMuscle, masc, fem, dAge;
+        /// <summary>The 24 fine controls of the adult rig, -100..100 each (their -1..1). Null or short means zero.</summary>
+        public int[] fine;
+
+        public const int FineCount = 24;
         public CharacterAppearance(int skin, int face, int hair, int body = 0)
-        { this.skin = Mathf.Clamp(skin, 0, 4); this.face = Mathf.Clamp(face, 0, 2); this.hair = Mathf.Clamp(hair, 0, 3); this.body = Mathf.Clamp(body, 0, 2); }
-        public CharacterAppearance Valid => new CharacterAppearance(skin, face, hair, body);
+        {
+            this.skin = Mathf.Clamp(skin, 0, 4); this.face = Mathf.Clamp(face, 0, 2); this.hair = Mathf.Clamp(hair, 0, 3); this.body = Mathf.Clamp(body, 0, 2);
+            dHeight = dWeight = dMuscle = masc = fem = dAge = 0; fine = null;
+        }
+
+        public int Height => 50 + dHeight;
+        public int Weight => 50 + dWeight;
+        public int Muscle => 50 + dMuscle;
+        public int Age => 34 + dAge;
+        public float Fine(int i) => fine != null && i < fine.Length ? Mathf.Clamp(fine[i], -100, 100) / 100f : 0f;
+        public CharacterAppearance WithFine(int i, int value)
+        {
+            var copy = Valid; var f = new int[FineCount]; if (fine != null) Array.Copy(fine, f, Mathf.Min(fine.Length, FineCount));
+            f[i] = Mathf.Clamp(value, -100, 100); copy.fine = f; return copy;
+        }
+        public bool HasShape => dHeight != 0 || dWeight != 0 || dMuscle != 0 || masc != 0 || fem != 0 || dAge != 0 || FineSum != 0;
+        int FineSum { get { int s = 0; if (fine != null) foreach (var v in fine) s += Mathf.Abs(v); return s; } }
+
+        public CharacterAppearance Valid
+        {
+            get
+            {
+                var a = new CharacterAppearance(skin, face, hair, body)
+                {
+                    dHeight = Mathf.Clamp(dHeight, -50, 50), dWeight = Mathf.Clamp(dWeight, -50, 50), dMuscle = Mathf.Clamp(dMuscle, -50, 50),
+                    masc = Mathf.Clamp(masc, 0, 100), fem = Mathf.Clamp(fem, 0, 100), dAge = Mathf.Clamp(dAge, -14, 25)
+                };
+                if (fine != null && FineSum != 0) { a.fine = new int[FineCount]; Array.Copy(fine, a.fine, Mathf.Min(fine.Length, FineCount)); for (int i = 0; i < FineCount; i++) a.fine[i] = Mathf.Clamp(a.fine[i], -100, 100); }
+                return a;
+            }
+        }
+        /// <summary>Same look, shape included? Used to decide when a body must be re-dressed.</summary>
+        public bool SameAs(CharacterAppearance o)
+        {
+            var a = Valid; o = o.Valid;
+            if (a.Code != o.Code || a.dHeight != o.dHeight || a.dWeight != o.dWeight || a.dMuscle != o.dMuscle || a.masc != o.masc || a.fem != o.fem || a.dAge != o.dAge) return false;
+            for (int i = 0; i < FineCount; i++) if (a.Fine(i) != o.Fine(i)) return false;
+            return true;
+        }
+
         public int Code => Valid.skin + Valid.face * 5 + Valid.hair * 15 + Valid.body * 60;
         public static CharacterAppearance FromCode(int code)
         { code = Mathf.Clamp(code, 0, 179); return new CharacterAppearance(code % 5, code / 5 % 3, code / 15 % 4, code / 60); }
-        public static CharacterAppearance Preference => FromCode(PlayerPrefs.GetInt("Primal.Appearance", 0));
-        public void SavePreference() => PlayerPrefs.SetInt("Primal.Appearance", Code);
+
+        // The chosen look is kept whole as JSON (shape included); the int code is still written so older readers keep working.
+        const string PrefKey = "Primal.Appearance", JsonKey = "Primal.AppearanceFull";
+        public static CharacterAppearance Preference
+        {
+            get
+            {
+                var json = PlayerPrefs.GetString(JsonKey, "");
+                if (json.Length > 0) { try { return JsonUtility.FromJson<CharacterAppearance>(json).Valid; } catch (Exception) { } }
+                return FromCode(PlayerPrefs.GetInt(PrefKey, 0));
+            }
+        }
+        public void SavePreference() { PlayerPrefs.SetInt(PrefKey, Code); PlayerPrefs.SetString(JsonKey, JsonUtility.ToJson(Valid)); }
+
         public string BodyName(CharacterKind gender)
         {
             bool female = gender == CharacterKind.Cavewoman;

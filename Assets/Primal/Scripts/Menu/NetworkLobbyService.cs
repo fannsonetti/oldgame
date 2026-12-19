@@ -27,7 +27,8 @@ namespace Primal
         public const byte Hello = 1, Offer = 2, Ack = 3, Go = 4, Kick = 5, State = 10, Use = 11, Used = 12, Self = 13, Clock = 14, Hit = 15, Animals = 16, AnimalHit = 17, Shot = 18, ArrowRemoved = 19,
             Build = 20, BuildState = 21, BuildGone = 22, BuildRefund = 23, ConsoleCommand = 24, TimberCut = 25, TimberRest = 26, PickupRejected = 27, LogDrop = 28, ItemSpawn = 29, Food = 30, FoodState = 31, FoodGone = 32, FoodGive = 33, ItemDrop = 34, BushUse = 35, BushState = 36,
             Sleep = 37, WorldRoster = 38, Carry = 39, Craft = 40, CraftResult = 41, CraftCancel = 42, BenchMove = 43, LandmarkRegrow = 44,
-            Teach = 45, Taught = 46, Experiment = 47, ExperimentResult = 48, ExperimentCancel = 49, Learn = 50, KnowledgeSync = 51, Dealt = 52, Threw = 53, MushroomCellRequest = 54, MushroomCellState = 55, MushroomEaten = 56, MushroomName = 57, FarmUse = 58, FarmState = 59;
+            Teach = 45, Taught = 46, Experiment = 47, ExperimentResult = 48, ExperimentCancel = 49, Learn = 50, KnowledgeSync = 51, Dealt = 52, Threw = 53, MushroomCellRequest = 54, MushroomCellState = 55, MushroomEaten = 56, MushroomName = 57, FarmUse = 58, FarmState = 59,
+            Idle = 6; // host to guest: the party is open and has no world yet
         public const float HandoffTimeout = 20;
 
         [Serializable] sealed class WorldPacket { public int revision; public string[] party; public SaveData save; }
@@ -58,13 +59,36 @@ namespace Primal
             set
             {
                 if (value == null || value == world) { world = value; return; }
+                if (partyOpen && IsLeader)
+                {
+                    // the soul lobby is already open: keep the party and show the guests the world that was chosen
+                    var host = Local;
+                    value.Claim(LocalId, host != null ? host.username : "You");
+                    world = value;
+                    foreach (var m in Members.ToArray()) if (m.id != LocalId) SendWorld(m.id, value, new[] { LocalId, m.id }, 0);
+                    return;
+                }
                 Leave();
                 atMenu = null; // opening one's own world abandons whatever was queued
                 var me = Local;
                 value.Claim(LocalId, me != null ? me.username : "You");
                 world = value;
+                partyOpen = true;
                 OpenSession();
             }
+        }
+
+        /// <summary>The host's party is open (or opening). Set by <see cref="OpenParty"/> and by choosing a world; cleared by Leave.</summary>
+        protected bool partyOpen;
+        /// <summary>A platform lobby this player has joined or is joining as a guest.</summary>
+        protected virtual bool SessionJoined => false;
+        public override bool InParty => partyOpen || SessionJoined;
+
+        public override void OpenParty()
+        {
+            if (InParty) return;
+            partyOpen = true;
+            OpenSession();
         }
 
         protected virtual void Awake() => Instance = this;
@@ -100,6 +124,7 @@ namespace Primal
         {
             bool guest = !IsLeader;
             if (!guest) foreach (var m in Members.ToArray()) if (m.id != LocalId) Send(m.id, Kick);
+            partyOpen = false;
             Party = null; activeWorld = null; offer = launch = null; received = null; offered = null; helloDeadline = 0; awaiting.Clear(); early.Clear();
             if (guest) world = null; // a guest never keeps the host's world
             CloseSession();
@@ -177,6 +202,7 @@ namespace Primal
             if (type == Hello)
             {
                 if (world != null && Party == null) SendWorld(from, world, new[] { LocalId, from }, 0);
+                else if (world == null && Party == null && partyOpen) Send(from, Idle);
                 else if (activeWorld as UnityEngine.Object && activeWorld.Admit(Find(from)))
                 {
                     int liveRevision = ++revision;
@@ -200,15 +226,21 @@ namespace Primal
                 var save = packet?.save;
                 if (save == null || save.survivors == null || !Guid.TryParseExact(save.id, "N", out _) || packet.party == null
                     || packet.party.Length > 5 || Array.IndexOf(packet.party, LocalId) < 0 || packet.party[0] != from) return;
-                if (Party != null || packet.revision == 0 && world != null) return;
+                if (Party != null) return;
                 save.remote = true;
                 save.worldName ??= "World"; save.seed ??= "";
                 bool first = world == null;
                 received = packet; helloDeadline = 0;
                 if (packet.revision > 0) Send(from, Ack, w => w.Write(packet.revision));
-                if (!first) return; // the lobby keeps showing the first copy; Go launches the latest
+                if (!first && packet.revision > 0) return; // Go launches the latest copy
                 world = save;
-                WhenAtMenu(() => { var menu = FindObjectOfType<MenuController>(); if (menu && world != null) menu.OpenLobby(world); });
+                if (first) WhenAtMenu(() => { var menu = FindObjectOfType<MenuController>(); if (menu && world != null) menu.OpenSoulLobby(); });
+                else Publish();
+            }
+            else if (type == Idle)
+            {
+                helloDeadline = 0;
+                if (Party == null && world == null) WhenAtMenu(() => { var menu = FindObjectOfType<MenuController>(); if (menu) menu.OpenSoulLobby(); });
             }
             else if (type == Go)
             {
@@ -295,6 +327,7 @@ namespace Primal
             loadingMenu = false;
             if (menu.Busy || !menu.Current) return;
             if (menu.Current is LobbyPage) { menu.Back(); return; } // Back leaves that lobby, so always before the action
+            // the soul lobby stays up: joining another party swaps the souls in place
             var action = atMenu; atMenu = null; action();
         }
     }
