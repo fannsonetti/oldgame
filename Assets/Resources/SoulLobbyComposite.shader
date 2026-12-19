@@ -11,6 +11,7 @@ Shader "Primal/Soul Lobby Composite"
     {
         Tags { "Queue"="Background" "RenderType"="Opaque" }
         Cull Off
+        Blend One OneMinusSrcAlpha
         Pass
         {
             CGPROGRAM
@@ -34,6 +35,7 @@ Shader "Primal/Soul Lobby Composite"
                     float edge = max(0, radius - 1);
                     float glow = smoothstep(.985, 1, radius) * exp(-edge * 63) * (1 - smoothstep(.075, .12, edge));
                     image.rgb += float3(.11, .35, .69) * glow * (.05 + .55 * daylight) * (1 - image.a);
+                    return float4(image.rgb * _Opacity, saturate(image.a + glow));
                 #endif
                 return float4(image.rgb * _Opacity, 1);
             }

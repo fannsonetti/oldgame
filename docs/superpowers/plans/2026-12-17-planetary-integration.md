@@ -33,7 +33,7 @@ Each step ends with the preset map playing as before.
 | 7 | Animals by tile, simulated only near players | `AnimalField` | Herds cross seams |
 | 8 | Final ground and water: the PS1 terrain shader with a control map per tile, depth colour, underwater view, waves in the vertex shader, sea ice and frozen rivers | `PlanetRegion`, `PlanetSea`, shaders | Looks like the game |
 | 9 | Map on M: Mercator page and two polar pages from `PlanetMap` | `MapPanel` | Marks land on the right place |
-| 10 | Create World: globe and Mercator previews in four views, the ten settings, area and land shares | `NewGamePage`, `WorldPreview` | Shows the world that will be made |
+| 10 | Create World: globe and Mercator previews in four views, the ten settings, area and land shares. **Revised 2026-12-19:** pressing "Create planet" opens the form and forms the planet at the same moment the settings sliders appear. The forming planet carries the same step 10 content: globe and Mercator previews in four views, the settings, and the area and land shares. The planet is not made on "Form planet". Each slider change runs the same resonance effect the player has when spawning and growing (`PlanetaryResonance`, `Vestige` / `SoulLobbyGlobe`). Form planet then saves the planet from that preview | `SolarMenuPage` (`CreateForm`, `Setting`, `CreatePlanet`), `SolarOrbits`, `PlanetaryResonance`, `Vestige`, `WorldPreview` | Shows the world that will be made. The planet is already visible and reacting while the sliders are open |
 | 11 | Consolidate the modes (section 4) | `NewGamePage`, `MenuController` | Two choices |
 
 Steps 1 to 5 must come in that order. Steps 6 to 10 can follow in any order. Step 11 is last.
