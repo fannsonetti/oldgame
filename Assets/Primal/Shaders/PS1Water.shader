@@ -43,10 +43,10 @@ Shader "Primal/PS1 Water"
 
             // On a planet (Primal.Planet.PlanetSea; all zero elsewhere): the heights round the player, which wrap round, and the sea's waves.
             sampler2D _PlanetGround; float4 _PlanetGroundPlace, _PlanetGroundScale; // place: origin xz, player xz; scale: range, lowest, texels, reach (zero = no planet)
-            float4 _PlanetWaves[4], _PlanetWaveHeights, _PrimalPlane; float _Waves;
+            float4 _PlanetWaves[4], _PlanetWaveHeights, _PrimalPlane, _PlanetTide[3]; float _Waves; // tide: Tides.Upload, w = height of the mean sea
 
-            // on a planet uv = metres of still water and ice (1), solid = a point of the globe and the waves' strength there
-            struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float2 flow : TEXCOORD1; float4 solid : TEXCOORD2; float4 color : COLOR; };
+            // on a planet uv = metres of water at mean sea, ice (1), share of the tide, how far fresh water sinks with the ebb; solid = a point of the globe and the waves' strength there
+            struct appdata { float4 vertex : POSITION; float4 uv : TEXCOORD0; float2 flow : TEXCOORD1; float4 solid : TEXCOORD2; float4 color : COLOR; };
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -56,7 +56,7 @@ Shader "Primal/PS1 Water"
                 float4 screen : TEXCOORD3;
                 float3 world : TEXCOORD4;
                 float2 uv : TEXCOORD5;
-                float sunFog : TEXCOORD6;
+                float2 sunFog : TEXCOORD6; // y: metres the tide stands over this river
             };
 
             float Hash(float2 p) { p = frac(p * float2(.1031, .1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
@@ -70,14 +70,20 @@ Shader "Primal/PS1 Water"
             {
                 v2f o;
                 float3 wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float wave = 0;
+                float wave = 0, tide = 0, over = -1;
+                if (_PlanetGroundScale.w > 0)
+                {
+                    float3 at = v.solid.xyz; tide = v.uv.z * dot(at, float3(dot(_PlanetTide[0].xyz, at), dot(_PlanetTide[1].xyz, at), dot(_PlanetTide[2].xyz, at)));
+                    if (_Waves < .5) { over = tide - (wpos.y - _PlanetTide[0].w); wpos.y += clamp(tide, -.35, 0) * v.uv.w; tide = 0; } // as Tides.Fresh
+                    wpos.y += tide;
+                }
                 if (_Waves > .5 && _PlanetGroundScale.w > 0)
                 {
                     for (int k = 0; k < 4; k++) wave += _PlanetWaveHeights[k] * sin(dot(_PlanetWaves[k].xyz, v.solid.xyz) - _PlanetWaves[k].w);
                     wave *= v.solid.w; wpos.y += wave;
                 }
                 float4 clip = PS1Snap(mul(UNITY_MATRIX_VP, float4(wpos, 1)));
-                o.pos = clip; o.world = wpos; o.uv = v.uv; o.flow = v.flow;
+                o.pos = clip; o.world = wpos; o.uv = float2(v.uv.x + tide, v.uv.y); o.flow = v.flow;
                 o.data = float4(v.color.r, 1 - v.color.g, v.color.b, wave);
                 float3 sky = UNITY_LIGHTMODEL_AMBIENT.rgb;
                 float3 lit = lerp(sky, lerp(_PS1_AmbientGround.rgb, sky, .75), _PS1_AmbientGround.a);
@@ -85,7 +91,7 @@ Shader "Primal/PS1 Water"
                 o.light.rgb = lit + _LightColor0.rgb * facing * PrimalCloudShadow(wpos);
                 o.light.a = PS1Fog(distance(wpos, _WorldSpaceCameraPos), _FogScale);
                 float toSun = saturate(dot(normalize(wpos.xz - _WorldSpaceCameraPos.xz + 1e-4), normalize(_WorldSpaceLightPos0.xz + 1e-4)));
-                o.sunFog = toSun * toSun * toSun * _PS1_SunFog.a;
+                o.sunFog = float2(toSun * toSun * toSun * _PS1_SunFog.a, over);
                 o.screen = ComputeScreenPos(clip);
                 return o;
             }
@@ -93,6 +99,7 @@ Shader "Primal/PS1 Water"
             fixed4 frag(v2f i) : SV_Target
             {
                 if (_Mask > .5) return fixed4(_Color.rgb, 1); // the vertex colours carry data, not tint
+                clip(-i.sunFog.y); // a river's mouth lies under the flood: the sea is drawn there
                 float t = floor(_Time.y * 12) / 12; // the pattern steps like a low frame-rate texture animation
                 float depth = saturate(i.data.x * _DepthRange), foam = i.data.y, speed = i.data.z, shore = 1;
                 float3 col; float alpha;
@@ -157,7 +164,7 @@ Shader "Primal/PS1 Water"
                     if (ice > .5) { col = float3(.57, .71, .79); alpha = 1; }
                 }
                 col *= i.light.rgb;
-                col = lerp(lerp(_PS1_FogColor.rgb, _PS1_SunFog.rgb, i.sunFog), col, i.light.a);
+                col = lerp(lerp(_PS1_FogColor.rgb, _PS1_SunFog.rgb, i.sunFog.x), col, i.light.a);
                 float2 pixel = i.screen.xy / i.screen.w * _ScreenParams.xy;
                 // still eight steps of see-through, but dithered across the screen: a shore fades instead of drawing rings
                 uint2 cellOf = uint2(pixel) % 4;

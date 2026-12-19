@@ -28,7 +28,7 @@ namespace Primal.Gameplay
             S("sever", "[limbs]"), S("spawn", "[item] [x y z] [count]"), S("spawnmushrooms", "a random cluster at your feet"),S("stab", "[parts]"), S("stamina", "[0-100]"), S("status", "show vitals"),
             S("summon", "[animal] [x y z] [count]"), S("thirst", "[0-100]"), S("tp", "[x] [z]"),
             S("freecam", "fly the camera, again to return"), S("gamemode", "[creative|survival]"), S("settime", "[hour 0-24 or HH:mm]"),
-            S("settimescale", "[0.05-10]"), S("setmovespeed", "[number]"), S("setjumpforce", "[number]"),
+            S("settimescale", "[0.05-10]"), S("tide", "[0-300] percent of the usual tide"), S("setmovespeed", "[number]"), S("setjumpforce", "[number]"),
             S("fly", "toggle flying"), S("flyspeed", "[0-500]"),
             S("revealmap", "[biome]"), S("research", "[all|reset|engram|discovery]"),
             S("weather", "[set kind secs|next|pause|auto|cover|thickness|rain|wind|quality]"),
@@ -295,6 +295,11 @@ namespace Primal.Gameplay
                 }
                 float min = o.verb == "settimescale" ? .05f : 0, max = o.verb == "settime" ? 24 : 10;
                 if (args.Count != 1 || !Number(args[0], out o.amount) || o.amount < min || o.amount > max) { error = usage; return false; }
+            }
+            else if (o.verb == "tide")
+            {
+                if (args.Count > 1 || args.Count == 1 && (!Number(args[0], out o.amount) || o.amount < 0 || o.amount > Planet.Tides.Most)) { error = usage; return false; }
+                if (args.Count == 0) o.amount = -1;
             }
             else if (o.verb == "flyspeed")
             {

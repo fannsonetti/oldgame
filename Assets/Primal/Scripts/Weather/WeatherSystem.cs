@@ -270,7 +270,7 @@ namespace Primal.Gameplay
                 }
                 else at = centre + new Vector2(u - .5f, v - .5f) * 9000;
                 float ground = World.Current.GroundAt(at.x, at.y, out float g) ? g : 0;
-                Strike?.Invoke(new Vector3(at.x, Mathf.Max(ground, MapPanel.SeaLevel), at.y));
+                Strike?.Invoke(new Vector3(at.x, Mathf.Max(ground, World.Current.SeaAt(new Vector3(at.x, 0, at.y))), at.y));
             }
         }
 

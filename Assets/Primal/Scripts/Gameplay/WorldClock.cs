@@ -13,6 +13,8 @@ namespace Primal.Gameplay
         public double Phase { get; private set; } = Afternoon;
         public int Day { get; private set; }
         internal float Rotation, LunarRotation;
+        /// <summary>The planet's tide in percent (WorldSettings.tide); the host's is everyone's.</summary>
+        internal int Tide = 100;
         internal double? SolarPhase;
         internal bool OnMoon;
         public double LocalPhase => SolarPhase ?? Phase;
@@ -43,6 +45,7 @@ namespace Primal.Gameplay
             nightSeconds = Mathf.Max(1, nightMinutes) * 60;
             Rotation = save?.solarRotation ?? 0;
             LunarRotation = save?.lunarRotation ?? 0;
+            Tide = save?.world?.tide ?? 100;
             SolarPhase = null;
             OnMoon = false;
             Day = save?.daysSurvived ?? 0;

@@ -23,7 +23,7 @@ namespace Primal
         InputField title, seed;
         Text heading;
         int preset, selected = -1, page;
-        MenuSlider area, temperature, ocean, ruggedness;
+        MenuSlider area, temperature, ocean, ruggedness, tides;
         SoulStage destination;
         SaveData draft;
         WorldPreview preview;
@@ -228,25 +228,28 @@ namespace Primal
                 "Higher seas flood lowlands. Ocean coverage varies by seed.");
             ruggedness = Setting(486,"Ruggedness",0,100,x => x.ToString("0")+"%",
                 "From gentle slopes to broken ridges and steep ground.");
+            tides = Setting(566,"Tides",0,Planet.Tides.Most/10,x => (x*10).ToString("0")+"%",
+                "How far the sea follows the moon. 100% is about a metre.");
+            tides.SetValue(WorldSettings.ProceduralPlanet().tide/10,false);
             MenuTextAction projectionLink = null, modeLink = null;
-            projectionLink = Link("Globe",555,() =>
+            projectionLink = Link("Globe",635,() =>
             {
                 projection = projection == WorldPreview.Projection.Globe
                     ? WorldPreview.Projection.Mercator : WorldPreview.Projection.Globe;
                 projectionLink.GetComponentInChildren<Text>().text = projection.ToString().ToUpperInvariant();
                 preview.Show(projection);
             });
-            modeLink = Link("Natural",555,() =>
+            modeLink = Link("Natural",635,() =>
             {
                 viewMode = (PreviewMode)(((int)viewMode+1)%4);
                 modeLink.GetComponentInChildren<Text>().text = viewMode.ToString().ToUpperInvariant();
                 preview.Show(viewMode);
                 if (channels != null) sky.ShowDraftMode(channels,viewMode);
             });
-            Place((RectTransform)projectionLink.transform,new Vector2(0,-555),new Vector2(203,44));
-            Place((RectTransform)modeLink.transform,new Vector2(217,-555),new Vector2(203,44));
-            form = Link("Form planet",595,CreatePlanet,true);
-            Link("Cancel",650,Browse);
+            Place((RectTransform)projectionLink.transform,new Vector2(0,-635),new Vector2(203,44));
+            Place((RectTransform)modeLink.transform,new Vector2(217,-635),new Vector2(203,44));
+            form = Link("Form planet",675,CreatePlanet,true);
+            Link("Cancel",730,Browse);
 
             projection = WorldPreview.Projection.Globe;
             viewMode = PreviewMode.Natural;
@@ -435,6 +438,7 @@ namespace Primal
                 draft.worldName = title.text.Trim();
                 draft.seed = requestedSeed;
                 draft.world = shownPlan.Settings.Copy();
+                draft.world.tide = (int)tides.value*10;
                 draft.land = Planet.PlanetScene.LandOf(shownPlan);
                 draft.difficulty = 1;
                 draft.version = SaveData.CurrentVersion;

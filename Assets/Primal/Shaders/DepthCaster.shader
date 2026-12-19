@@ -15,7 +15,8 @@ Shader "Hidden/Primal/Depth Caster"
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
             #include "PS1Common.cginc"
-            sampler2D _MainTex;float4 _MainTex_ST;float _Cutoff,_Wind,_CameraVisibility,_MushroomVisibility;
+            sampler2D _MainTex,_RegionTex;float4 _MainTex_ST;float _HideHead,_Cloth; // first person (PS1Lit): the unseen head casts its shadow but is not in the view's depth
+            float _Cutoff,_Wind,_CameraVisibility,_MushroomVisibility;
             struct input { float4 vertex:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct output { V2F_SHADOW_CASTER;float2 uv:TEXCOORD1; };
             output vert(input v)
@@ -29,7 +30,7 @@ Shader "Hidden/Primal/Depth Caster"
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 o.pos=lerp(PS1Snap(o.pos),o.pos,step(1e-6,abs(unity_LightShadowBias.z)+abs(unity_LightShadowBias.x)));o.uv=TRANSFORM_TEX(v.uv,_MainTex);return o;
             }
-            float4 frag(output i):SV_Target { clip(tex2D(_MainTex,i.uv).a-_Cutoff);uint2 cell=uint2(i.pos.xy)%4;clip(_CameraVisibility * _MushroomVisibility-(ps1Bayer[cell.y*4+cell.x]+.5)/16);SHADOW_CASTER_FRAGMENT(i) }
+            float4 frag(output i):SV_Target { if(_HideHead>.5&&_Cloth<.5&&abs(unity_LightShadowBias.z)+abs(unity_LightShadowBias.x)<1e-6)clip(floor(tex2D(_RegionTex,i.uv).r*255/40+.5)==1?-1:1);clip(tex2D(_MainTex,i.uv).a-_Cutoff);uint2 cell=uint2(i.pos.xy)%4;clip(_CameraVisibility * _MushroomVisibility-(ps1Bayer[cell.y*4+cell.x]+.5)/16);SHADOW_CASTER_FRAGMENT(i) }
             ENDCG
         }
     }

@@ -55,6 +55,7 @@ namespace Primal.Planet
 
         WorldClock clock;
         LunarTerrain lunar;
+        readonly Vector4[] tide = new Vector4[3];
         Quaternion basis, previousMoonSpin;
         Vector3 position, previousMoon, anchor, lunarOffset;
         bool detached, returning;
@@ -270,6 +271,10 @@ namespace Primal.Planet
         {
             if (world == null || world.Local == null || world.Local.Motor == null) return;
             solar.Advance(clock);
+            var day = Quaternion.Inverse(solar.Spin); // the moon and the sun over the turning planet, in its own axes
+            world.Tides.Set(SolarOrbits.Swap(day*(solar.Moon-solar.Home)),SolarOrbits.Swap(day*(-solar.Home)),clock.Tide);
+            world.Tides.Upload(tide,1);
+            globe.Material.SetVectorArray("_Tide",tide);
             if (Input.GetKeyDown(flightKey)) ToggleFlight();
             if (flying) Fly(); else if (detached) Traverse(world.Local,Vector3.zero);
         }

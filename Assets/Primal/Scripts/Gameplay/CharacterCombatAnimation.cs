@@ -364,7 +364,7 @@ namespace Primal.Gameplay
             float lump = Held != ItemId.None && Held != ItemId.Shears && WeaponMove.For(Held) == null && !ThrowReleasing ? 1 : 0;
             lumpGrip = combatWeight <= 0 ? lump : Mathf.MoveTowards(lumpGrip, lump, dt * 10);
             if (!combatClips.TryGetValue(name, out var clip)) return false;
-            float free = (1 - crawl) * (1 - dead) * (1 - gatherWeight) * (1 - treatWeight) * (1 - airPose);
+            float free = (1 - crawl) * (1 - dead) * (1 - gatherWeight) * (1 - treatWeight) * (1 - airPose * (1 - swimWeight)); // afloat the arms still strike and throw (CharacterSwimAnimation)
             // Carry idles must yield to the solved gait; attacks, aiming and an actual bow release keep their authored pose.
             bool carryingSpear = archetype == "Thrust2H" && !attacking && !byHand;
             if (!attacking && !carryingSpear && !byHand && !BowPose && !(archetype == "Bow" && Time.time - bowReleased < .8f))

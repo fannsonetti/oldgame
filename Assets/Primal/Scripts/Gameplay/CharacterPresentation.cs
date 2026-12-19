@@ -621,6 +621,7 @@ namespace Primal.Gameplay
             }
             ApplyHitReactions(dt);
             PlaySleepClip(dt); // lying down, asleep or getting up: the whole body follows the sleep clip
+            PlaySwimClip(dt);
             if (reaction) reaction.TransformPose(dt);
             if (passenger) passenger.PoseCarried(this);
             ShowHeld(forward);ShowNock();ShowCarriedPickup();

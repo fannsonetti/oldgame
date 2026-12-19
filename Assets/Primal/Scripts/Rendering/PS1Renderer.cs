@@ -42,6 +42,11 @@ namespace Primal
         [System.NonSerialized] public float weatherFogFloor = 1;
         Material depthMaterial, underwaterMaterial;
         float submerged; // metres of water over the camera
+        /// <summary>Metres of water over the camera, negative above the surface.</summary>
+        public float Submerged => submerged;
+        /// <summary>Metres before the eye at which the surface cuts the picture. Nearer than this above the water part of the picture is already under it.</summary>
+        const float Lens = .3f;
+        float Reach => Lens * 1.2f;
         Primal.Gameplay.AnatomicalHealth localHealth;
         bool initiallyRequestedDepth;
 
@@ -85,10 +90,13 @@ namespace Primal
         }
         void OnRenderImage(RenderTexture source, RenderTexture destination)
         {
-            if(submerged<=0 || !underwaterMaterial) { Present(source,destination); return; }
+            if(submerged<=-Reach || !underwaterMaterial) { Present(source,destination); return; }
             var murky=RenderTexture.GetTemporary(source.descriptor); murky.filterMode=FilterMode.Point;
             var light=RenderSettings.ambientLight;
             underwaterMaterial.SetVector("_Submerged",new Vector4(submerged,Mathf.Clamp(light.grayscale*1.6f,.12f,1),Application.isPlaying?Time.time:0,0));
+            // where the surface crosses the picture: metres under water at its middle, and how that changes across and up it
+            var t=cam.transform; float up=Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad)*Lens;
+            underwaterMaterial.SetVector("_Waterline",new Vector4(submerged-t.forward.y*Lens,-t.right.y*up*cam.aspect*2,-t.up.y*up*2,0));
             Graphics.Blit(source,murky,underwaterMaterial);
             Present(murky,destination);
             RenderTexture.ReleaseTemporary(murky);
@@ -98,8 +106,8 @@ namespace Primal
         void CheckSubmerged()
         {
             var p=cam.transform.position;
-            submerged=Mathf.Max(WaterMap.Depth(p),World.Current.SeaAt(p)-p.y);
-            if(submerged<=0) return;
+            submerged=World.Current.DepthAt(p);
+            if(submerged<=-Reach) return;
             if(!underwaterMaterial)
             {
                 var shader=Resources.Load<Shader>("Underwater");
@@ -147,9 +155,9 @@ namespace Primal
         {
             Shader.SetGlobalFloat(WindTime, Application.isPlaying ? Time.time : (float)(Time.realtimeSinceStartupAsDouble % 1000));
             WaterMap.BindGround();
-            if (!Application.isPlaying) { ApplyGlobals(); CheckSubmerged(); if(submerged>0)cam.depthTextureMode|=DepthTextureMode.Depth; return; }
+            if (!Application.isPlaying) { ApplyGlobals(); CheckSubmerged(); if(submerged>-Reach)cam.depthTextureMode|=DepthTextureMode.Depth; return; }
             CheckSubmerged();
-            bool needDepth=submerged>0;
+            bool needDepth=submerged>-Reach;
             if(depthDependent)
             {
                 var view=GetComponent<Primal.Gameplay.ThirdPersonCamera>();

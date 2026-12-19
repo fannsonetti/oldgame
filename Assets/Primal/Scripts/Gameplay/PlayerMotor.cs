@@ -6,13 +6,14 @@ namespace Primal.Gameplay
     public struct PlayerCommand { public Vector2 move; public float cameraYaw, cameraPitch; public bool sprint, jump, crouch, aim, attacking, faceView; }
     public struct MotorState
     {
-        public bool grounded, crouching, sprinting;
+        public bool grounded, crouching, sprinting, swimming;
+        public float dive, swimPitch;
         public float speed, crawlPhase, groundDistance, verticalSpeed, jumpWindup;
         public Vector3 velocity, acceleration, moveDirection, desiredVelocity, groundNormal;
     }
 
     [RequireComponent(typeof(CharacterController), typeof(AnatomicalHealth), typeof(PlayerStamina))]
-    public sealed class PlayerMotor : MonoBehaviour
+    public sealed partial class PlayerMotor : MonoBehaviour
     {
         [Min(0)] public float walkSpeed = 2.8f, sprintSpeed = 6.4f, crouchSpeed = 1.7f;
         [Min(0)] public float acceleration = 19, deceleration = 24, rotationSpeed = 14, jumpHeight = 1.1f;
@@ -65,7 +66,7 @@ namespace Primal.Gameplay
         internal float EffectiveGravity => gravity * (Reaction ? Reaction.GravityScale : 1);
         public float CameraHeight => (Carried || Reaction && Reaction.Petrified ? 1.35f
             : Mode == LocomotionMode.Dead || Mode == LocomotionMode.Crawling || Mode == LocomotionMode.Immobilized ? .48f
-            : Crouching ? 1 : Mode == LocomotionMode.Hopping ? 1.18f : 1.35f) * BodySize
+            : Swimming ? Mathf.Lerp(1.55f, .6f, Dive) : Crouching ? 1 : Mode == LocomotionMode.Hopping ? 1.18f : 1.35f) * BodySize
             + (Reaction ? .30f * BodySize * Reaction.Level(MushroomProperty.Longfaced) : 0);
         float originalRadius, originalSkinWidth;
         public float VerticalSpeed => velocity.y;
@@ -81,11 +82,12 @@ namespace Primal.Gameplay
             if(float.IsNaN(command.cameraYaw)||float.IsInfinity(command.cameraYaw)||float.IsNaN(command.move.x)||float.IsInfinity(command.move.x)||float.IsNaN(command.move.y)||float.IsInfinity(command.move.y)) command=default;
             // equal steps: a leftover of microseconds would measure the speed over less than a position can hold
             dt = Mathf.Min(dt, 1); int steps = Mathf.CeilToInt(dt * 60);
-            for (int i = 0; i < steps; i++) { SimulateStep(command, dt / steps); if (!flying) command.jump = false; } // flying holds jump for every step
+            for (int i = 0; i < steps; i++) { SimulateStep(command, dt / steps); if (!flying && !Swimming) command.jump = false; } // flying and swimming hold jump for every step
         }
         void SimulateStep(PlayerCommand command, float dt)
         {
             if (health.IsDead) { controller.enabled = false; Sprinting = false; return; }
+            if (Carried || Anchored || flying) Dry();
             if (Carried) { controller.enabled = false; stamina.Simulate(dt, false); health.SimulateRecovery(dt, false); return; } // wounds run their course in someone's arms
             // Lying down, asleep or getting up: the body is beside (and over) a bed, so the capsule must not push off it.
             if (Anchored && !health.IsIncapacitated && Time.frameCount - glideFrame <= 1) { Grounded = true; return; } // walking to the bed: keep the speed Glide reported so the legs walk
@@ -104,7 +106,7 @@ namespace Primal.Gameplay
             Grounded = velocity.y <= 0 && (controller.isGrounded || walkable);
             Crouching = command.crouch || Physics.CheckCapsule(transform.position + Vector3.up * (1.15f * size), transform.position + Vector3.up * ((standingHeight - .28f) * size), .27f * size, environmentMask, QueryTriggerInteraction.Ignore);
             bool low = !statue && (Mode == LocomotionMode.Crawling || Mode == LocomotionMode.Immobilized || Mode == LocomotionMode.Dead);
-            controller.height = Mathf.MoveTowards(controller.height, (low ? .58f : Crouching && !statue ? crouchingHeight : standingHeight) * size, dt * 5);
+            if (!Swimming) controller.height = Mathf.MoveTowards(controller.height, (low ? .58f : Crouching && !statue ? crouchingHeight : standingHeight) * size, dt * 5);
             controller.center = Vector3.up * (controller.height * .5f + .02f * size);
             controller.stepOffset = Mathf.Min((low ? .08f : .32f) * size, controller.height * .45f);
             var direction = Quaternion.Euler(0, command.cameraYaw, 0) * new Vector3(command.move.x, 0, command.move.y);
@@ -125,6 +127,7 @@ namespace Primal.Gameplay
                 if (!health.IsIncapacitated) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, command.cameraYaw, 0), 1 - Mathf.Exp(-rotationSpeed * dt));
                 return;
             }
+            if (!statue && Swim(command, dt)) return;
             if (!inventory) inventory = GetComponent<Inventory>();
             bool carryingLog = inventory && inventory.Hauling;
             float burden = Anatomy.Burden(inventory); stamina.burden = burden; // heavy armour: slower, lower jumps, costlier effort
@@ -194,11 +197,13 @@ namespace Primal.Gameplay
         {
             Grounded = s.grounded; Crouching = s.crouching; Sprinting = s.sprinting; Speed = s.speed; CrawlPhase = s.crawlPhase; GroundDistance = s.groundDistance;
             ActualVelocity = s.velocity; PlanarAcceleration = s.acceleration; MoveDirection = s.moveDirection; DesiredVelocity = s.desiredVelocity; GroundNormal = s.groundNormal;
+            Swimming = s.swimming; Dive = s.dive; SwimPitch = s.swimPitch;
             velocity = new Vector3(s.velocity.x, s.verticalSpeed, s.velocity.z); windup = s.jumpWindup > 0 ? s.jumpWindup * jumpWindupTime : -1;
         }
         public MotorState Capture() => new MotorState
         {
             grounded = Grounded, crouching = Crouching, sprinting = Sprinting, speed = Speed, crawlPhase = CrawlPhase, groundDistance = GroundDistance, verticalSpeed = VerticalSpeed, jumpWindup = JumpWindup,
+            swimming = Swimming, dive = Dive, swimPitch = SwimPitch,
             velocity = ActualVelocity, acceleration = PlanarAcceleration, moveDirection = MoveDirection, desiredVelocity = DesiredVelocity, groundNormal = GroundNormal,
         };
         /// <summary>Moves the body without a teleport: no contact reset or camera snap, for slow deliberate repositioning.</summary>
@@ -211,7 +216,7 @@ namespace Primal.Gameplay
 
         public void Teleport(Vector3 position, Quaternion rotation)
         {
-            TeleportVersion++;
+            TeleportVersion++; Dry();
             controller.enabled = false; transform.SetPositionAndRotation(position, rotation); velocity = ActualVelocity = previousActual = PlanarAcceleration = Vector3.zero; hopCooldown=0;windup=-1;CrawlPhase=0; Speed=0; controller.enabled = true;
         }
     
