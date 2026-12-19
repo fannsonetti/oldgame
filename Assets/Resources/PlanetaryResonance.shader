@@ -9,6 +9,7 @@ Shader "Vestige/Planetary Resonance"
         _FineBlend ("Terrain detail", Range(0,1)) = 0
         _Mapped ("Terrain blend", Float) = 0
         _Seed ("Variation", Float) = 0
+        _Coverage ("Projected diameter / view height", Float) = 0
     }
     SubShader
     {
@@ -16,7 +17,7 @@ Shader "Vestige/Planetary Resonance"
         CGINCLUDE
         #include "UnityCG.cginc"
         sampler2D _MainTex, _Fine;
-        float _FineBlend;
+        float _FineBlend, _Coverage;
         float _Kind, _Form, _Mapped, _Seed;
         float4 _Sun, _Occluder;
         struct V { float4 pos:SV_POSITION; float3 local:TEXCOORD0; float3 world:TEXCOORD1; float3 n:TEXCOORD2; };
@@ -62,19 +63,29 @@ Shader "Vestige/Planetary Resonance"
             float granules=noise(flow*4.3+t*.055);
             float lanes=abs(sin(6*flow.y+3.1*flow.x+9*current+t*.36));
             float heat=.46*current+.22*granules+.11*lanes+.17*facing;
+            float plasma=noise(flow*8+float3(0,-t*.53,t*.18));
+            heat+=.09*(plasma-.5)+.07*smoothstep(.61,.86,plasma)*(1-facing);
             heat=floor(14*smoothstep(.18,.82,heat))/14;
             float3 rgb=lerp(float3(.74,.17,.045),float3(1,.58,.12),saturate(heat*1.55));
             rgb=lerp(rgb,float3(1,.83,.46),smoothstep(.54,1,heat));
             return solarColor(rgb);
         }
-        float arch(float angle,float h,float t,float offset)
+        float prominence(float2 dir,float h,float t,float seed,float turbulence)
         {
-            float phase=frac(t*.085+offset);
-            float strength=smoothstep(.02,.22,phase)*(1-smoothstep(.26,.55,phase));
-            float arc=sin(angle-offset*17+.04*sin(t*.6));
-            float radius=.105*strength;
-            float dist=length(float2(arc*.83,h+.015));
-            return strength*exp(-abs(dist-radius)*190)*smoothstep(.0,.014,h);
+            float cycle=t*(.067+.019*seed)+seed;
+            float age=frac(cycle);
+            float angle=seed*19+floor(cycle)*2.4+t*.024;
+            float2 root=float2(cos(angle),sin(angle));
+            float rise=smoothstep(0,.48,age)*(1-.74*smoothstep(.56,1,age));
+            float height=.012+rise*(.074+.052*seed);
+            float y=h/height;
+            float x=dot(dir,float2(-root.y,root.x));
+            // The base stays anchored while the upper plume folds back into the flow.
+            x+=.024*(turbulence-.5)-h*(.45+seed)+.086*smoothstep(.54,1.14,y)*rise;
+            float width=.018+.034*rise*(1-smoothstep(.54,1.15,y));
+            float density=exp(-x*x/(width*width))*(.2+1.2*turbulence);
+            density*=1-smoothstep(.55,1.15,y+.28*(.5-turbulence));
+            return density*step(.9,dot(dir,root))*smoothstep(0,.21,age)*(1-smoothstep(.62,1,age));
         }
         ENDCG
         Pass
@@ -88,19 +99,27 @@ Shader "Vestige/Planetary Resonance"
                 float3 p=normalize(i.local), n=normalize(i.n);
                 float3 eye=UNITY_MATRIX_V[2].xyz;
                 float facing=saturate(dot(n,eye));
-                float3 q=p*5+_Seed;
                 float t=_Time.y;
                 if (_Kind==1)
                 {
                     return float4(photosphere(p,facing,t),1);
                 }
+                // Nested object-space grids avoid a crawling screen-space mask.
+                float level=clamp(log2(max(.1,_Coverage)*10),0,4);
+                float cells=24*exp2(floor(level));
+                float3 coarse=floor(p*cells+.5)/cells;
+                float3 fine=floor(p*cells*2+.5)/(cells*2);
+                float detail=smoothstep(.35,1.35,_Coverage);
+                float3 sampleDir=normalize(lerp(lerp(coarse,fine,smoothstep(0,1,frac(level))),p,detail));
+                float3 q=sampleDir*5+_Seed;
                 float3 sun=normalize(_Sun.xyz-i.world);
                 float3 blocker=_Occluder.xyz-i.world;
                 float along=dot(blocker,sun);
                 float penumbra=.025+max(0,along)*.075;
                 float shadow=along<=0 ? 1 : smoothstep(_Occluder.w-penumbra,_Occluder.w+penumbra,length(blocker-along*sun));
-                float2 uv=float2(atan2(p.z,p.x)/6.283185+.5,asin(clamp(p.y,-1,1))/3.141593+.5);
-                float4 data=lerp(tex2D(_MainTex,uv),tex2D(_Fine,uv),_FineBlend);
+                float2 uv=float2(atan2(sampleDir.z,sampleDir.x+1e-7)/6.283185+.5,asin(clamp(sampleDir.y,-1,1))/3.141593+.5);
+                float mip=max(0,2-level);
+                float4 data=lerp(tex2Dlod(_MainTex,float4(uv,0,mip)),tex2Dlod(_Fine,float4(uv,0,max(0,3.5-level))),_FineBlend*detail);
                 float grain=field(q*8);
                 float h=lerp(field(q)-.51,data.r-.5,_Mapped);
                 float temp=lerp(1-abs(p.y),data.g,_Mapped);
@@ -120,18 +139,23 @@ Shader "Vestige/Planetary Resonance"
                     base=stone*(.55+.46*grain)+.055;
                     relief=field(q*2)*.023;
                 }
-                float3 dx=ddx(i.world), dy=ddy(i.world);
+                // Differentiate before adding the menu's large world-space offset.
+                float3 dx=mul((float3x3)unity_ObjectToWorld,ddx(i.local));
+                float3 dy=mul((float3x3)unity_ObjectToWorld,ddy(i.local));
                 float3 a=cross(dy,n), b=cross(n,dx);
                 float det=dot(dx,a);
                 float scale=length(mul((float3x3)unity_ObjectToWorld,float3(1,0,0)));
-                float3 normal=normalize(n-sign(det)*scale*(ddx(relief)*a+ddy(relief)*b)/max(abs(det),1e-9));
+                float3 normal=normalize(n-detail*sign(det)*scale*(ddx(relief)*a+ddy(relief)*b)/max(abs(det),1e-9));
                 float diffuse=saturate(dot(normal,sun))*shadow;
                 float3 lit=base*(float3(.045,.061,.092)+float3(1.32,1.22,1.1)*diffuse);
                 if (_Kind==2) return float4(lit,1);
                 lit+=sea*pow(saturate(dot(normal,normalize(sun+eye))),85)*diffuse*.72;
                 float clouds=smoothstep(.62,.79,field(q+float3(t*.009,0,0))+.14*grain);
                 lit=lerp(lit,(.04+diffuse).xxx,clouds*.57);
-                lit+=float3(.15,.4,.77)*pow(1-facing,3)*(.12+saturate(dot(n,sun)+.35)*shadow);
+                float daylight=.16+.84*smoothstep(-.32,.62,dot(n,sun))*shadow;
+                float path=1/sqrt(.014+facing*facing)-.99;
+                float3 scatter=1-exp(-float3(.026,.071,.155)*path);
+                lit=lit*(1-scatter)+float3(.64,.85,1)*scatter*daylight;
                 float front=1.7*_Form-.42*(p.y+1)-.67*field(q*2)-.08*sin(41*p.y+9*_Form);
                 float dust=hash(floor(p*240));
                 clip(front+.32*step(.955,dust));
@@ -160,14 +184,26 @@ Shader "Vestige/Planetary Resonance"
                 if (_Kind==1)
                 {
                     float h=max(0,r*1.145-1);
-                    float2 projected=mul((float3x3)UNITY_MATRIX_V,n).xy;
-                    float angle=atan2(projected.y,projected.x);
-                    float plume=arch(angle,h,_Time.y,.12)+arch(angle,h,_Time.y,.62);
-                    float fringe=exp(-h*54)*(.76+.12*sin(angle*41+_Time.y));
-                    return float4(solarColor(float3(1,.61,.17))*(fringe+.87*plume),1);
+                    float2 projected=mul((float3x3)UNITY_MATRIX_V,n).xy*1.145;
+                    float2 pixel=floor(projected*86+.5)/86;
+                    float2 dir=normalize(pixel);
+                    float t=_Time.y;
+                    float altitude=max(0,length(pixel)-1);
+                    float turbulence=field(float3(dir*31,altitude*26-t*.93));
+                    float plume=prominence(dir,altitude,t,.07,turbulence)
+                               +prominence(dir,altitude,t,.36,turbulence)
+                               +prominence(dir,altitude,t,.72,turbulence)
+                               +prominence(dir,altitude,t,.94,turbulence);
+                    float fringe=exp(-h*66)*.45+exp(-altitude*46)*turbulence*.83;
+                    float3 emission=solarColor(float3(1,.61,.17))*fringe
+                                   +solarColor(float3(1,.46,.12))*plume;
+                    return float4(emission*(1-smoothstep(.11,.144,h)),0);
                 }
-                float sun=saturate(dot(n,normalize(_Sun.xyz-i.world))+.38);
-                return float4(float3(.12,.36,.67)*sun*(_Kind==0 ? 1 : 0)*smoothstep(.5,1,_Form)*saturate((1-r)*14),1);
+                float altitude=max(0,r*1.075-1);
+                float3 tangent=normalize(n-d*UNITY_MATRIX_V[2].xyz);
+                float sun=.16+.84*smoothstep(-.32,.62,dot(tangent,normalize(_Sun.xyz-i.world)));
+                float density=exp(-altitude*72)*(1-smoothstep(.045,.074,altitude));
+                return float4(float3(.11,.34,.68)*sun*density*(_Kind==0 ? 1 : 0)*smoothstep(.5,1,_Form),0);
             }
             ENDCG
         }

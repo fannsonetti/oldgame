@@ -56,7 +56,7 @@ namespace Primal
 
         const float FaceYaw = 145f; // FaceYaw: world heading of the body, right of screen turned 55 deg towards the camera
         static readonly System.Collections.Generic.Dictionary<CharacterKind, AnimationClip> clips = new System.Collections.Generic.Dictionary<CharacterKind, AnimationClip>();
-        Light key, rim;
+        Light sunlight, planetLight;
 
         readonly Dictionary<string, Soul> souls = new Dictionary<string, Soul>();
         MenuController menu;
@@ -202,10 +202,9 @@ namespace Primal
             cam.allowHDR = false; cam.allowMSAA = false; cam.depth = 50;
             BeginComposition();
 
-            // subtle light: a faint cool key from the upper left and a dimmer warm rim from behind, both only on this layer
-            key = Light(new Color(.66f, .74f, .95f), 1.5f, Quaternion.Euler(28, 150, 0));
-            rim = Light(new Color(.9f, .75f, .6f), .7f, Quaternion.Euler(15, -35, 0));
-            Light(new Color(.6f, .64f, .78f), .95f, Quaternion.Euler(8, 12, 0)); // faint fill from the camera side so the shadow side keeps its form
+            sunlight = Light(new Color(1,.93f,.81f), 1.58f, Quaternion.LookRotation(-GlobeSun));
+            planetLight = Light(new Color(.43f,.69f,1), .64f, Quaternion.LookRotation(new Vector3(-1,.55f,-.32f)));
+            Light(new Color(.69f,.76f,.92f), .33f, Quaternion.Euler(22,24,0));
 
             // The camera and the backdrop swap in the same frame: the screen is black before, during and after.
             var back = menu.Canvas.Find("Backdrop");
@@ -579,6 +578,10 @@ namespace Primal
             {
                 solar.Track();
                 transform.position = solar.Berth.transform.position;
+                solar.LightDirections(cam,out var sun,out var planet);
+                sunlight.transform.rotation = Quaternion.LookRotation(-sun);
+                planetLight.transform.rotation = Quaternion.LookRotation(-planet);
+                planetLight.intensity = Mathf.Lerp(.2f,.82f,.5f-.5f*Vector3.Dot(sun,planet));
             }
             if (Input.GetKeyDown(KeyCode.F8))
             {

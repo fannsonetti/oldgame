@@ -15,7 +15,7 @@ namespace Primal
         static readonly Vector3 GlobeSun = new Vector3(-.67f, .58f, -.65f).normalized;
         Camera backgroundCamera, globeCamera;
         RenderTexture backgroundImage, globeImage;
-        Material backgroundMaterial, globeCardMaterial, worldMaterial;
+        Material backgroundMaterial, globeCardMaterial, worldMaterial, invitationStars;
         Transform backgroundCard, globeCard;
         PlanetWorld globeWorld;
         PlanetGlobe globe;
@@ -77,7 +77,8 @@ namespace Primal
                 return;
             }
 
-            // Direct invitations without the local solar selector retain their existing backdrop.
+            // Direct invitations have no solar feed. Put the same sky behind their globe.
+            invitationStars = SolarOrbits.Starfield(backgroundCamera, RemoteLayer);
             globeImage = new RenderTexture(globeResolution,globeResolution,24,RenderTextureFormat.ARGB32) { name="GamePlanet globe" };
             globeImage.Create();
             var globeGo = new GameObject("GamePlanet camera"); globeGo.transform.SetParent(transform, false);
@@ -233,6 +234,7 @@ namespace Primal
                 if (field?.GetValue(globeWorld) is Material[] looks) foreach (var material in looks) if (material) Destroy(material);
             }
             if (worldMaterial) Destroy(worldMaterial);
+            if (invitationStars) Destroy(invitationStars);
             if (backgroundMaterial) Destroy(backgroundMaterial);
             if (globeCardMaterial) Destroy(globeCardMaterial);
             if (backgroundImage) { backgroundImage.Release(); Destroy(backgroundImage); }
