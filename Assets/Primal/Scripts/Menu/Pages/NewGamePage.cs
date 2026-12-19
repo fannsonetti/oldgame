@@ -160,6 +160,7 @@ namespace Primal
             {
                 var settings = Land == WorldMode.Planet ? WorldSettings.Planet() : WorldSettings.Procedural(); settings.generator = WorldGenerator.Version;
                 foreach (var knob in knobs) knob.set(settings, Mathf.RoundToInt(knob.slider.value));
+                if (Land == WorldMode.Planet && SecretSeeds.TryParse(seed.text, out var secret, out _)) settings.sizeKm2 = secret.SizeKm2;
                 return settings;
             }
             set { foreach (var knob in knobs) knob.slider.SetValue(knob.get(value), false); Changed(); }
@@ -168,7 +169,16 @@ namespace Primal
         void ResetSliders() => Settings = Land == WorldMode.Planet ? WorldSettings.Planet() : WorldSettings.Procedural();
 
         void Changed() { pendingSave = null; if (Land != WorldMode.Preset) Redraw(false); }
-        void Redraw(bool now) { stats.color = Theme.Dim; Preview.Request(SaveSystem.SeedToInt(seed.text), Settings, now); }
+        void Redraw(bool now)
+        {
+            stats.color = Theme.Dim;
+            // a secret seed fixes a planet's area: the size slider shows the effective area and stops responding
+            bool secret = SecretSeeds.TryParse(seed.text, out var entry, out _) && Land == WorldMode.Planet;
+            knobs[0].slider.interactable = !secret;
+            if (secret) knobs[0].slider.valueText.text = entry.SizeKm2 + " km²";
+            else knobs[0].slider.SetValue(knobs[0].slider.value, false);
+            Preview.Request(SaveSystem.SeedToInt(seed.text), Settings, now);
+        }
 
         WorldPreview.Projection projection;
 
@@ -203,7 +213,7 @@ namespace Primal
             pendingSave = null;
             worldName.text = ""; seed.text = "";
             Choose(Mathf.Clamp(GameSettings.Data.difficulty, 0, presets.Length - 1));
-            string[] scenes = { menu.gameSceneName, MenuController.ProceduralScene, menu.planetSceneName };
+            string[] scenes = { menu.gameSceneName, MenuController.ProceduralScene, MenuController.PlanetScene };
             for (int i = 0; i < tabs.Count; i++) tabs[i].interactable = Application.CanStreamedLevelBeLoaded(scenes[i]); // a build may hold only one of them
             fresh = true; Settings = WorldSettings.Procedural(); View(PreviewMode.Natural);
             int first = tabs.FindIndex(t => t.interactable); ChooseLand(Lands[Mathf.Max(0, first)]);

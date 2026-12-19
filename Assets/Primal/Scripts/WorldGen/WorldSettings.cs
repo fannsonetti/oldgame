@@ -64,7 +64,7 @@ namespace Primal.WorldGen
         public WorldSettings Clamped()
         {
             var s = Copy();
-            s.sizeKm2 = Limit(sizeKm2, MinSize, Round ? MaxPlanet : MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
+            s.sizeKm2 = Round && SecretSeeds.IsSecretArea(sizeKm2) ? sizeKm2 : Limit(sizeKm2, MinSize, Round ? MaxPlanet : MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
             s.continents = Limit(continents, 0, 100); s.fragmentation = Limit(fragmentation, 0, 100); s.roughness = Limit(roughness, 0, 100); s.mountains = Limit(mountains, 0, 100);
             s.temperature = Limit(temperature, 0, 100); s.humidity = Limit(humidity, 0, 100);
             s.rivers = Limit(rivers, 0, 100); s.islands = Limit(islands, 0, 100);

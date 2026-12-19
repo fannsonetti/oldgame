@@ -12,6 +12,21 @@ namespace Primal.Gameplay
         // Dawn is 0, dusk is .5. The two halves can take different amounts of real time.
         public double Phase { get; private set; } = Afternoon;
         public int Day { get; private set; }
+        internal float Rotation, LunarRotation;
+        internal double? SolarPhase;
+        internal bool OnMoon;
+        public double LocalPhase => SolarPhase ?? Phase;
+
+        internal void SetLocalHour(float hour)
+        {
+            if (!SolarPhase.HasValue) { SetPhase((hour-6)/24.0); return; }
+            double target = (hour+18.0)%24/24;
+            float yaw = (float)((SolarPhase.Value-target)*360);
+            if (OnMoon) LunarRotation = Mathf.DeltaAngle(0,LunarRotation+yaw);
+            else Rotation = Mathf.DeltaAngle(0,Rotation+yaw);
+            SolarPhase = target;
+        }
+
         public bool IsNight => Phase >= .5;
         public float Speed { get; private set; } = 1;
         public float Delta { get; private set; }
@@ -26,6 +41,10 @@ namespace Primal.Gameplay
         {
             daySeconds = Mathf.Max(1, dayMinutes) * 60;
             nightSeconds = Mathf.Max(1, nightMinutes) * 60;
+            Rotation = save?.solarRotation ?? 0;
+            LunarRotation = save?.lunarRotation ?? 0;
+            SolarPhase = null;
+            OnMoon = false;
             Day = save?.daysSurvived ?? 0;
             SetPhase(save != null && save.hasWorldClock ? save.dayProgress : Afternoon + (save?.dayProgress ?? 0));
             Elapsed = 0; Delta = 0; Speed = 1;

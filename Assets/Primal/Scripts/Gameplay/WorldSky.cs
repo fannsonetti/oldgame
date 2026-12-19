@@ -25,8 +25,9 @@ namespace Primal.Gameplay
         /// keeps lighting the globe from where it stands, even from below the player's horizon.
         /// </summary>
         public static float Space;
+        public static float SolarVisibility = 1;
         /// <summary>Set by a planet's orbital view: turns the clock's sun direction into the one to draw with, here and now. Null: the clock's own.</summary>
-        public static System.Func<Vector3, Vector3> LocalSun;
+        public static System.Func<WorldClock, Vector3> LocalSun;
 
         public void Begin(GameplaySession session, CampsiteEnvironment env, Shader shader)
         {
@@ -87,14 +88,22 @@ namespace Primal.Gameplay
             angle += (afternoonAngle - 2 * Mathf.PI * WorldClock.Afternoon) * Mathf.Pow(Mathf.Max(0, -Mathf.Sin(2 * angle)), 2)
                 / Mathf.Pow(Mathf.Max(.01f, -Mathf.Sin(4 * Mathf.PI * WorldClock.Afternoon)), 2) * (phase < .5f ? 1 : 0);
             Vector3 direction = Vector3.up * Mathf.Sin(angle) - setting * Mathf.Cos(angle);
-            if (LocalSun != null) direction = LocalSun(direction);
+            bool planetary = LocalSun != null;
+            if (planetary) direction = LocalSun(clock);
+            if (Camera.main)
+            {
+                var optics = Camera.main.GetComponent<Primal.SolarOptics>();
+                if (optics) optics.SetSun(Camera.main.WorldToViewportPoint(Camera.main.transform.position + direction * 1000),
+                    Mathf.Lerp(Mathf.Clamp01(1 - Overcast * .75f - Haze * .45f), 1, Space), SolarOptics.SolarProximity);
+            }
+            material.SetFloat("_Solar",planetary ? 1 : 0);
             float space = Mathf.Clamp01(Space);
             float height = direction.y;
             float day = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.16f, .36f, height));
             float twilight = 1 - Mathf.SmoothStep(0, 1, Mathf.Abs(height) / .3f);
-            float moonlit = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.02f, .4f, -height));
+            float moonlit = planetary ? 0 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.02f, .4f, -height));
             float shadows = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.02f, .52f, height));
-            var lightDirection = height >= 0 || space > .5f ? direction : -direction;
+            var lightDirection = planetary || height >= 0 || space > .5f ? direction : -direction;
             sun.transform.rotation = Quaternion.FromToRotation(-(sunRotation * Vector3.forward), lightDirection) * sunRotation;
             var weather = WeatherSystem.Instance;
             // the weather where the camera is: a local cell overhead darkens the light and sky like the real thing
@@ -104,7 +113,7 @@ namespace Primal.Gameplay
             float cover = Overcast = Mathf.Clamp01(w.coverage * Mathf.Lerp(.6f, 1, w.density));
             float wet = Mathf.Clamp01(here.rain + here.snow);
             Haze = Mathf.Clamp01(here.humidity * .55f + here.fog * .5f);
-            float dawn = phase > .5f ? phase - 1 : phase; // 0 = sunrise
+            float dawn = planetary ? height / (2*Mathf.PI) : phase > .5f ? phase - 1 : phase; // 0 = sunrise
             float mist = Mathf.Exp(-Mathf.Pow((dawn - .02f) / .05f, 2)) * (1 - cover * .5f); // ground mist around sunrise
             // inside a cloud the air turns to bright grey mist (flying, or standing on a peak in a low deck)
             float inCloud = 0;
@@ -118,7 +127,8 @@ namespace Primal.Gameplay
             sun.intensity = daylightIntensity * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, .52f, height)) * w.sunlight + moonlit * .22f * (1 - cover * .7f);
             sun.color = height >= 0 ? Color.Lerp(new Color(1, .46f, .22f), daylightSun, shadows) : new Color(.49f, .63f, 1);
             sun.shadowStrength = daylightShadows * shadows * Mathf.Lerp(.3f, 1, w.sunlight) + moonlit * .25f * (1 - cover);
-            if (space > 0) { sun.intensity = Mathf.Lerp(sun.intensity, daylightIntensity, space); sun.color = Color.Lerp(sun.color, daylightSun, space); } // above the air the sun is plain white light
+            if (space > 0) { sun.intensity = Mathf.Lerp(sun.intensity, daylightIntensity * SolarVisibility * (planetary ? Mathf.SmoothStep(0,1,height*30) : 1), space); sun.color = Color.Lerp(sun.color, daylightSun, space); } // above the air the sun is plain white light
+            sun.shadowStrength = Mathf.Lerp(sun.shadowStrength, daylightShadows, space);
             var ambient = Color.Lerp(new Color(.16f, .20f, .28f), daylightAmbient, day);
             float grey = ambient.grayscale;
             ambient = Color.Lerp(ambient, new Color(grey, grey * 1.02f, grey * 1.07f) * 1.15f, cover * .75f) * w.ambient * w.tint;
@@ -181,7 +191,7 @@ namespace Primal.Gameplay
             if (deckMaterial) deckMaterial.SetVector("_CloudDeck", deckState);
             material.SetFloat("_Daylight", day);
             material.SetFloat("_Twilight", twilight);
-            material.SetFloat("_Afternoon", 1 - Mathf.SmoothStep(0, 1, Mathf.Abs(phase - WorldClock.Afternoon) / .14f));
+            material.SetFloat("_Afternoon", planetary ? 0 : 1 - Mathf.SmoothStep(0, 1, Mathf.Abs(phase - WorldClock.Afternoon) / .14f));
         }
 
         void OnDestroy()

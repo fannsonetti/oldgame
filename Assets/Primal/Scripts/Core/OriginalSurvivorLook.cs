@@ -22,7 +22,12 @@ namespace Primal
         AdultShape shape;
         Vector3[] vertices;
         CharacterAppearance current;
-        bool dressed;
+        bool dressed, gameplay;
+        Color32[] basePixels;
+        Texture2D regions;
+
+        internal static GameObject Model(CharacterKind kind) => Resources.Load<GameObject>(
+            "Characters/Original/Original_" + (kind == CharacterKind.Cavewoman ? "Female" : "Male"));
         Transform[] joints;
         Matrix4x4[] rest, bind;
         Vector3[] offsets, oldVertices;
@@ -47,9 +52,10 @@ namespace Primal
             mat.SetFloat("_Motion",Mathf.Clamp01(1-(Time.unscaledTime-changed)/colourDuration));
         }
 
-        public void Init(SkinnedMeshRenderer renderer, Material mat, Texture2D baseTexture, CharacterKind gender)
+        public void Init(SkinnedMeshRenderer renderer, Material mat, Texture2D baseTexture, CharacterKind gender, bool gameplay = false)
         {
             smr = renderer; source = baseTexture; kind = gender;
+            this.gameplay = gameplay;
             shape = AdultShape.Load(kind == CharacterKind.Cavewoman, smr.sharedMesh);
             mesh = Instantiate(smr.sharedMesh);
             mesh.MarkDynamic();
@@ -81,6 +87,96 @@ namespace Primal
                 atlas[kind]=data=(WaveAddresses(brown),skin,hair);
             }
             arrival=data.timing; skin=data.skin; hair=data.hair;
+            if (gameplay)
+            {
+                basePixels = ReadPixels(source);
+                regions = Regions();
+                mat.SetTexture("_RegionTex",regions);
+            }
+        }
+
+        static Color32[] ReadPixels(Texture2D texture)
+        {
+            if (texture.isReadable) return texture.GetPixels32();
+            var previous = RenderTexture.active;
+            var target = RenderTexture.GetTemporary(texture.width,texture.height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+            var readable = new Texture2D(texture.width,texture.height,TextureFormat.RGBA32,false);
+            try
+            {
+                Graphics.Blit(texture,target);
+                RenderTexture.active = target;
+                readable.ReadPixels(new Rect(0,0,texture.width,texture.height),0,0);
+                return readable.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Destroy(readable);
+            }
+        }
+
+        Texture2D Regions()
+        {
+            var rig = new Color32[joints.Length];
+            for (int i=0; i<rig.Length; i++)
+            {
+                int region = 2, foot = 0;
+                for (var b = joints[i]; b; b = b.parent)
+                {
+                    if (b.name == "Head") { region = 1; break; }
+                    if (b.name.StartsWith("Foot.") || b.name.StartsWith("Toes.")) foot = 255;
+                    if (b.name == "UpperArm.L") { region = 3; break; }
+                    if (b.name == "UpperArm.R") { region = 4; break; }
+                    if (b.name == "UpperLeg.L") { region = 5; break; }
+                    if (b.name == "UpperLeg.R") { region = 6; break; }
+                }
+                rig[i] = new Color32((byte)(region*40),0,(byte)foot,255);
+            }
+            int w=source.width, h=source.height;
+            var pixels = new Color32[w*h];
+            var uv=mesh.uv;
+            var weights=mesh.boneWeights;
+            var triangles=mesh.triangles;
+            float Cross(Vector2 a,Vector2 b) => a.x*b.y-a.y*b.x;
+            for (int t=0; t<triangles.Length; t+=3)
+            {
+                int a=triangles[t], b=triangles[t+1], c=triangles[t+2];
+                var lo=Vector2.Min(uv[a],Vector2.Min(uv[b],uv[c]));
+                var hi=Vector2.Max(uv[a],Vector2.Max(uv[b],uv[c]));
+                var u=uv[b]-uv[a]; var v=uv[c]-uv[a];
+                float area=Cross(u,v);
+                if (Mathf.Abs(area)<1e-10f) continue;
+                for (int y=Mathf.Max(0,(int)(lo.y*h)); y<h && y<=hi.y*h; y++)
+                for (int x=Mathf.Max(0,(int)(lo.x*w)); x<w && x<=hi.x*w; x++)
+                {
+                    var d=new Vector2((x+.5f)/w,(y+.5f)/h)-uv[a];
+                    float j=Cross(d,v)/area,k=Cross(u,d)/area,i=1-j-k;
+                    if (i<0 || j<0 || k<0) continue;
+                    int nearest=i>=j && i>=k ? a : j>=k ? b : c;
+                    pixels[y*w+x]=rig[weights[nearest].boneIndex0];
+                }
+            }
+            var queue = new Queue<int>();
+            for (int i=0;i<pixels.Length;i++) if (pixels[i].a!=0) queue.Enqueue(i);
+            while (queue.Count>0)
+            {
+                int i=queue.Dequeue(), x=i%w, y=i/w;
+                void Fill(int n)
+                {
+                    if (pixels[n].a!=0) return;
+                    pixels[n]=pixels[i]; queue.Enqueue(n);
+                }
+                if (x>0) Fill(i-1);
+                if (x+1<w) Fill(i+1);
+                if (y>0) Fill(i-w);
+                if (y+1<h) Fill(i+w);
+            }
+            var map = new Texture2D(w,h,TextureFormat.RGBA32,false,true)
+                { filterMode=FilterMode.Point, wrapMode=TextureWrapMode.Clamp };
+            map.SetPixels32(pixels);
+            map.Apply(false,true);
+            return map;
         }
 
         // Bake propagation time in rest space so a wave crosses atlas seams and
@@ -155,8 +251,6 @@ namespace Primal
         public void Dress(CharacterAppearance look)
         {
             look = look.Valid;
-            // The original-skin preview is temporary; leave the saved appearance untouched.
-            look.skin = 2;
             if (!dressed || look.hair != current.hair || look.skin != current.skin)
             {
                 target = HairTexture(look.hair).GetPixels32();
@@ -164,7 +258,7 @@ namespace Primal
                 for (int i=0;i<target.Length;i++)
                 {
                     if (hair[i]) continue;
-                    var c=target[i]=brown[i];
+                    var c=target[i]=gameplay ? basePixels[i] : brown[i];
                     if (!skin[i] || look.skin==2) continue;
                     target[i]=new Color(c.r*tint.r/(255*original.r),c.g*tint.g/(255*original.g),c.b*tint.b/(255*original.b),c.a/255f);
                 }
@@ -191,7 +285,7 @@ namespace Primal
                 shape.Apply(look, vertices);
                 for (int i=0;i<vertices.Length;i++)
                     motion[i].r = dressed ? Mathf.Clamp01((vertices[i]-oldVertices[i]).magnitude*85) : 0;
-                mesh.colors=motion;
+                if (!gameplay) mesh.colors=motion;
                 if (dressed) changed = Time.unscaledTime;
                 for (int i=0;i<joints.Length;i++)
                 {
@@ -243,7 +337,7 @@ namespace Primal
 
         void LateUpdate()
         {
-            if (!dressed) return;
+            if (!dressed || gameplay) return;
             PlaceJoints();
             if (TryGetComponent<Animation>(out var anim) && anim.isPlaying)
             {
@@ -271,7 +365,8 @@ namespace Primal
 
         void OnDestroy()
         {
-            if (!Application.isPlaying) { DestroyImmediate(mesh); DestroyImmediate(live); DestroyImmediate(wave); return; }
+            if (!Application.isPlaying) { DestroyImmediate(mesh); DestroyImmediate(live); DestroyImmediate(wave); DestroyImmediate(regions); return; }
+            if (regions) Destroy(regions);
             if (mesh) Destroy(mesh);
             if (live) Destroy(live);
             if (wave) Destroy(wave);

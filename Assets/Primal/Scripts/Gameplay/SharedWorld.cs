@@ -218,7 +218,7 @@ namespace Primal.Gameplay
                     var rest = session.Rest(slot);
                     if (string.IsNullOrEmpty(id) || !rest || !peers.TryGetValue(id, out var peer)) continue;
                     if (peer.sentBed != rest.Bed) SendRest(id, peer, rest);
-                    if (sync) net.Send(id, NetworkLobbyService.Clock, w => { w.Write(clockSequence); session.clock.Write(w); w.Write(rest.Restedness); WriteWeather(w); }, false);
+                    if (sync) net.Send(id, NetworkLobbyService.Clock, w => { w.Write(clockSequence); session.clock.Write(w); w.Write(rest.Restedness); WriteWeather(w); WriteRotation(w); }, false);
                 }
             }
             if (!host && me && (slow || inventoryDirty)) SendSelf();
@@ -276,7 +276,7 @@ namespace Primal.Gameplay
         internal void SendJoinState(string to)
         {
             var rest = session.Rest(System.Array.IndexOf(party, to));
-            if (rest) net.Send(to, NetworkLobbyService.Clock, w => { w.Write(++clockSequence); session.clock.Write(w); w.Write(rest.Restedness); WriteWeather(w); });
+            if (rest) net.Send(to, NetworkLobbyService.Clock, w => { w.Write(++clockSequence); session.clock.Write(w); w.Write(rest.Restedness); WriteWeather(w); WriteRotation(w); });
             foreach (var message in resourceHistory) net.Send(to, message.type, w => w.Write(message.data));
             foreach (var bush in changedBushes.Values) net.Send(to, NetworkLobbyService.BushState, w => WriteBush(w, bush, default));
             SendFarm(to);
@@ -952,7 +952,23 @@ namespace Primal.Gameplay
                 float rested = Read(r);
                 if (rest) rest.Restedness = Mathf.Clamp01(rested);
                 // the weather rides with the clock: its state, transition and cloud drift, never individual clouds or drops
-                if (r.ReadBoolean() && session.Weather) session.Weather.Read(r);
+                bool weather = r.ReadBoolean();
+                if (weather && session.Weather) session.Weather.Read(r);
+                // Optional trailing fields keep older clock packets readable.
+                if ((!weather || session.Weather) && r.BaseStream.Length-r.BaseStream.Position >= 8)
+                {
+                    session.clock.Rotation = Read(r);
+                    session.clock.LunarRotation = Read(r);
+                }
+            }
+        }
+
+        void WriteRotation(System.IO.BinaryWriter w)
+        {
+            if (session.clock.SolarPhase.HasValue)
+            {
+                w.Write(session.clock.Rotation);
+                w.Write(session.clock.LunarRotation);
             }
         }
 

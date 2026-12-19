@@ -44,10 +44,41 @@ A scene saved before these fields existed holds zeros for them; `OrbitalView.Ope
 
 - No visual approval at any size. The 0.15 value has only been set, not checked in play.
 - The flat far ground is drawn out to `PlanetWorld.FarRadius` (up to about 1.4 km). If the globe takes over below the height where its curvature at that radius is small, the far ground appears to fall away. Whether 0.15 removes this is unverified. If it does not, the next suspect is the far-ground edge.
-- Physics stays flat. The globe is visual only.
-- The orbital view is not on the shared-planet path. Shared planets open in `PlanetPrototype`, which never adds `OrbitalView` (see the integration plan, section 10).
+- Home physics stays flat. The home globe is visual only. The Moon has its own curved collision patches.
+- Solo and shared planets both use GamePlanet and OrbitalView as of 2026-12-19.
+
+## Shared celestial rendering (2026-12-19, pending visual review)
+
+SolarOrbits uses one page of up to eight saves, sorted by creation time and ID. Capture freezes the page for the launch and live joins. The host sends hashed visual identities, sizes, available 32×16 channel maps and a clock reference. Missing previews use Planetary Resonance's procedural surface. Direct editor play and older offers without a catalogue show just the occupied system. SaveData.solarTime defaults to zero on old saves. The menu resumes the greatest saved epoch across the catalogue. Reordering pages by deleting a save can change orbit slots.
+
+Both views use SolarOrbits.Add and Pose without distance compression. Slot zero is the reference at 100 of its own radii. The next orbit adds the two satellite envelopes (3 parent radii plus 2.1 satellite radii each) and two solar units of clearance. The satellite centre distance is 3 parent radii plus its radius. The nominal surface gap is therefore one parent diameter. Planetary rates follow inverse radius to the power 1.5. Each moon has its own phase and period, with a 12 degree relative inclination. Unity yaw is in degrees, orbital arguments in radians. The reference sun radius is six solar units.
+
+One WorldClock turn advances the catalogue by 1,440 simulation seconds. The existing variable day and night durations and sleep acceleration still govern elapsed gameplay. SetHour on a planet changes only the executing host's occupied body yaw. SaveData.solarRotation and lunarRotation default to zero. Catalogue offsets initialize distant bodies. SharedWorld appends the two live offsets after weather on the host clock packet. LocalPhase is dawn-based, computed from the signed longitude difference between the body-fixed observer and the subsolar meridian, wrapped modulo one turn. The HUD uses this phase. In detached flight the reference is the home subpoint until lunar attachment exceeds half. Rest scheduling, growth and weather simulation keep global time.
+
+OrbitalView supplies the east, up and north basis after the origin shift. Observe converts planet XYZ to solar XZY, applies spin and offsets the camera by the eye's displacement from the centre in rendered radii. OriginShift moves every scene root. RestoreOrigin resets the isolated solar root before sampling occluders and again after terrain recentring. The sky camera uses parent-local coordinates so an origin move cannot change angular size. Layer 27 renders DistantStars, PlanetaryResonance and UpperAtmosphere into an isolated texture. The occupied mesh is hidden and PlanetGlobe still draws the actual world. The sun uses the same sphere throughout flight. Only distant satellites use analytic discs below 0.35 Space. The home moon uses LunarTerrain at every altitude.
+
+WorldSky composites the texture through the cloud and horizon mask. Terrain depth occludes the background. Shadows use the observer-to-sun vector. The globe and lunar terrain each use their own centre-to-sun vector so the terminator stays fixed as the observer travels. PS1Fog uses weather and distance on both surfaces, with a continuous altitude lift independent of tile readiness. Review sunrise, moon phases, opposite longitudes, mesh substitution, fog during both directions of flight and late joins before approving the scales. No orbital thresholds are final.
 - Heights are relative to planet diameter, so the same fraction gives a different metre height on a 16 km² planet than on a 128 km² one.
 - Debug flight (`F9`) moves the player's own body. It is a debug tool, not the gameplay camera.
+
+## Solar flight and lunar terrain (2026-12-19)
+
+GamePlanet supplies GameplaySession.clock to OrbitalView. SolarOrbits.Advance evaluates the catalogue before movement. Observe uses the resulting observer and orientation to draw layer 27. The occupied satellite is an exception to the disc path above. LunarTerrain draws it at every distance. All coordinates used for navigation exclude the sky camera's Unity origin.
+
+F9 takes control of the local motor. WASD follows the view, Space and Ctrl climb and descend, Q and E roll and Shift boosts. Near the ground the horizon levels and vertical movement becomes surface-relative. The speed limits, roll rate and lunar capture radius are fields on OrbitalView. OrbitalAltitude on PlanetScene sets the home transitions. SolarOrbits.Add and Pose define catalogue radii, distances, inclinations and rates.
+
+1. The existing flat and curved paths run until full curvature. One solar unit spans PlanetSurface.Radius / SolarOrbits.HomeRadius metres. The local-to-solar basis swaps planet Y and Z and applies spin. Departure adds the rotated, scaled displacement from the rendered centre to the home pose.
+2. In free flight the motor is a local anchor. Input translates SolarPosition along the rotated camera axes. The inverse basis brings the moving globe and Moon into local metres. The sky camera gets the same eye offset. Horizontal travel no longer advances a folded map coordinate. SuppressExploration stops automatic discovery above GlobeStart and throughout the detached state.
+3. Inside the lunar capture band, inherit a smoothly increasing fraction of the Moon's translation and spin. Keep the relative displacement in metres for precision. Parallel transport local up towards the radius while preserving the view. The cube sphere samples one deterministic field per visual identity. Stream the nearest missing fine tile per frame, pin its edges to the coarse chords and retire it outside the wider unload band. Fine triangles also supply MeshCollider geometry. F9 within 8 m of solid ground restores the normal motor. The sky stays in vacuum and the home globe remains in the scene.
+4. Returning inside 97% of SpaceStart reverses the spin and axis swap, locates the radial direction on PlanetSurface and chooses the nearest copy in PlanetFrame. Resolve the view after the origin shift. The original terrain and sea streaming thresholds apply again.
+
+The detached pose is transient debug state. Only the launch planet and its own Moon support landing. Other catalogue entries remain visual destinations. This adds no save format, session owner, guest catalogue fields or remote lunar avatars.
+
+For a repeatable check run the Unity 2022.3 editor on an idle copy of the project with `-batchmode -projectPath <copy> -executeMethod Primal.Planet.SolarFlightTrial.Run -logFile <log>`. Keep graphics enabled and omit `-quit` so play mode can finish. Inspect the SolarTrial log entries and captures under Logs. The check flies the normal input path with scripted directions.
+
+### Trial result
+
+Unity 2022.3.62f3, DX11, GamePlanet, seed 1, 16 km². The batch run exited 0. The player left the home frame at 2,269 m, rolled and strafed, approached the Moon, landed and walked 1.46 m with the normal motor. The exploration count held at 299 cells from departure through lunar walking and home re-entry. The return crossed the coast in atmosphere and ended grounded on dry land. The trial sets a starting clock phase and a fixed simulation step for repeatability. It does not exercise live network peers, every world size or manual input bindings.
 
 ## Relation to the other specs
 

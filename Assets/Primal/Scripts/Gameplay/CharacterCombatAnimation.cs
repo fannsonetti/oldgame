@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Primal.Gameplay
@@ -41,15 +41,200 @@ namespace Primal.Gameplay
             }
         }
 
+        SkinnedMeshRenderer originalRig, clipRig;
+        Transform[] sourceJoints, targetJoints;
+        Quaternion[] sourceRest, targetRest;
+        Vector3 sourceHips, targetHips;
+        int[] targetToSource;
+
+        internal void BindOriginalRig(SkinnedMeshRenderer original, GameObject authored)
+        {
+            originalRig = original;
+            var reference = Instantiate(authored,transform);
+            reference.name = "Authored gameplay clip rig";
+            reference.transform.localPosition = Vector3.zero;
+            reference.transform.localRotation = Quaternion.identity;
+            GameplaySession.AlignSurvivor(reference,transform.forward);
+            clipRig = reference.GetComponentInChildren<SkinnedMeshRenderer>();
+            sourceJoints = clipRig.bones;
+            targetJoints = original.bones;
+            sourceRest = new Quaternion[sourceJoints.Length];
+            targetRest = new Quaternion[targetJoints.Length];
+            targetToSource = new int[targetJoints.Length];
+            var sourceBind = clipRig.sharedMesh.bindposes;
+            var sourceMatrix = transform.worldToLocalMatrix * clipRig.transform.localToWorldMatrix;
+            for (int i=0; i<sourceJoints.Length; i++)
+                sourceRest[i] = (sourceMatrix * sourceBind[i].inverse).rotation;
+            for (int i=0; i<targetJoints.Length; i++)
+            {
+                targetToSource[i] = System.Array.FindIndex(sourceJoints,b => b.name == targetJoints[i].name);
+                targetRest[i] = Quaternion.Inverse(transform.rotation)*targetJoints[i].rotation;
+            }
+            sourceHips = sourceMatrix.MultiplyPoint3x4(sourceBind[targetToSource[0]].inverse.MultiplyPoint3x4(Vector3.zero));
+            targetHips = transform.InverseTransformPoint(targetJoints[0].position);
+            foreach (var t in reference.GetComponentsInChildren<Transform>())
+                if (t.name == look.BodyName(kind) + "_Rig") { combatRig = t; break; }
+
+            var player = reference.GetComponentInChildren<Animation>();
+            AnimationState idle = null;
+            if (player)
+            {
+                foreach (AnimationState state in player)
+                    if (state.name.StartsWith("Idle") && (idle == null || state.name.Length < idle.name.Length)) idle = state;
+                player.Stop();
+                player.enabled = false;
+            }
+            reference.SetActive(false);
+            if (idle != null)
+            {
+                idle.clip.SampleAnimation(reference,0);
+                RetargetPose();
+            }
+        }
+
+        void SampleGameplayClip(AnimationClip clip, float seconds)
+        {
+            clip.SampleAnimation(combatRig.gameObject,seconds);
+            if (originalRig) RetargetPose();
+        }
+
+        void RetargetPose()
+        {
+            // Apply clip turns from the authoring rig's bind frame to the original FBX's own frame.
+            // Joint lengths and the additional finger phalanges remain those of the dressed original.
+            for (int i=0; i<targetJoints.Length; i++)
+            {
+                int source = targetToSource[i];
+                if (source < 0) continue;
+                var pose = Quaternion.Inverse(transform.rotation)*sourceJoints[source].rotation;
+                targetJoints[i].rotation = transform.rotation*pose*Quaternion.Inverse(sourceRest[source])*targetRest[i];
+            }
+            var movement = transform.InverseTransformPoint(sourceJoints[targetToSource[0]].position)-sourceHips;
+            targetJoints[0].position = transform.TransformPoint(targetHips+movement);
+        }
+
+        internal Mesh FitOriginalGarment(Outfit piece)
+        {
+            string bodyName = look.BodyName(kind);
+            if (!CharacterOutfit.Modelled(piece,out _,out _))
+                return ClothingArt.Tailor(originalRig,bodyName,piece,motor.transform.worldToLocalMatrix,IntactBody);
+            var source = ClothingArt.Garment(bodyName,piece);
+            if (!source) return null;
+            var weights = source.boneWeights;
+            var vertices = source.vertices;
+            var fromBinds = source.bindposes;
+            var toBinds = IntactBody.bindposes;
+            var from = clipRig.transform.localToWorldMatrix;
+            var to = originalRig.transform.localToWorldMatrix;
+            var space = to.inverse * from;
+            var offsets = new Vector3[sourceJoints.Length];
+            var lookup = new int[sourceJoints.Length];
+            for (int i=0; i<lookup.Length; i++)
+            {
+                string name = sourceJoints[i].name.Replace("LowerArmTwist.","LowerArm.");
+                int index = System.Array.FindIndex(targetJoints,b => b.name == name);
+                lookup[i] = index >= 0 ? index : 0;
+                var previous = space.MultiplyPoint3x4(fromBinds[i].inverse.MultiplyPoint3x4(Vector3.zero));
+                offsets[i] = toBinds[lookup[i]].inverse.MultiplyPoint3x4(Vector3.zero)-previous;
+            }
+            for (int i=0; i<vertices.Length; i++)
+            {
+                var w = weights[i];
+                vertices[i] = space.MultiplyPoint3x4(vertices[i]) + offsets[w.boneIndex0]*w.weight0
+                    + offsets[w.boneIndex1]*w.weight1 + offsets[w.boneIndex2]*w.weight2 + offsets[w.boneIndex3]*w.weight3;
+                w.boneIndex0 = lookup[w.boneIndex0];
+                w.boneIndex1 = lookup[w.boneIndex1];
+                w.boneIndex2 = lookup[w.boneIndex2];
+                w.boneIndex3 = lookup[w.boneIndex3];
+                weights[i] = w;
+            }
+            var normals = source.normals;
+            if (normals.Length == vertices.Length)
+                ClearArmourSurface(vertices,normals,space,IntactBody);
+            var mesh = Instantiate(source);
+            mesh.vertices = vertices;
+            mesh.boneWeights = weights;
+            mesh.bindposes = toBinds;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // Fit the imported plates over the dressed mesh in bind space. Welded corners
+        // share a displacement so sections of flat-shaded armour stay closed.
+        static void ClearArmourSurface(Vector3[] vertices, Vector3[] normals, Matrix4x4 space, Mesh body)
+        {
+            const float reach = .14f, clearance = .006f;
+            var points = body.vertices;
+            var triangles = body.triangles;
+            var bounds = new Bounds[triangles.Length/3];
+            for (int i=0; i<bounds.Length; i++)
+            {
+                var a=points[triangles[i*3]];
+                var box=new Bounds(a,Vector3.zero);
+                box.Encapsulate(points[triangles[i*3+1]]);
+                box.Encapsulate(points[triangles[i*3+2]]);
+                bounds[i]=box;
+            }
+
+            var directions = new Dictionary<Vector3Int,Vector3>();
+            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p*10000);
+            for (int i=0; i<vertices.Length; i++)
+            {
+                var key=Key(vertices[i]);
+                directions.TryGetValue(key,out var sum);
+                directions[key]=sum+space.MultiplyVector(normals[i]).normalized;
+            }
+            var displacements = new Dictionary<Vector3Int,Vector3>();
+            for (int i=0; i<vertices.Length; i++)
+            {
+                var point=vertices[i];
+                var key=Key(point);
+                if (!displacements.TryGetValue(key,out var movement))
+                {
+                    var outward=directions[key].normalized;
+                    var start=point+outward*reach;
+                    var end=point-outward*clearance;
+                    var lo=Vector3.Min(start,end);
+                    var hi=Vector3.Max(start,end);
+                    float nearest=reach+clearance;
+                    for (int j=0; j<bounds.Length; j++)
+                    {
+                        var min=bounds[j].min;
+                        var max=bounds[j].max;
+                        if (min.x>hi.x || min.y>hi.y || min.z>hi.z || max.x<lo.x || max.y<lo.y || max.z<lo.z) continue;
+
+                        var a=points[triangles[j*3]];
+                        var ab=points[triangles[j*3+1]]-a;
+                        var ac=points[triangles[j*3+2]]-a;
+                        var cross=Vector3.Cross(-outward,ac);
+                        float determinant=Vector3.Dot(ab,cross);
+                        if (determinant<1e-8f) continue;
+                        var delta=start-a;
+                        float u=Vector3.Dot(delta,cross)/determinant;
+                        if (u<0 || u>1) continue;
+                        var q=Vector3.Cross(delta,ab);
+                        float v=Vector3.Dot(-outward,q)/determinant;
+                        if (v<0 || u+v>1) continue;
+                        float distance=Vector3.Dot(ac,q)/determinant;
+                        if (distance>=0 && distance<nearest) nearest=distance;
+                    }
+                    displacements[key]=movement=outward*(reach+clearance-nearest);
+                }
+                vertices[i]+=movement;
+            }
+        }
+
         bool LoadCombatClips()
         {
             if (combatBones != null) return combatClips.Count > 0;
             string body = look.BodyName(kind);
-            foreach (var t in GetComponentsInChildren<Transform>())
-                if (t.name == body + "_Rig") { combatRig = t; break; }
+            if (!originalRig)
+                foreach (var t in GetComponentsInChildren<Transform>())
+                    if (t.name == body + "_Rig") { combatRig = t; break; }
             if (!combatRig) return false;
             foreach (var clip in Resources.LoadAll<AnimationClip>("Animations/Combat/" + body)) combatClips[clip.name] = clip;
-            combatBones = combatRig.GetComponentsInChildren<Transform>();
+            combatBones = originalRig ? originalRig.bones : combatRig.GetComponentsInChildren<Transform>();
             combatBefore = new Quaternion[combatBones.Length]; combatPose = new Quaternion[combatBones.Length];
             combatPrevious = new Quaternion[combatBones.Length]; combatPositions = new Vector3[combatBones.Length];
             for (int i = 0; i < combatBones.Length; i++) combatPose[i] = combatPrevious[i] = Quaternion.Inverse(transform.rotation) * combatBones[i].rotation;
@@ -192,7 +377,7 @@ namespace Primal.Gameplay
             for (int i = 0; i < combatBones.Length; i++)
             { combatBefore[i] = combatBones[i].localRotation; combatPositions[i] = combatBones[i].localPosition; }
             seconds = clip.wrapMode == WrapMode.Loop ? Mathf.Repeat(seconds, clip.length) : Mathf.Clamp(seconds, 0, clip.length);
-            clip.SampleAnimation(combatRig.gameObject, seconds);
+            SampleGameplayClip(clip,seconds);
             float stance = !byHand ? ready || attacking ? 1 : 0 : name == "Throw_Release" ? 1 - Mathf.Clamp01(seconds / clip.length) : throwWind;
             StandUpright(Mathf.Lerp(relaxedHipShift, readyHipShift, stance));
             if (name != combatClip)

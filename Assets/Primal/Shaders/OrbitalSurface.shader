@@ -23,6 +23,7 @@ Shader "Primal/Orbital Surface"
             #pragma target 3.0
             #include "UnityCG.cginc"
             #include "UnityLightingCommon.cginc"
+            #include "PS1Common.cginc"
 
             sampler2D _MainTex, _SurfaceDetail; float4 _Color;
             float4 _AxisE, _AxisU, _AxisN; // the planet's axes in local space: rows of the turn from the planet to local axes at the player
@@ -131,7 +132,7 @@ Shader "Primal/Orbital Surface"
                 float3 sceneLight = normalize(_WorldSpaceLightPos0.xyz);
                 float3 sun = normalize(_OrbitalSun.xyz);
                 float solar = dot(up, sun);
-                float day = smoothstep(-.075, .04, solar);
+                float day = smoothstep(0, .04, solar);
                 float3 warm = lerp(float3(1, .57, .34), float3(1, .95, .86), smoothstep(0, .38, solar));
                 float3 albedo = texel.rgb * _Color.rgb;
 
@@ -159,7 +160,11 @@ Shader "Primal/Orbital Surface"
                 float twilight = smoothstep(-.09, .45, solar);
                 float rim = pow(grazing, 7) * twilight * .42;
                 orbital = lerp(orbital, _Atmo.rgb, rim);
-                return float4(lerp(local, orbital, orbitalWeight), 1);
+                float3 colour = lerp(local, orbital, orbitalWeight);
+                float toward = saturate(dot(normalize(-view.xz+.00001),normalize(sun.xz+.00001)));
+                float3 fog = lerp(_PS1_FogColor.rgb,_PS1_SunFog.rgb,toward*toward*toward*_PS1_SunFog.a);
+                float visibility = PS1Fog(distance(i.world,_WorldSpaceCameraPos),1);
+                return float4(lerp(fog,colour,visibility),1);
             }
             ENDCG
         }

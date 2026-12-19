@@ -367,6 +367,7 @@ namespace Primal.Planet
         /// Turned back on before the descent reaches the ground, so that it streams round wherever the player comes down. Client-local.
         /// </summary>
         public bool Streaming = true;
+        internal bool SuppressExploration;
         /// <summary>Whether the far ground and sea have been built round the local player where it stands now.</summary>
         public bool FarReady => Local != null && view && viewRegion == Local.Region && Flat(Local.At - viewCentre) < 150;
         /// <summary>Metres from its middle to the edge of the far ground.</summary>

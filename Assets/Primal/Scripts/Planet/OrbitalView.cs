@@ -16,12 +16,7 @@ namespace Primal.Planet
     /// <item>From <see cref="OrbitalAltitude.BlendStart"/> the flat middle shrinks; by <see cref="OrbitalAltitude.SpaceStart"/> it is gone, the globe has its
     /// true radius, and the sky is black with stars.</item>
     /// </list>
-    /// The sphere always touches the flat ground under the player, turned so that the planet's east and north lie along local x and z
-    /// (<see cref="PlanetFrame"/>): the player stays in flat local space at every height, and the origin moves with them as usual. The globe's radius is
-    /// the planet's own in space, and near the ground shrunk by the map's scale there (<see cref="PlanetSurface.GroundScale"/>), so that a metre on the
-    /// globe is a metre walked. Streaming follows the player: above the tiles' height nothing stays loaded, and it starts again before they come down.
-    /// The debug flight (<see cref="flightKey"/>) carries the player's own body. Near the ground it flies flat; higher up it moves in straight lines
-    /// round the sphere and keeps its heading against the planet, not against the ground under it.
+    /// F9 leaves the folded map at full curvature. The local motor then anchors a separate solar frame.
     /// </summary>
     [DefaultExecutionOrder(120)] // after PlanetWorld (50) has moved the origin, before WorldSky (200) reads the sun and the camera
     public sealed class OrbitalView : MonoBehaviour
@@ -36,8 +31,10 @@ namespace Primal.Planet
 
         PlanetWorld world; PlanetGlobe globe; Material airLook; Transform shell; Camera eye; ThirdPersonCamera follow;
         float farClip = -1, nearClip; PlanetRegion lastRegion;
-        // the turn from the planet to local axes at the player: unity = (dot(rowE, p), dot(rowU, p), dot(rowN, p)); last frame's, and the sun's own
-        Vector3 rowE = Vector3.right, rowU = Vector3.up, rowN = Vector3.forward, oldE, oldU, oldN, sunE = Vector3.right, sunU = Vector3.up, sunN = Vector3.forward; bool turned;
+        // the turn from the planet to local axes at the player: unity = (dot(rowE, p), dot(rowU, p), dot(rowN, p)); and last frame's
+        Vector3 rowE = Vector3.right, rowU = Vector3.up, rowN = Vector3.forward, oldE, oldU, oldN;
+        SolarOrbits solar;
+        int originalMask;
         double scale = 1; Vector3 centre;
         bool flying; LocalPlayerInput input; Quaternion look; string note = ""; float noteUntil;
 
@@ -56,7 +53,134 @@ namespace Primal.Planet
         public Quaternion Look { get => look; set => look = value; }
         public void ToggleFlight() { if (flying) Land(false); else TakeOff(); }
 
-        public void Open(PlanetWorld planet, OrbitalAltitude set)
+        WorldClock clock;
+        LunarTerrain lunar;
+        Quaternion basis, previousMoonSpin;
+        Vector3 position, previousMoon, anchor, lunarOffset;
+        bool detached, returning;
+        public bool InSolarFrame => detached;
+        public Vector3 SolarPosition => position;
+        public Vector3 ToMoon => Quaternion.Inverse(basis)*(-lunarOffset);
+        public Vector3 ToHome => Quaternion.Inverse(basis)*(solar.Home-position)*Metres;
+        float Metres => (float)world.Surface.Radius/solar.HomeRadius;
+        float LunarFreedom => Mathf.SmoothStep(0,1,moonHeight/(MoonMetres*.45f));
+        float MoonMetres => solar.MoonRadius*Metres;
+        float moonHeight, attachment;
+        public float LunarClearance => moonHeight;
+        [Header("Debug traversal")]
+        [Min(1)] public float cruise = 1800, minimumSpeed = 12, boost = 4;
+        [Min(1)] public float rollRate = 85;
+        [Tooltip("Height above the Moon in lunar radii where its moving frame starts to carry you.")]
+        [Min(.5f)] public float captureRadii = 2;
+
+        void ShiftAnchor(PlanetRegion region, Vector3 by)
+        {
+            if (detached && region==world.Local?.Region) anchor+=by;
+        }
+
+        void Depart(PlanetPlayer me)
+        {
+            detached=true;
+            anchor=me.At;
+            position=solar.Home+basis*(anchor-centre)/Metres;
+            previousMoon=solar.Moon;
+            previousMoonSpin=solar.MoonSpin;
+            lunarOffset=(position-solar.Moon)*Metres;
+            moonHeight=ToMoon.magnitude-MoonMetres;
+            attachment=0;
+        }
+
+        // Advance in solar axes. Only inside the capture band do we inherit satellite translation and spin.
+        void Traverse(PlanetPlayer me, Vector3 step)
+        {
+            var spin=Quaternion.Slerp(Quaternion.identity,solar.MoonSpin*Quaternion.Inverse(previousMoonSpin),attachment);
+            basis=(spin*basis).normalized;
+            var delta=basis*(step+(me.At-anchor));
+            if (attachment>0)
+            {
+                // Retain the metre offset near the surface so millimetre steps survive solar rounding.
+                lunarOffset=spin*lunarOffset+(previousMoon-solar.Moon)*(Metres*(1-attachment))+delta;
+                position=solar.Moon+lunarOffset/Metres;
+            }
+            else
+            {
+                position+=delta/Metres;
+                lunarOffset=(position-solar.Moon)*Metres;
+            }
+            previousMoon=solar.Moon;
+            previousMoonSpin=solar.MoonSpin;
+            anchor=me.At;
+            var offset=position-solar.Home;
+            float lift=offset.magnitude*Metres-(float)world.Surface.Radius;
+            if (lift < altitude.SpaceStartMetres(world.Surface)*.97)
+            {
+                var d=SolarOrbits.Swap(Quaternion.Inverse(solar.Spin)*offset.normalized);
+                var p=world.Surface.Locate(d.x,d.y,d.z);
+                var next=me.Region.Frame.Local(new Place{x=p.x,z=p.z,y=(float)WorldPlan.SeaLevel+lift},anchor,out _);
+                // PlanetWorld may shift its origin before LateUpdate. Resolve the new axes after that shift.
+                me.Motor.Teleport(next,Quaternion.identity);
+                look=basis*look;
+                detached=false;
+                returning=true;
+                return;
+            }
+
+            var radial=lunarOffset;
+            var direction=radial.normalized;
+            float floor=MoonMetres*lunar.RadiusAt(Quaternion.Inverse(solar.MoonSpin)*direction);
+            moonHeight=radial.magnitude-floor;
+            if (flying && moonHeight<.35f)
+            {
+                lunarOffset=direction*(floor+.35f);
+                position=solar.Moon+lunarOffset/Metres;
+                moonHeight=.35f;
+            }
+            attachment=Mathf.SmoothStep(1,0,Mathf.InverseLerp(.25f,captureRadii,moonHeight/MoonMetres));
+            if (attachment>0)
+            {
+                // Parallel transport local up. Counter-rotate the view so the change of basis is invisible.
+                var align=Quaternion.FromToRotation(basis*Vector3.up,direction);
+                var next=Quaternion.Slerp(Quaternion.identity,align,attachment)*basis;
+                if (flying) look=Quaternion.Inverse(next)*basis*look;
+                basis=next;
+            }
+            if (flying)
+            {
+                var f=look*Vector3.forward;
+                var upright=Quaternion.Euler(0,Mathf.Atan2(f.x,f.z)*Mathf.Rad2Deg,0);
+                me.Motor.Glide(anchor,Quaternion.Slerp(upright,look,LunarFreedom));
+            }
+        }
+
+        void SolarFrame(Vector3 at)
+        {
+            Vector3 Row(Vector3 axis) => SolarOrbits.Swap(Quaternion.Inverse(solar.Spin)*(basis*axis));
+            rowE=Row(Vector3.right);
+            rowU=Row(Vector3.up);
+            rowN=Row(Vector3.forward);
+            Radius=(float)world.Surface.Radius;
+            centre=at+ToHome;
+            Height=ToHome.magnitude-Radius;
+            Blend=Space=1;
+        }
+
+        void DrawMoon()
+        {
+            var sunlight=-solar.Moon.normalized;
+            var parent=solar.Home-solar.Moon;
+            float eclipse=Vector3.Dot(parent,sunlight)>0 ?
+                Mathf.SmoothStep(0,1,Mathf.InverseLerp(.9f,1.1f,Vector3.Cross(parent,sunlight).magnitude/solar.HomeRadius)) : 1;
+            if (detached)
+            {
+                var local=Quaternion.Inverse(basis);
+                lunar.Draw(anchor+ToMoon, local*solar.MoonSpin, MoonMetres, 0, local*sunlight, eclipse);
+                lunar.Stream(Quaternion.Inverse(solar.MoonSpin)*lunarOffset/MoonMetres);
+            }
+            else lunar.Draw(solar.SkyOrigin+solar.Moon,solar.MoonSpin,solar.MoonRadius,solar.SkyLayer,sunlight,eclipse);
+            WorldSky.SolarVisibility=detached ? Mathf.Lerp(1,eclipse,attachment) : 1;
+        }
+
+        public void Open(PlanetWorld planet, OrbitalAltitude set, WorldClock time)
         {
             world = planet; var d = OrbitalAltitude.Default;
             // a scene saved before these heights existed holds zeros for them
@@ -73,13 +197,39 @@ namespace Primal.Planet
             airLook = new Material(Shader.Find("Primal/Orbital Atmosphere")) { name = "Orbital air" }; var r = ball.GetComponent<MeshRenderer>(); r.sharedMaterial = airLook; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             shell = ball.transform; ball.SetActive(false);
             SetOrbitalSun(RenderSettings.sun ? -RenderSettings.sun.transform.forward : Vector3.up);
+            var save = SaveSystem.Current;
+            if (save == null || !save.IsPlanet)
+            {
+                save = new SaveData { id = seed.ToString(), seed = seed.ToString(), world = world.Plan.Settings };
+                save.sky = SolarOrbits.Single(save);
+            }
+            if (save.sky == null)
+            {
+                if (save.remote)
+                {
+                    // Older hosts have no catalogue. Use only the joined world.
+                    save.sky = SolarOrbits.Single(save);
+                }
+                else SolarOrbits.Capture(save);
+            }
+            solar = new SolarOrbits(save.sky);
+            clock=time;
+            lunar=new LunarTerrain(transform,solar.MoonSeed);
+            world.Shifted+=ShiftAnchor;
             WorldSky.LocalSun = SunHere;
         }
 
         void OnDestroy()
         {
             if (flying) Land(true);
-            if (WorldSky.LocalSun == (System.Func<Vector3, Vector3>)SunHere) WorldSky.LocalSun = null;
+            if (WorldSky.LocalSun == SunHere) WorldSky.LocalSun = null;
+            if (eye && solar != null && farClip > 0) eye.cullingMask = originalMask;
+            if (world) world.Shifted-=ShiftAnchor;
+            lunar?.Close();
+            WorldSky.SolarVisibility=1;
+            Primal.SolarOptics.SolarProximity=1;
+            solar?.Dispose();
+            Shader.SetGlobalFloat("_PlanetFogLift",0);
             WorldSky.Space = 0; Shader.SetGlobalFloat("_PrimalSpace", 0); if (eye && farClip > 0) { eye.farClipPlane = farClip; eye.nearClipPlane = nearClip; }
             globe?.Close(); if (airLook) Destroy(airLook);
         }
@@ -98,12 +248,14 @@ namespace Primal.Planet
             scale = System.Math.Min(maxScale, System.Math.Max(minScale, s.GroundScale(plane.x, plane.z)));
         }
 
-        /// <summary>The clock's sun direction as it is drawn here: the game's own on the ground; higher up, the same sun held fixed against the planet.</summary>
-        Vector3 SunHere(Vector3 clock)
+        Vector3 SunHere(WorldClock clock)
         {
-            var planet = sunE * clock.x + sunU * clock.y + sunN * clock.z; // in the planet's axes, as it stood where the player left the ground
-            Vector3 direction = Vector3.Slerp(clock, ToLocal(planet), Blend).normalized;
-            SetOrbitalSun(direction);
+            if (!eye || Radius <= 0) return Vector3.up;
+            var observer=detached ? position+basis*(eye.transform.position-anchor)/Metres :
+                solar.Home+basis*(eye.transform.position-centre)*(solar.HomeRadius/Radius);
+            var direction = solar.Observe(eye,observer,basis,Space);
+            Primal.SolarOptics.SolarProximity = Mathf.Lerp(1, 2.5f, Mathf.Clamp01(6f / Mathf.Max(6f, observer.magnitude)));
+            SetOrbitalSun(Quaternion.Inverse(basis)*(-solar.Home.normalized));
             return direction;
         }
 
@@ -117,8 +269,9 @@ namespace Primal.Planet
         void Update()
         {
             if (world == null || world.Local == null || world.Local.Motor == null) return;
+            solar.Advance(clock);
             if (Input.GetKeyDown(flightKey)) ToggleFlight();
-            if (flying) Fly();
+            if (flying) Fly(); else if (detached) Traverse(world.Local,Vector3.zero);
         }
 
         void LateUpdate()
@@ -126,14 +279,32 @@ namespace Primal.Planet
             if (world == null || world.Local == null) return;
             var me = world.Local; var frame = me.Region.Frame; var at = me.At; var plane = frame.Plane(at); var s = world.Surface;
             double R = s.Radius, D = 2 * R; float sea = (float)WorldPlan.SeaLevel;
-            float above = at.y - (Mathf.Max(0, (float)world.Ground.Height(plane.x, plane.z, out _)) + sea);
-            Height = me.Region != lastRegion ? above : Mathf.Lerp(Height, above, 1 - Mathf.Exp(-Time.deltaTime / .5f)); lastRegion = me.Region; // a cliff edge changes the view smoothly
-            Blend = altitude.BlendAt(Height, s); Space = altitude.SpaceAt(Height, s);
-            oldE = rowE; oldU = rowU; oldN = rowN; Axes(frame, plane);
-            if (flying && oldU != Vector3.zero) Transport();
-            if (Blend <= 0) { sunE = rowE; sunU = rowU; sunN = rowN; }
-            Radius = (float)(R * Mathf.Lerp((float)scale, 1, Blend));
-            centre = new Vector3(at.x, sea - Radius, at.z);
+            if (detached) SolarFrame(at);
+            else
+            {
+                float above = at.y - (Mathf.Max(0, (float)world.Ground.Height(plane.x, plane.z, out _)) + sea);
+                Height = returning || me.Region != lastRegion ? above : Mathf.Lerp(Height, above, 1 - Mathf.Exp(-Time.deltaTime / .5f));
+                lastRegion = me.Region;
+                Blend = altitude.BlendAt(Height, s); Space = altitude.SpaceAt(Height, s);
+                oldE = rowE; oldU = rowU; oldN = rowN; Axes(frame, plane);
+                basis=solar.Basis(rowU,rowN);
+                if (returning) { look=Quaternion.Inverse(basis)*look; returning=false; }
+                else if (flying && oldU != Vector3.zero) Transport();
+                Radius = (float)(R * Mathf.Lerp((float)scale, 1, Blend));
+                centre = new Vector3(at.x, sea - Radius, at.z);
+                if (flying && Blend>=1 && at.y-sea>=altitude.SpaceStartMetres(s)) Depart(me);
+            }
+            solar.RestoreOrigin();
+            clock.OnMoon = detached && attachment > .5f;
+            if (clock.OnMoon)
+                clock.SolarPhase = SolarOrbits.LocalPhase(Quaternion.Inverse(solar.MoonSpin)*lunarOffset,solar.MoonSpin,solar.Moon);
+            else
+            {
+                var radial = detached ? Quaternion.Inverse(solar.Spin)*(position-solar.Home) : SolarOrbits.Swap(rowU);
+                clock.SolarPhase = SolarOrbits.LocalPhase(radial,solar.Spin,solar.Home);
+            }
+            DrawMoon();
+            world.SuppressExploration=detached || Height>=altitude.GlobeStart*D;
 
             // what is drawn: client-local, nothing here is sent or saved
             float flatOut = (float)(altitude.FlatRadius * D) * (1 - Blend), band = (float)(altitude.FlatRadius * D) * (1 - Blend) + 1;
@@ -158,15 +329,17 @@ namespace Primal.Planet
                 airLook.SetVector("_Radii", new Vector4(Radius, top, space, 0));
                 airLook.SetColor("_Atmo", air);
             }
+            // Start thinning well before the tile handoff, independently of
+            // whether the replacement mesh has finished building.
+            Shader.SetGlobalFloat("_PlanetFogLift",Mathf.SmoothStep(0,1,(float)high/altitude.SpaceStart));
             WorldSky.Space = space; Shader.SetGlobalFloat("_PrimalSpace", space);
-            var stars = Matrix4x4.identity; stars.SetColumn(0, rowE); stars.SetColumn(1, rowU); stars.SetColumn(2, rowN); Shader.SetGlobalMatrix("_PrimalStarFrame", stars); // local rays to the planet's axes
 
-            if (!eye) { eye = Camera.main; if (eye) { farClip = eye.farClipPlane; nearClip = eye.nearClipPlane; follow = eye.GetComponent<ThirdPersonCamera>(); } }
+            if (!eye || farClip < 0) { eye = Camera.main; if (eye) { originalMask = eye.cullingMask; if (solar != null) eye.cullingMask &= ~SolarOrbits.LayerMask; farClip = eye.farClipPlane; nearClip = eye.nearClipPlane; follow = eye.GetComponent<ThirdPersonCamera>(); } }
             if (!eye) return;
             if (flying) Frame(me);
-            float lift = Mathf.Max(0, eye.transform.position.y - sea);
+            float lift = detached ? Mathf.Max(Height,ToMoon.magnitude+MoonMetres) : Mathf.Max(0, eye.transform.position.y - sea);
             eye.farClipPlane = GlobeShown ? Mathf.Max(farClip, (lift + 2.5f * Radius) * 1.1f) : farClip; // the player's camera sees a few hundred metres
-            eye.nearClipPlane = GlobeShown && Height > 60 ? Mathf.Max(nearClip, Height * .002f) : nearClip;
+            eye.nearClipPlane = !detached && GlobeShown && Height > 60 ? Mathf.Max(nearClip, Mathf.Min(.35f, Height * .002f)) : nearClip;
             globe.Update(eye.transform.position, centre, Radius, ToLocal, detailScale: 1.65f);
         }
 
@@ -178,7 +351,7 @@ namespace Primal.Planet
             look = eye.transform.rotation; flying = true;
             // the body stops walking and falling; the flight moves it. Turning the input off frees the cursor, which the flight wants held.
             input = me.Motor.GetComponent<LocalPlayerInput>(); if (input) input.enabled = false; Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
-            Say($"Flying. Move keys fly, Jump climbs, Crouch drops, Sprint is faster. {flightKey} lands near the ground.");
+            Say($"Flying. WASD, Space/Ctrl, Q/E roll, Shift boosts. {flightKey} lands near the ground.");
         }
 
         /// <summary>Back on foot: only within a few metres of ground that is loaded, unless the view is closing.</summary>
@@ -186,13 +359,19 @@ namespace Primal.Planet
         {
             var me = world.Local; if (me == null || !me.Motor) { flying = false; return; }
             var at = me.At;
-            if (!anyway)
+            if (!anyway && detached)
+            {
+                if (moonHeight>8 || !Physics.Raycast(at+Vector3.up*2,Vector3.down,12,1,QueryTriggerInteraction.Ignore))
+                { Say("Descend within 8 m of solid lunar terrain."); return; }
+            }
+            else if (!anyway)
             {
                 if (Height > 8) { Say("Come down within 8 m of the ground to land."); return; }
                 if (!me.Region.Solid(at, 40)) { Say("The ground here is still loading."); return; }
             }
             if (Physics.Raycast(at + Vector3.up * 10, Vector3.down, out var hit, 40, 1, QueryTriggerInteraction.Ignore)) at.y = hit.point.y + .05f;
             var forward = look * Vector3.forward; float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(Mathf.Clamp(forward.y, -1, 1)) * Mathf.Rad2Deg;
+            if (detached) { lunarOffset+=basis*(at-anchor); position=solar.Moon+lunarOffset/Metres; anchor=at; }
             if (input) input.enabled = true; me.Motor.Teleport(at, Quaternion.Euler(0, yaw, 0)); flying = false;
             if (follow) { follow.Face(yaw, pitch); follow.enabled = true; }
             Say("Landed.");
@@ -200,19 +379,24 @@ namespace Primal.Planet
 
         void Fly()
         {
-            var me = world.Local; var frame = me.Region.Frame; float dt = Time.deltaTime; float c = Blend;
+            var me = world.Local; var frame = me.Region.Frame; float dt = Time.deltaTime; float c = detached ? LunarFreedom : Blend;
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 float turn = 2.5f * GameSettings.Data.mouseSensitivity;
                 float yaw = Input.GetAxisRaw("Mouse X") * turn, pitch = Input.GetAxisRaw("Mouse Y") * turn * (GameSettings.Data.invertY ? -1 : 1);
                 // near the ground the horizon stays level; out in space the view turns about its own axes
                 look = Quaternion.AngleAxis(yaw, Vector3.Slerp(Vector3.up, look * Vector3.up, c)) * look * Quaternion.AngleAxis(-pitch, Vector3.right);
-                var f = look * Vector3.forward; if (Mathf.Abs(f.y) < .999f) look = Quaternion.Slerp(Quaternion.LookRotation(f, Vector3.up), look, c);
+                float roll=(Input.GetKey(KeyCode.Q)?1:0)-(Input.GetKey(KeyCode.E)?1:0);
+                look *= Quaternion.AngleAxis(roll*rollRate*c*dt,Vector3.forward);
+                var f = look * Vector3.forward; if (Mathf.Abs(f.y) < .999f) look = Quaternion.RotateTowards(look,Quaternion.LookRotation(f,Vector3.up),180*dt*(1-c));
             }
             float x = Axis("Move Right", "Move Left"), z = Axis("Move Forward", "Move Back"), y = Axis("Jump", "Crouch");
             if (Autopilot != Vector3.zero) { x = Autopilot.x; y = Autopilot.y; z = Autopilot.z; }
-            float speed = Mathf.Max(12, Height * .8f) * (LocalPlayerInput.Held("Sprint") ? 4 : 1);
-            var move = (look * new Vector3(x, 0, z) + Vector3.up * y) * (speed * dt);
+            float clearance=detached ? Mathf.Min(Height,moonHeight) : Mathf.Max(0,Height);
+            float speed=Mathf.Clamp(clearance*.8f,minimumSpeed,cruise)*(LocalPlayerInput.Held("Sprint") ? boost : 1);
+            var vertical=Vector3.Slerp(Vector3.up,look*Vector3.up,c);
+            var move=Vector3.ClampMagnitude(look*new Vector3(x,0,z)+vertical*y,1)*(speed*Mathf.Min(dt,.05f));
+            if (detached) { Traverse(me,move); return; }
             var at = me.At; float sea = (float)WorldPlan.SeaLevel, lift = at.y - sea;
             // flat: straight on in local space. Round: a straight line past the sphere, then back to the ground under it (a metre on the globe is
             // GroundScale metres of the plan there, east and north being local x and z).
@@ -237,8 +421,11 @@ namespace Primal.Planet
         void Frame(PlanetPlayer me)
         {
             float back = GameSettings.Data.cameraDistance * Mathf.Pow(me.Motor.BodySize, .4f);
-            var pivot = me.At + (look * Vector3.up) * me.Motor.CameraHeight;
-            eye.transform.SetPositionAndRotation(pivot - look * Vector3.forward * back, look);
+            var pivot = me.At + Vector3.Slerp(Vector3.up,look*Vector3.up,detached ? LunarFreedom : Blend) * me.Motor.CameraHeight;
+            var behind=look*Vector3.back;
+            if (detached && moonHeight<10 && Physics.SphereCast(pivot,.15f,behind,out var hit,back,1,QueryTriggerInteraction.Ignore))
+                back=Mathf.Max(.05f,hit.distance-.05f);
+            eye.transform.SetPositionAndRotation(pivot + behind*back, look);
         }
 
         static float Axis(string plus, string minus) => (LocalPlayerInput.Held(plus) ? 1 : 0) - (LocalPlayerInput.Held(minus) ? 1 : 0);
@@ -248,7 +435,8 @@ namespace Primal.Planet
         {
             if (!showHud || world == null || world.Local == null || (!flying && !GlobeShown)) return;
             var s = world.Surface; var style = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = Color.yellow } };
-            GUI.Label(new Rect(12, 8, 1200, 24), $"height {Height:0} m = {Height / (2 * s.Radius):0.00} diameters   curve {Blend:0.00}   space {Space:0.00}   radius {Radius:0} m (scale {scale:0.00})   tiles {(TilesShown ? "on" : "off")}   streaming {(world.Streaming ? "on" : "off")}   globe detail {globe.Detail}, building {globe.Building}", style);
+            if (detached) GUI.Label(new Rect(12,8,1200,24),$"Solar flight   home {Height:0} m   Moon {moonHeight:0.0} m   F9 {(flying ? "land" : "launch")}",style);
+            else GUI.Label(new Rect(12, 8, 1200, 24), $"height {Height:0} m = {Height / (2 * s.Radius):0.00} diameters   curve {Blend:0.00}   space {Space:0.00}   radius {Radius:0} m (scale {scale:0.00})   tiles {(TilesShown ? "on" : "off")}   streaming {(world.Streaming ? "on" : "off")}   globe detail {globe.Detail}, building {globe.Building}", style);
             if (Time.unscaledTime < noteUntil) GUI.Label(new Rect(12, 30, 1200, 24), note, style);
         }
 

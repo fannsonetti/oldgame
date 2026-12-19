@@ -69,8 +69,8 @@ namespace Primal.Gameplay
             var clock = session ? session.clock : null;
             if (clock != null)
             {
-                int minutes = (int)(clock.Phase * 1440 + 360) % 1440; string part = clock.Phase < .04 ? "dawn" : clock.Phase < .2 ? "morning" : clock.Phase < .32 ? "midday" : clock.Phase < .46 ? "afternoon" : clock.Phase < .54 ? "dusk" : "night";
-                hour.text = $"Day {clock.Day + 1},  {minutes / 60:00}:{minutes / 10 % 6}0  {part}" + (rest && rest.Restedness > .005f ? $"  ·  rested {rest.Restedness * 100:0} %" : "");
+                int minutes = (int)(clock.LocalPhase * 1440 + 360.001) % 1440; string part = clock.LocalPhase < .04 ? "dawn" : clock.LocalPhase < .2 ? "morning" : clock.LocalPhase < .32 ? "midday" : clock.LocalPhase < .46 ? "afternoon" : clock.LocalPhase < .54 ? "dusk" : "night";
+                hour.text = $"Day {clock.Day + 1},  {minutes / 60:00}:{minutes % 60:00}  {part}" + (rest && rest.Restedness > .005f ? $"  ·  rested {rest.Restedness * 100:0} %" : "");
             }
             var weather = session ? session.Weather : null;
             sky.text = (weather ? WeatherSystem.Name(weather.Sample(at).kind) : "") + (climate ? $"  ·  feels {climate.Felt:0} °C" : "");

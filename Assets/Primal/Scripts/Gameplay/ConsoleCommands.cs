@@ -27,7 +27,7 @@ namespace Primal.Gameplay
             S("help", "list commands"), S("hunger", "[0-100]"), S("kill", "die"), S("respawn", "back to spawn, healed"),
             S("sever", "[limbs]"), S("spawn", "[item] [x y z] [count]"), S("spawnmushrooms", "a random cluster at your feet"),S("stab", "[parts]"), S("stamina", "[0-100]"), S("status", "show vitals"),
             S("summon", "[animal] [x y z] [count]"), S("thirst", "[0-100]"), S("tp", "[x] [z]"),
-            S("freecam", "fly the camera, again to return"), S("gamemode", "[creative|survival]"), S("settime", "[hour 0-24]"),
+            S("freecam", "fly the camera, again to return"), S("gamemode", "[creative|survival]"), S("settime", "[hour 0-24 or HH:mm]"),
             S("settimescale", "[0.05-10]"), S("setmovespeed", "[number]"), S("setjumpforce", "[number]"),
             S("fly", "toggle flying"), S("flyspeed", "[0-500]"),
             S("revealmap", "[biome]"), S("research", "[all|reset|engram|discovery]"),
@@ -284,6 +284,15 @@ namespace Primal.Gameplay
             }
             else if (o.verb == "settime" || o.verb == "settimescale" || o.verb == "setmovespeed" || o.verb == "setjumpforce")
             {
+                if (o.verb == "settime" && args.Count == 1 && args[0].Contains(":"))
+                {
+                    var parts = args[0].Split(':');
+                    if (parts.Length != 2 || parts[0].Length > 2 || parts[1].Length != 2 ||
+                        !int.TryParse(parts[0],NumberStyles.None,CultureInfo.InvariantCulture,out int hh) ||
+                        !int.TryParse(parts[1],NumberStyles.None,CultureInfo.InvariantCulture,out int mm) ||
+                        hh > 24 || mm > 59 || (hh == 24 && mm != 0)) { error = usage; return false; }
+                    args[0] = (hh+mm/60f).ToString(CultureInfo.InvariantCulture);
+                }
                 float min = o.verb == "settimescale" ? .05f : 0, max = o.verb == "settime" ? 24 : 10;
                 if (args.Count != 1 || !Number(args[0], out o.amount) || o.amount < min || o.amount > max) { error = usage; return false; }
             }
@@ -599,7 +608,7 @@ namespace Primal.Gameplay
             Require(P("spawn carcass[type:rabbit]")?.species == "Rabbit" && Stack(P("spawn carcass[type:rabbit]")).food.species == "Rabbit", "carcass type");
             Require(P("spawn carcass[type:human]") == null && P("spawn wood[diameter:1]") == null && P("spawn log[diameter:0.4") == null, "bad properties");
             Require(P("gamemode creative").amount == 1 && P("gamemode survival").amount == 0 && P("gamemode") == null && P("gamemode god") == null, "game modes");
-            Require(P("freecam") != null && P("freecam 1") == null && P("settime 13.5").amount == 13.5f && P("settime 25") == null, "freecam and time");
+            Require(P("freecam") != null && P("freecam 1") == null && P("settime 13.5").amount == 13.5f && P("settime 25") == null && P("settime 06:30").amount == 6.5f && P("settime 12:60") == null, "freecam and time");
             Require(P("settimescale 2") != null && P("settimescale 0") == null && P("setmovespeed 0") != null && P("setjumpforce 10") != null && P("setjumpforce 10.1") == null && P("setmovespeed") == null, "scales");
             Require(P("revealmap").amount == -1 && P("revealmap grassland").amount == Biomes.Grassland && P("revealmap temperate_woodland").amount == Biomes.Woodland
                 && P("revealmap desert").amount == Biomes.Desert && P("revealmap land") == null && P("revealmap bogus") == null, "revealmap biomes");

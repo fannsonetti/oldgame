@@ -13,6 +13,10 @@ This menu depends on the unpublished survivor customization work in the local ch
 
 The four presets set area, temperature offset, sea level and roughness. The seed controls the remaining ranges. Sea level is a threshold in the elevation field. Hover shows measured ocean share after the plan is available. Creation passes difficulty index 1 to the existing save API. Existing saves keep their original difficulty.
 
+Create planet reserves the next orbital slot in memory using the existing radius and satellite spacing rules. The camera frames this body beside the form, and dragging turns it locally for inspection. WorldPreview debounces changes for 250 ms, cancels superseded generation, and exposes the accepted WorldPlan to SolarMenuPage. The menu renderer samples physical channels and survey colours from that plan. The Mercator projection uses the same plan with PlanetMap. The in-game exploration map and orbital gameplay renderer keep their own presentation paths.
+
+PlanetaryResonance uses its existing formation front to reveal the first geography and to blend previous and incoming terrain on edits. The draft uses the same sphere and atmosphere as the solar catalogue. Form planet becomes available when the current request, visible projection and resonance have finished. It promotes the existing body, persists the plan's exact seed, settings and checksum, and passes the plan to PlanetScene's prepared-world slot for launch. Cancel discards the body and pending preview without creating a save.
+
 SolarMenuPage keeps one SolarOrbits instance through the entire local round trip. The camera follows the rotating planet using a quintic curve for framing, orientation and distance. Back reverses the curve against the current orbital position. The overview locks again at 32 degrees. A single long frame advances the flight by at most 1/30 second.
 
 The same sphere, shader, lighting, clouds and atmosphere stay active while a background task samples a 1536 × 768 physical surface texture from the world plan. Detail blends into the existing material as it arrives. The camera never waits on this task. If it fails, the original surface remains available. Unity camera, material and texture creation stays on the main thread.
@@ -27,6 +31,8 @@ The local assignment key is `Vestige.Planet.<save ID>.Survivor` in PlayerPrefs. 
 
 ## Unoccupied survivor
 
+SoulStage and GamePlanet share the male and female original FBXs in `Assets/Resources/Characters/Original`, including their meshes, 53-bone rigs and 128 × 128 authored face and hair atlases. Both apply the same AdultShape controls and pigment choices. The menu uses the closed-eye atlas and suspended motion. GamePlanet uses the open-eye source pixels, PS1 gameplay lighting and the original rig centred over the player motor. Clip sampling on the existing gameplay animation rig transfers pose changes by joint name, while movement, IK, contacts and weapon handling use the active original rig. Tailored garments follow the customized body and modeled armour is fitted in its bind space. The starter costume is part of the source mesh and stays visible with the base body.
+
 Select a formed survivor, open F8 and enable **Preview instability on selected survivor**. Closing F8 clears the preview. The two sliders persist locally. Instability intensity defaults to 0.72 and ranges from 0 to 1. Animation speed defaults to 1 and ranges from 0 to 2. Zero speed holds the resonance pattern while the suspended idle continues.
 
 The unoccupied state uses separate depth, translucent body and plasma passes in VestigeBody. The ordinary formation passes retain their original coverage and lighting when Dormant is zero. The moving surface samples the existing resonance fields in the survivor's coordinate frame. Coincident vertices share displacement across normal seams. The neutral layer carries the survivor texture and the exposed resonance takes the player's party color.
@@ -40,6 +46,10 @@ Checked isolated Unity renders of both survivor models at multiple shader times,
 3. Steps 10 and 11 own NewGamePage, WorldPreview and MenuController. Reconcile any alternate creation paths with the eight-save check before enabling them. Keep the map, the orbital gameplay renderer and this menu view independent. New planets use WorldSettings.ProceduralPlanet with resolved ranges and slider overrides stored in the normal save. No preset ID or separate solar database is required.
 
 ## Nonvisual checks
+
+Live creation review used MainMenu and GamePlanet in Unity Play mode. The seed `live-planet-review` produced checksum `18848984818dfd19` at 4 km². Both projections agreed on that checksum and reported 28% land and 72% ocean. The test checked confirmation while requests were pending, accepted changes from all four sliders and the preset, verified that confirmation reused the same WorldPlan instance, and confirmed that cancel left the save list unchanged.
+
+GamePlanet spawned both original rigs. The male retained the skin, hair, height, weight and muscularity sent through world entry. A sampled attack changed the original arm pose, first person enabled the original head mask, and the female equipped seven test garments including all five heavy armour pieces. Heavy armour still shows intersections around portions of the original dress and limbs. Multiplayer, sustained combat and lunar flight were outside this Play mode check.
 
 Before binding an existing world with survivor records, the menu writes a one-time copy of its owner knowledge to `LegacyKnowledge/<world-id>.json` under persistentDataPath. This archive sits outside the save list. A write failure cancels launch. The backup has no in-menu import command.
 

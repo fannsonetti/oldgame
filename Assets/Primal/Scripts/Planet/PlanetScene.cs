@@ -35,6 +35,12 @@ namespace Primal.Planet
         // ------------------------------------------------------------------ made while the menu fades
         static Task<WorldPlan> making; static SaveData madeFor;
 
+        internal static void ReusePreview(SaveData save, WorldPlan plan)
+        {
+            madeFor = save;
+            making = Task.FromResult(plan);
+        }
+
         /// <summary>Starts making a saved planet in the background, or returns the one under way for the same save.</summary>
         public static Task<WorldPlan> Prepare(SaveData save)
         {
@@ -75,7 +81,7 @@ namespace Primal.Planet
             foreach (var point in spawnPoints) if (point) point.position = OnGround(point.position + by, .1f);
             Physics.SyncTransforms();
 
-            Planet.gameObject.AddComponent<OrbitalView>().Open(Planet, orbital);
+            Planet.gameObject.AddComponent<OrbitalView>().Open(Planet, orbital, session.clock);
             Planet.Shifted += Moved; Took = clock.ElapsedMilliseconds;
             Debug.Log($"[Primal] Planet ready: seed {plan.Seed}, {plan.Settings.sizeKm2} km2, {plan.Surface.Period} m around, checksum {plan.Checksum:x16}, {Took} ms in the scene, ground {(region.Solid(home) ? "built" : "still missing")} at the start.");
         }

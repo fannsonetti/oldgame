@@ -22,7 +22,7 @@ namespace Primal.Gameplay
         public CharacterAppearance look;
         Outfit worn;
         /// <summary>The clothes showing on this body.</summary>
-        public Outfit Worn { get => worn; set { worn = value; CharacterOutfit.Show(GetComponentInChildren<SkinnedMeshRenderer>(), ownedMaterial, kind, look, value); CutClothes(); if (headHidden) HideHead(true); } }
+        public Outfit Worn { get => worn; set { worn = value; CharacterOutfit.Show(body, ownedMaterial, kind, look, value, originalRig ? this : null); CutClothes(); if (headHidden) HideHead(true); } }
         bool headHidden;
         /// <summary>The player's own first-person view: head, hair and headgear are not drawn, but still cast their shadow.</summary>
         public void HideHead(bool hide)
@@ -310,7 +310,7 @@ namespace Primal.Gameplay
         public void Initialize(PlayerMotor owner)
         {
             motor=owner;inventory=owner.GetComponent<Inventory>();health=owner.GetComponent<AnatomicalHealth>();animationPlayer=GetComponentInChildren<Animation>();
-            if(animationPlayer)
+            if(animationPlayer && animationPlayer.enabled)
             {
                 AnimationState idle=null;foreach(AnimationState state in animationPlayer)if(state.name.Contains("Idle")&&(idle==null||state.name.Length<idle.name.Length))idle=state;
                 if(idle!=null){animationPlayer.Play(idle.name);animationPlayer.Sample();}animationPlayer.Stop();

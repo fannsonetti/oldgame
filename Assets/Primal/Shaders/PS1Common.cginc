@@ -7,6 +7,7 @@ float  _PS1_Affine;       // 0 = perspective-correct, 1 = full affine warp
 float  _PS1_Dither;       // 0/1
 float  _PS1_ColorDepth;   // levels per channel, e.g. 32 (15-bit)
 float  _PS1_FogDensity;
+float  _PlanetFogLift;
 float4 _PS1_FogColor;
 float  _PS1_Brightness;
 float  _PS1_WindTime;
@@ -33,7 +34,8 @@ float PS1Fog(float viewDist, float scale)
 {
     float d = max(viewDist - _PS1_FogStart, 0) * _PS1_FogDensity * scale;
     // the floor gives out between 2000 and 3200 m so the sea melts into the sky before the far plane
-    return max(saturate(exp2(-d * d)), _PS1_FogFloor * saturate((3200 - viewDist) / 1200));
+    float transmittance = max(saturate(exp2(-d * d)), _PS1_FogFloor * saturate((3200 - viewDist) / 1200));
+    return lerp(transmittance, 1, _PlanetFogLift);
 }
 
 static const float ps1Bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };

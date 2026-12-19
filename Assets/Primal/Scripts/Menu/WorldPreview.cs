@@ -25,6 +25,10 @@ namespace Primal
         public WorldPlan Plan { get; private set; }
         public bool Busy => wanted != null || work != null;
         public event Action<WorldPlan> Ready;
+        public event Action<Vector2> GlobeDragged;
+        bool externalGlobe;
+        string surveyStats;
+        public bool VisibleReady => projection == Projection.Globe || (drawing == null && image.enabled);
 
         public static WorldPreview Create(Transform parent, Vector2 topLeft, float size)
         {
@@ -41,25 +45,44 @@ namespace Primal
             return preview;
         }
 
+        internal void UseSolarGlobe()
+        {
+            externalGlobe = true;
+            GetComponent<Image>().color = Color.clear;
+            transform.Find("Edge").gameObject.SetActive(false);
+            note.alignment = TextAnchor.LowerCenter;
+        }
+
         /// <summary>Asks for a world. Waits a moment for the slider to settle unless <paramref name="now"/>.</summary>
         public void Request(int seed, WorldSettings settings, bool now = false)
         {
             Cancel(); wantedSeed = seed; wanted = settings.Copy(); due = now ? 0 : Time.unscaledTime + Settle; note.text = "SURVEYING…";
+            if (externalGlobe) image.enabled = false;
         }
 
-        public void Show(PreviewMode view) { mode = view; Draw(); }
+        public void Show(PreviewMode view) { mode = view; if (externalGlobe) image.enabled = false; if (!Busy) Draw(); }
 
         /// <summary>Globe or Mercator map for a planet.</summary>
-        public void Show(Projection view) { projection = view; Draw(); }
+        public void Show(Projection view)
+        {
+            projection = view;
+            if (externalGlobe)
+            {
+                image.enabled = false;
+                GetComponent<Image>().color = view == Projection.Mercator ? Theme.Panel : Color.clear;
+            }
+            if (!Busy) Draw();
+        }
 
         public void OnBeginDrag(PointerEventData e) { }
         public void OnDrag(PointerEventData e)
         {
+            if (externalGlobe && projection == Projection.Globe) { GlobeDragged?.Invoke(e.delta); return; }
             if (Plan == null || !Plan.Settings.Round || projection != Projection.Globe) return;
             longitude = (longitude - e.delta.x * Turn + 540) % 360 - 180; latitude = Mathf.Clamp((float)(latitude - e.delta.y * Turn), -90, 90); Draw();
         }
 
-        public void Cancel() { stop?.Cancel(); stop = null; work = null; wanted = null; drawing = null; again = false; note.text = ""; }
+        public void Cancel() { stop?.Cancel(); stop?.Dispose(); stop = null; work = null; wanted = null; drawing = null; again = false; note.text = ""; }
 
         void Update()
         {
@@ -70,15 +93,37 @@ namespace Primal
             }
             if (drawing != null && drawing.IsCompleted) Finish();
             if (work == null || !work.IsCompleted) return;
-            var done = work; work = null; stop = null; note.text = "";
+            var done = work; work = null; stop.Dispose(); stop = null; note.text = "";
             if (done.IsCanceled) return;
             if (done.IsFaulted) { note.text = "COULD NOT DRAW THIS WORLD"; Debug.LogException(done.Exception); return; }
-            Plan = done.Result; centred = false; Draw(); Ready?.Invoke(Plan);
+            Plan = done.Result;
+            if (externalGlobe) surveyStats = SurveyStats(Plan);
+            centred = false; Draw(); Ready?.Invoke(Plan);
+        }
+
+        static string SurveyStats(WorldPlan plan)
+        {
+            int sea = 0, lakes = 0;
+            for (int i=0; i<plan.Cells; i++)
+            {
+                if (plan.IsSea(i)) sea++;
+                else if (plan.IsLake(i)) lakes++;
+            }
+            int oceanPercent = Mathf.RoundToInt(100f*sea/plan.Cells);
+            int lakePercent = Mathf.RoundToInt(100f*lakes/plan.Cells);
+            int landPercent = 100-oceanPercent-lakePercent;
+            double area = plan.Surface.Period*plan.Surface.Period/2e6;
+            return $"{area:0.0} km²   ·   {landPercent}% land   ·   {oceanPercent}% ocean   ·   {lakePercent}% lakes";
         }
 
         void Draw()
         {
             if (Plan == null) return;
+            if (externalGlobe)
+            {
+                note.text = surveyStats;
+                if (projection == Projection.Globe) { image.enabled = false; return; }
+            }
             if (Plan.Settings.Round) { DrawRound(); return; }
             if (!picture || picture.width != Plan.N || picture.height != Plan.Rows || picture.filterMode != FilterMode.Point)
             {
@@ -100,13 +145,15 @@ namespace Primal
             }
             double lat = latitude, lon = longitude; int width = globe ? GlobeSize : MapWidth, height = globe ? GlobeSize : PlanetMap.HeightFor(MapWidth);
             drawing = Task.Run(() => (globe ? PlanetMap.GlobeTurning(plan, view, width, lat, lon) : PlanetMap.Mercator(plan, view, width, height), width, height));
-            if (picture == null) note.text = "DRAWING…";
+            if (!externalGlobe && picture == null) note.text = "DRAWING…";
         }
 
         void Finish()
         {
-            var done = drawing; drawing = null; note.text = "";
+            var done = drawing; drawing = null; if (!externalGlobe) note.text = "";
             if (done.IsFaulted) { Debug.LogException(done.Exception); note.text = "COULD NOT DRAW THIS WORLD"; return; }
+            if (externalGlobe && again) { again = false; Draw(); return; }
+            if (externalGlobe && projection == Projection.Globe) return;
             var (pixels, width, height) = done.Result;
             if (!picture || picture.width != width || picture.height != height)
             {
@@ -121,7 +168,7 @@ namespace Primal
         /// <summary>Keeps a picture's proportions inside the frame.</summary>
         void Fit(int width, int height)
         {
-            var frame = (RectTransform)image.transform.parent; float inner = frame.rect.width - 8; var r = image.rectTransform;
+            var frame = (RectTransform)image.transform.parent; float inner = externalGlobe ? Mathf.Min(frame.rect.width - 24, (frame.rect.height - 82) * width / height) : frame.rect.width - 8; var r = image.rectTransform;
             if (width == height || height == 0) { UIFactory.StretchLabel(r); r.offsetMin = Vector2.one * 4; r.offsetMax = Vector2.one * -4; return; }
             r.anchorMin = r.anchorMax = new Vector2(.5f, .5f); r.pivot = new Vector2(.5f, .5f); r.anchoredPosition = Vector2.zero; r.sizeDelta = new Vector2(inner, inner * height / width);
         }

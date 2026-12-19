@@ -147,17 +147,20 @@ namespace Primal
         }
 
         /// <summary>Shows exactly <paramref name="worn"/> on a spawned body. Safe to call again whenever it changes.</summary>
-public static void Show(SkinnedMeshRenderer body, Material material, CharacterKind kind, CharacterAppearance look, Outfit worn)
+public static void Show(SkinnedMeshRenderer body, Material material, CharacterKind kind, CharacterAppearance look, Outfit worn, CharacterPresentation original = null)
         {
             if (!body || !material) return;
             foreach (var p in pieces)
             {
                 var cloth = body.transform.Find(p.piece.ToString());
                 bool on = (worn & p.piece) != 0 && (p.piece != Outfit.Loincloth || (worn & Outfit.HideDress) == 0); // the shift hangs over the braies
-                if (on && !cloth) cloth = Fit(body, material, p.piece, look.BodyName(kind));
+                // The approved survivor already has its starting costume on the mesh.
+                if (original && p.piece == (kind == CharacterKind.Caveman ? Outfit.Loincloth : Outfit.HideDress)) continue;
+                if (on && !cloth) cloth = Fit(body, material, p.piece, look.BodyName(kind),original);
                 if (cloth) cloth.gameObject.SetActive(on);
             }
             material.SetFloat("_HideFeet", (worn & OverFeet) != 0 ? 1 : 0); // toes never poke through a closed boot
+            if (original) return;
             Grow(body, material, look.BodyName(kind), "Hair", (worn & OverHair) == 0);
             if (kind == CharacterKind.Caveman) Grow(body, material, look.BodyName(kind), "Beard", (worn & Outfit.HeavyHelmet) == 0);
         }
@@ -173,13 +176,15 @@ public static void Show(SkinnedMeshRenderer body, Material material, CharacterKi
 
         // a tailored shell: made from this body, so it takes the body's bones as they are. The body's material is shared
         // so fades and greying reach the clothes; the property block makes the shader draw them in their own colour.
-        static Transform Fit(SkinnedMeshRenderer body, Material material, Outfit piece, string bodyName)
+        static Transform Fit(SkinnedMeshRenderer body, Material material, Outfit piece, string bodyName, CharacterPresentation original)
         {
-            var mesh = ClothingArt.Garment(bodyName, piece);
+            var mesh = original ? original.FitOriginalGarment(piece) : ClothingArt.Garment(bodyName, piece);
             if (!mesh) return null;
             var renderer = Attach(body, material, piece.ToString(), mesh, body.bones);
             var block = new MaterialPropertyBlock(); block.SetFloat("_Cloth", 1); block.SetTexture("_ClothTex", ClothingArt.Cloth(piece)); renderer.SetPropertyBlock(block);
-            renderer.gameObject.AddComponent<Garment>().intact = mesh;
+            var garment = renderer.gameObject.AddComponent<Garment>();
+            garment.intact = mesh;
+            garment.ownsIntact = original;
             return renderer.transform;
         }
 
