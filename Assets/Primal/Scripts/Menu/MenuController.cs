@@ -24,14 +24,11 @@ namespace Primal
         public AmbienceDirector ambience;
         [Tooltip("Scene loaded from the world lobby. Must be in Build Settings.")]
         public string gameSceneName = "Game";
-        [Tooltip("Scene for worlds made as a looping planet. Must be in Build Settings.")]
-        public string planetSceneName = "PlanetPrototype";
         /// <summary>Scene for worlds generated from a seed. Must be in Build Settings.</summary>
         public const string ProceduralScene = "GameProcedural";
-        /// <summary>Scene for a planet, alone or shared, with the whole game on it. The prototype (<see cref="planetSceneName"/>) only stands in when it is not built.</summary>
         public const string PlanetScene = "GamePlanet";
         bool PlanetGame(SaveData save) => save != null && save.IsPlanet && Application.CanStreamedLevelBeLoaded(PlanetScene);
-        string SceneOf(SaveData save) => save == null ? gameSceneName : save.IsPlanet ? (PlanetGame(save) ? PlanetScene : planetSceneName) : save.IsProcedural ? ProceduralScene : gameSceneName;
+        string SceneOf(SaveData save) => save == null ? gameSceneName : save.IsPlanet ? PlanetScene : save.IsProcedural ? ProceduralScene : gameSceneName;
 
         [Header("Look & sound")]
         public Font serifFont;
@@ -187,6 +184,7 @@ namespace Primal
             if (save.Unplayable != null) { ShowStatus(save.Unplayable); return; }
             if (!Application.CanStreamedLevelBeLoaded(SceneOf(save))) { ShowStatus($"World saved. Gameplay scene '{SceneOf(save)}' is not configured."); return; }
             if (save.IsProcedural && !save.IsPlanet && string.IsNullOrEmpty(save.land)) save.land = Procedural.ProceduralWorld.LandOf(WorldGen.WorldGenerator.Make(SaveSystem.SeedToInt(save.seed), save.world)); // guests compare theirs with it
+            if (save.IsPlanet) SolarOrbits.Capture(save);
             if (!lobby.PrepareWorld(save, out var error)) { ShowStatus(error); return; }
             save.lastPlayedTicks = System.DateTime.UtcNow.Ticks;
             foreach (var member in lobby.Members) save.Remember(member.id, member.username, member.character, member.appearance);

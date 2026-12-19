@@ -59,6 +59,8 @@ namespace Primal
         void OnEnable()
         {
             cam = GetComponent<Camera>();
+            if (Application.isPlaying && !GetComponent<SolarOptics>()) gameObject.AddComponent<SolarOptics>();
+            cam.allowHDR = true;
             initiallyRequestedDepth=(cam.depthTextureMode&DepthTextureMode.Depth)!=0;
             cam.backgroundColor = fogColor;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -194,7 +196,7 @@ namespace Primal
 
             cam.targetTexture = null;
             if (rt) { rt.Release(); Destroy(rt); }
-            rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Point, name = "PS1 World" };
+            rt = new RenderTexture(w, h, 24, SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf) ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32) { filterMode = FilterMode.Point, name = "PS1 World" };
             rt.Create();
             cam.targetTexture = rt;
             output.texture = rt;

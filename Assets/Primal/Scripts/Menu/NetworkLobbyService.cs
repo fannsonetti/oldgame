@@ -31,7 +31,7 @@ namespace Primal
             Idle = 6; // host to guest: the party is open and has no world yet
         public const float HandoffTimeout = 20;
 
-        [Serializable] sealed class WorldPacket { public int revision; public string[] party; public SaveData save; }
+        [Serializable] sealed class WorldPacket { public int revision; public string[] party; public SaveData save; public SolarOrbits.SkyData sky; }
 
         public static NetworkLobbyService Instance { get; private set; }
         public override bool IsLocalTest => false;
@@ -172,7 +172,7 @@ namespace Primal
             copy.mushroomStrains?.Clear(); // mushroom genetics travel in nearby cell snapshots
             // revision 0 only fills the lobby, where a newcomer must still be free to choose a character
             if (rev > 0 && !live) { foreach (var m in Members) copy.Remember(m.id, m.username, m.character, m.appearance); copy.Dress(); }
-            var json = JsonUtility.ToJson(new WorldPacket { revision = rev, party = party, save = copy });
+            var json = JsonUtility.ToJson(new WorldPacket { revision = rev, party = party, save = copy, sky = rev > 0 ? save.sky : null });
             Send(to, Offer, w => w.Write(json));
         }
 
@@ -227,6 +227,7 @@ namespace Primal
                 if (save == null || save.survivors == null || !Guid.TryParseExact(save.id, "N", out _) || packet.party == null
                     || packet.party.Length > 5 || Array.IndexOf(packet.party, LocalId) < 0 || packet.party[0] != from) return;
                 if (Party != null) return;
+                if (save.IsPlanet && packet.sky != null && packet.sky.Valid()) save.sky = packet.sky;
                 save.remote = true;
                 save.worldName ??= "World"; save.seed ??= "";
                 bool first = world == null;

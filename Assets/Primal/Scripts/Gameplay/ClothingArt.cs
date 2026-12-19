@@ -130,10 +130,10 @@ namespace Primal.Gameplay
             return prefab ? prefab.GetComponentInChildren<SkinnedMeshRenderer>() : null;
         }
 
-        static Vector3 Joint(SkinnedMeshRenderer r, string bone)
+        static Vector3 Joint(SkinnedMeshRenderer r, string bone, Mesh mesh = null)
         {
             int i = Array.FindIndex(r.bones, b => b.name == bone);
-            return i < 0 ? Vector3.zero : r.transform.localToWorldMatrix.MultiplyPoint3x4(r.sharedMesh.bindposes[i].inverse.MultiplyPoint3x4(Vector3.zero));
+            return i < 0 ? Vector3.zero : r.transform.localToWorldMatrix.MultiplyPoint3x4((mesh ? mesh : r.sharedMesh).bindposes[i].inverse.MultiplyPoint3x4(Vector3.zero));
         }
 
         static float Front(SkinnedMeshRenderer r) => Mathf.Sign(Joint(r, "Toes.L").z - Joint(r, "Foot.L").z);
@@ -146,12 +146,12 @@ namespace Primal.Gameplay
             public string[] bones; public Func<Vector3, float>[] cuts; public float off, shade;
         }
 
-        static List<Panel> Pattern(SkinnedMeshRenderer body, string bodyName, Outfit piece, float crown)
+        static List<Panel> Pattern(SkinnedMeshRenderer body, Outfit piece, float crown, Matrix4x4 local, Mesh mesh)
         {
             var panels = new List<Panel>();
-            Vector3 J(string bone) => Joint(body, bone);
-            // everything on the legs and torso meets at this shape's waist
-            float waist = Waist(bodyName);
+            Vector3 J(string bone) => local.MultiplyPoint3x4(Joint(body,bone,mesh));
+            // Everything on the legs and torso meets at this shape's waist.
+            float waist = J("Hips").y + .07f;
             // a garment from low to high, with a darker band along each edge that has a width
             void Tube(string[] bones, Func<Vector3, float> along, float low, float high, float off, float lowBand, float highBand, params Func<Vector3, float>[] sides)
             {
@@ -210,16 +210,16 @@ namespace Primal.Gameplay
             return panels;
         }
 
-        // where the survivors' waistbands sit
-        static float Waist(string bodyName) => Joint(Body(bodyName), "Hips").y + .07f;
-
         // ---------- tailoring ----------
 
         struct Point { public Vector3 at, lift, normal; public BoneWeight weight; }
 
-        static Mesh Tailor(SkinnedMeshRenderer body, string bodyName, Outfit piece)
+        internal static Mesh Tailor(SkinnedMeshRenderer body, string bodyName, Outfit piece, Matrix4x4? reference = null, Mesh intact = null)
         {
-            var mesh = body.sharedMesh; var matrix = body.transform.localToWorldMatrix; var back = matrix.inverse;
+            var mesh = intact ? intact : body.sharedMesh;
+            var local = reference ?? Matrix4x4.identity;
+            var matrix = local * body.transform.localToWorldMatrix;
+            var back = matrix.inverse;
             var vertices = mesh.vertices; var normals = mesh.normals; var tris = mesh.triangles; var weights = mesh.boneWeights;
             var names = Array.ConvertAll(body.bones, b => b.name);
             float crown = 0;
@@ -233,15 +233,16 @@ namespace Primal.Gameplay
             }
 
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var u = new List<Vector2>(); var w = new List<BoneWeight>(); var t = new List<int>();
-            float front = Front(body), armX = Mathf.Abs(Joint(body, "UpperArm.L").x);
+            float front = Mathf.Sign(J("Toes.L").z-J("Foot.L").z), armX = Mathf.Abs(J("UpperArm.L").x);
+            Vector3 J(string bone) => local.MultiplyPoint3x4(Joint(body,bone,mesh));
             // texture coordinates run around and along whichever of the torso, arm or leg the triangle belongs to
             Func<Vector3, Vector2> Wrapping(string bone, Vector3 centre)
             {
-                string side = centre.x * Joint(body, "Hand.L").x > 0 ? ".L" : ".R";
+                string side = centre.x * J("Hand.L").x > 0 ? ".L" : ".R";
                 bool arm = (bone.Contains("Arm") || bone.StartsWith("Hand")) && Mathf.Abs(centre.x) > armX;
                 bool leg = bone.Contains("Leg") || bone.StartsWith("Foot") || bone.StartsWith("Toes");
-                Vector3 origin = arm ? Joint(body, "UpperArm" + side) : leg ? Joint(body, "UpperLeg" + side) : new Vector3(0, 0, Joint(body, "Spine").z);
-                Vector3 axis = arm ? (Joint(body, "Hand" + side) - origin).normalized : Vector3.up;
+                Vector3 origin = arm ? J("UpperArm" + side) : leg ? J("UpperLeg" + side) : new Vector3(0, 0, J("Spine").z);
+                Vector3 axis = arm ? (J("Hand" + side) - origin).normalized : Vector3.up;
                 float repeats = arm || leg ? .5f : 1;
                 Vector3 ahead = Vector3.ProjectOnPlane(Vector3.forward * front, axis).normalized, across = Vector3.Cross(axis, ahead);
                 float Around(Vector3 p) => Mathf.Atan2(Vector3.Dot(p - origin, across), Vector3.Dot(p - origin, ahead)) / (2 * Mathf.PI) * repeats;
@@ -261,7 +262,7 @@ namespace Primal.Gameplay
                 color.a = 1;
                 t.Add(v.Count); v.Add(back.MultiplyPoint3x4(at)); n.Add(back.MultiplyVector(normal).normalized); w.Add(weight); c.Add(color); u.Add(uv);
             }
-            foreach (var panel in Pattern(body, bodyName, piece, crown))
+            foreach (var panel in Pattern(body, piece, crown, local, mesh))
             {
                 var edges = new Dictionary<(Vector3Int, Vector3Int), (Point a, Point b, Vector2 ua, Vector2 ub, int uses)>();
                 for (int k = 0; k < tris.Length; k += 3)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Primal.UI;
 using Primal.WorldGen;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Primal
 {
     public sealed class SolarMenuPage : MenuPage
     {
-        const int Limit = 8;
+        internal const int Limit = 8;
         static readonly int[] Sizes = { 4, 16, 64, 128 };
         static readonly string[] Presets = { "Temperate", "Shattered Isles", "Frost Peaks", "Dry Highlands" };
         readonly List<MenuTextAction> rows = new List<MenuTextAction>();
@@ -24,6 +25,16 @@ namespace Primal
         int preset, selected = -1, page;
         MenuSlider area, temperature, ocean, ruggedness;
         SoulStage destination;
+        SaveData draft;
+        WorldPreview preview;
+        MenuTextAction form;
+        WorldSettings requested;
+        string requestedSeed;
+        WorldPlan shownPlan;
+        Task<Color32[][]> sampling;
+        Color32[][] channels;
+        PreviewMode viewMode;
+        WorldPreview.Projection projection;
         readonly List<GameObject> explanations = new List<GameObject>();
         const float TravelSeconds = 3.35f;
         bool flying, editing, pickingDelete;
@@ -66,6 +77,7 @@ namespace Primal
         protected override void OnHidden()
         {
             StopAllCoroutines();
+            ClosePreview(false);
             if (destination && sky != null && sky.Docked)
             {
                 if (menu.Current is SoulLobbyPage) return;
@@ -85,10 +97,8 @@ namespace Primal
 
         void Reload()
         {
-            saves = SaveSystem.ListSaves();
-            saves.RemoveAll(s => s.remote);
-            saves.Sort((a,b) => a.createdTicks != b.createdTicks ? a.createdTicks.CompareTo(b.createdTicks)
-                : string.CompareOrdinal(a.id,b.id));
+            ClosePreview(false);
+            saves = SolarOrbits.Catalogue();
             page = Mathf.Clamp(page,0,Mathf.Max(0,(saves.Count-1)/Limit));
             selected = -1;
             sky?.Dispose();
@@ -133,6 +143,7 @@ namespace Primal
 
         void ListPlanets(bool removing)
         {
+            ClosePreview(false);
             pickingDelete = removing;
             editing = false;
             deleting = null;
@@ -207,19 +218,51 @@ namespace Primal
                 preset = (preset+1)%Presets.Length;
                 choice.GetComponentInChildren<Text>().text = "PRESET   ·   " + Presets[preset].ToUpperInvariant();
                 ApplyPreset();
+                RequestPreview();
             });
             area = Setting(248,"World area",0,Sizes.Length-1,x => Sizes[(int)x]+" km²",
                 "Total surface area, including oceans.");
-            temperature = Setting(332,"Temperature",-25,25,x => x.ToString("+0;-0;0")+" °C",
+            temperature = Setting(325,"Temperature",-25,25,x => x.ToString("+0;-0;0")+" °C",
                 "Warms or cools every region relative to its climate.");
-            ocean = Setting(416,"Sea level",25,70,x => x.ToString("0")+" / 100",
+            ocean = Setting(406,"Sea level",25,70,x => x.ToString("0")+" / 100",
                 "Higher seas flood lowlands. Ocean coverage varies by seed.");
-            ruggedness = Setting(500,"Ruggedness",0,100,x => x.ToString("0")+"%",
+            ruggedness = Setting(486,"Ruggedness",0,100,x => x.ToString("0")+"%",
                 "From gentle slopes to broken ridges and steep ground.");
-            Link("Form planet",595,CreatePlanet,true);
+            MenuTextAction projectionLink = null, modeLink = null;
+            projectionLink = Link("Globe",555,() =>
+            {
+                projection = projection == WorldPreview.Projection.Globe
+                    ? WorldPreview.Projection.Mercator : WorldPreview.Projection.Globe;
+                projectionLink.GetComponentInChildren<Text>().text = projection.ToString().ToUpperInvariant();
+                preview.Show(projection);
+            });
+            modeLink = Link("Natural",555,() =>
+            {
+                viewMode = (PreviewMode)(((int)viewMode+1)%4);
+                modeLink.GetComponentInChildren<Text>().text = viewMode.ToString().ToUpperInvariant();
+                preview.Show(viewMode);
+                if (channels != null) sky.ShowDraftMode(channels,viewMode);
+            });
+            Place((RectTransform)projectionLink.transform,new Vector2(0,-555),new Vector2(203,44));
+            Place((RectTransform)modeLink.transform,new Vector2(217,-555),new Vector2(203,44));
+            form = Link("Form planet",595,CreatePlanet,true);
             Link("Cancel",650,Browse);
+
+            projection = WorldPreview.Projection.Globe;
+            viewMode = PreviewMode.Natural;
+            preview = WorldPreview.Create(root,Vector2.zero,1);
+            preview.UseSolarGlobe();
+            preview.GlobeDragged += delta => sky.RotateDraft(delta);
+            preview.Ready += plan => sampling = Task.Run(() => SolarOrbits.SampleDraft(plan));
+            column.SetAsLastSibling();
+
             ApplyPreset();
-            seed.onEndEdit.AddListener(_ => UpdateClimate(false));
+            draft = new SaveData { id = Guid.NewGuid().ToString("N"), worldName = title.text, world = ReadSettings() };
+            sky.BeginDraft(draft);
+            foreach (var slider in new[] { area,temperature,ocean,ruggedness })
+                slider.Changed += _ => RequestPreview();
+            seed.onValueChanged.AddListener(_ => { UpdateClimate(false); ShowArea(); RequestPreview(); });
+            RequestPreview(true);
             Focus();
         }
 
@@ -258,6 +301,16 @@ namespace Primal
         {
             area.SetValue(preset==1 || preset==3 ? 2 : 1,false);
             UpdateClimate(true);
+            ShowArea();
+        }
+
+        /// <summary>A secret seed fixes the area: the slider shows the effective size and stops responding.</summary>
+        void ShowArea()
+        {
+            bool secret = WorldGen.SecretSeeds.TryParse(seed.text.Trim(), out var entry, out _);
+            area.interactable = !secret;
+            if (secret) area.valueText.text = entry.SizeKm2 + " km²";
+            else area.SetValue(area.value, false);
         }
 
         void UpdateClimate(bool reset)
@@ -299,27 +352,102 @@ namespace Primal
             return s.Clamped();
         }
 
+        WorldSettings ReadSettings()
+        {
+            int size = WorldGen.SecretSeeds.TryParse(seed.text.Trim(), out var entry, out _) ? entry.SizeKm2 : Sizes[(int)area.value];
+            var settings = Settings(SaveSystem.SeedToInt(seed.text.Trim()),preset,size);
+            settings.temperatureOffset = (int)temperature.value;
+            settings.sea = (int)ocean.value;
+            settings.roughness = (int)ruggedness.value;
+            return settings.Clamped();
+        }
+
+        void RequestPreview(bool immediately = false)
+        {
+            string key = seed.text.Trim();
+            var settings = ReadSettings();
+            if (key == requestedSeed && settings.Same(requested)) return;
+            requestedSeed = key;
+            requested = settings;
+            sampling = null;
+            shownPlan = null;
+            form.interactable = false;
+            sky.ResizeDraft(settings.sizeKm2);
+            preview.Request(SaveSystem.SeedToInt(key),settings,immediately);
+        }
+
+        bool CanForm => !string.IsNullOrEmpty(requestedSeed) && shownPlan != null && !preview.Busy && preview.VisibleReady && sky.DraftSettled;
+
+        void UpdatePreview()
+        {
+            var frame = (RectTransform)preview.transform;
+            frame.anchorMin = new Vector2(PanelWidth,.05f);
+            frame.anchorMax = new Vector2(.97f,.95f);
+            frame.offsetMin = frame.offsetMax = Vector2.zero;
+            if (sampling != null && sampling.IsCompleted)
+            {
+                var done = sampling;
+                sampling = null;
+                if (done.IsFaulted) { Debug.LogException(done.Exception); menu.ShowStatus("Could not draw this planet."); }
+                else
+                {
+                    shownPlan = preview.Plan;
+                    channels = done.Result;
+                    sky.ShowDraft(shownPlan,channels,viewMode);
+                }
+            }
+            if (form.interactable != CanForm)
+            {
+                form.interactable = CanForm;
+                RefreshNav();
+            }
+        }
+
+        void ClosePreview(bool keep)
+        {
+            if (!preview) return;
+            preview.gameObject.SetActive(false);
+            Destroy(preview.gameObject);
+            preview = null;
+            var saved = draft;
+            if (keep) sky.EndDraft(true,shownPlan,channels[0],() => Visit(saves.IndexOf(saved),false));
+            else sky.EndDraft(false);
+            requestedSeed = null;
+            requested = null;
+            sampling = null;
+            shownPlan = null;
+            channels = null;
+            draft = null;
+        }
+
         void CreatePlanet()
         {
-            if (flying || !menu.CanManageWorlds) return;
+            if (flying || !editing || !menu.CanManageWorlds) return;
             if (string.IsNullOrWhiteSpace(title.text)) { menu.ShowStatus("Name your planet."); return; }
-            string key = seed.text.Trim();
-            if (key.Length == 0) key = Guid.NewGuid().ToString("N").Substring(0,10);
+            if (seed.text.Trim().Length == 0) { menu.ShowStatus("Enter a seed."); return; }
+            RequestPreview();
+            if (!CanForm) return;
             if (SaveSystem.ListSaves().FindAll(s => !s.remote).Count >= Limit)
             { menu.ShowStatus("All eight slots are in use."); Reload(); return; }
             try
             {
-                var settings = Settings(SaveSystem.SeedToInt(key),preset,Sizes[(int)area.value]);
-                settings.temperatureOffset = (int)temperature.value;
-                settings.sea = (int)ocean.value;
-                settings.roughness = (int)ruggedness.value;
-                var save = SaveSystem.Create(title.text,key,1,settings);
-                saves.Add(save);
-                sky.Add(save, () => Visit(saves.IndexOf(save),false));
-                editing = false;
-                Visit(saves.Count-1,true);
+                long now = DateTime.UtcNow.Ticks;
+                draft.worldName = title.text.Trim();
+                draft.seed = requestedSeed;
+                draft.world = shownPlan.Settings.Copy();
+                draft.land = Planet.PlanetScene.LandOf(shownPlan);
+                draft.difficulty = 1;
+                draft.version = SaveData.CurrentVersion;
+                draft.createdTicks = draft.lastPlayedTicks = now;
+                SaveSystem.Write(draft);
+                Planet.PlanetScene.ReusePreview(draft,shownPlan);
             }
-            catch (Exception e) { menu.ShowStatus(e.Message); }
+            catch (Exception e) { menu.ShowStatus(e.Message); return; }
+
+            saves.Add(draft);
+            ClosePreview(true);
+            editing = false;
+            Visit(saves.Count-1,false);
         }
 
         void Visit(int slot, bool fresh)
@@ -393,6 +521,7 @@ namespace Primal
                 for (int i=0; i<rows.Count; i++)
                     if (EventSystem.current.currentSelectedGameObject == rows[i].gameObject) selected = i;
             if (sky.Docked) return;
+            if (editing && preview) UpdatePreview();
             sky.Draw(selected,0,1,PanelWidth,flying,
                 IsOpen && !editing && !flying && deleting == null && GetComponent<CanvasGroup>().interactable);
         }

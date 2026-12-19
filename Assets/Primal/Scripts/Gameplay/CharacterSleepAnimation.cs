@@ -84,7 +84,7 @@ namespace Primal.Gameplay
             if (sleepWeight > 0 && sleepClipName != null && combatClips.TryGetValue(sleepClipName, out var clip))
             {
                 for (int i = 0; i < combatBones.Length; i++) { combatBefore[i] = combatBones[i].localRotation; combatPositions[i] = combatBones[i].localPosition; }
-                clip.SampleAnimation(combatRig.gameObject, clip.wrapMode == WrapMode.Loop ? Mathf.Repeat(sleepTime, clip.length) : Mathf.Clamp(sleepTime, 0, clip.length));
+                SampleGameplayClip(clip, clip.wrapMode == WrapMode.Loop ? Mathf.Repeat(sleepTime, clip.length) : Mathf.Clamp(sleepTime, 0, clip.length));
                 if (sleepWeight < 1)
                     for (int i = 0; i < combatBones.Length; i++)
                     {

@@ -94,7 +94,7 @@ namespace Primal.Gameplay
             if (!motor) return;
             float yaw = input.view ? input.view.Yaw : motor.transform.eulerAngles.y; // where the camera looks
             bool placed = round.Canonical(motor.transform.position, yaw, out var place);
-            if (fog != null && placed && (motor.transform.position - lastPlanetStamp).sqrMagnitude > 4) { lastPlanetStamp = motor.transform.position; RevealPlanet(place); }
+            if (fog != null && placed && !round.Planet.SuppressExploration && (motor.transform.position - lastPlanetStamp).sqrMagnitude > 4) { lastPlanetStamp = motor.transform.position; RevealPlanet(place); }
             if (fogUnsaved && Time.unscaledTime >= nextSave) { nextSave = Time.unscaledTime + 30; SaveFog(); }
             if (!Open)
             {

@@ -2,7 +2,7 @@
 
 **This is the primary roadmap.** Read it before changing planet code. Other agents work from it; keep it current when a step lands.
 
-Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is `9158a87` on the same branch, also in PR #12. Steps 8 (final ground and water) and 9 (map on M) are implemented and checked on the same branch, also in PR #12. See section 10 for all five. Step 10 (Create World previews) is implemented in the working tree, checked in the menu, not committed. Step 11 is pending.
+Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is `9158a87` on the same branch, also in PR #12. Steps 8 (final ground and water) and 9 (map on M) are implemented and checked on the same branch, also in PR #12. See section 10 for all five. Step 10 (Create World previews) shipped in the original integration. The live solar formation revision is implemented in this working tree and awaiting visual approval. See section 9. Step 11 is pending.
 
 The integration is being done by another agent on a separate computer. Its unpublished work is not in this checkout. Confirmed, experimental, planned and unverified items are labelled in sections 7 to 10. The orbital view is experimental work outside the 11 steps (section 9).
 
@@ -96,7 +96,9 @@ Labels: **confirmed** = in the repository and checked; **planned** = decided but
 | `GamePlanet.unity` | **Primary planetary gameplay scene.** `PlanetScene` (seed build, record restore, camp and spawn placement, `OrbitalView`), `GameplaySession`, `Playable Campsite`, inventory and survival. Solo planets | Confirmed: steps 1 to 4 applied. Experimental: `OrbitalView` added at runtime. Planned: shared planets (step 5) |
 | `PlanetPrototype.unity` | Outdated prototype. Holds the `PlanetPrototype` component plus Eye, Sun and a prototype. Hosts shared-planet multiplayer (`PlanetSession`, `PlanetTogether`, `LocalLobby` hooks, trials) | Confirmed outdated. To be retired after migration (section 8). Do not rename or delete |
 
-Scene routing is in `MenuController.SceneOf` (line 35): a planet save goes to `GamePlanet` when solo and `planetSceneName` ("PlanetPrototype") when shared; a bounded Procedural save goes to `GameProcedural`; anything else to `Game`. Routing changes belong to step 11 and the multiplayer migration, owned by the integration agent.
+Updated 2026-12-19. Main at `bcba20d` contains work through step 10. The celestial change requires `GamePlanet` for all planet saves in `MenuController.SceneOf`. A missing scene reports a configuration error. Bounded Procedural still opens `GameProcedural` and Preset Map opens `Game`. The remaining step 11 consolidation and prototype retirement are pending. Earlier branch tables and migration notes below are historical.
+
+The solar catalogue accompanies the existing host offer and live join. SharedWorld already owns the live GamePlanet connection and replicates WorldClock. PlanetSession remains the prototype and trial owner. See the celestial section in [orbital altitude](../specs/2026-12-18-orbital-altitude.md) before modifying either path.
 
 ## 8. Seed generation, scene loading and terrain streaming
 
@@ -116,7 +118,7 @@ Scene routing is in `MenuController.SceneOf` (line 35): a planet save goes to `G
 
 Three systems are separate. Do not conflate them.
 
-1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10: a Looping Planet gets the ten sliders and a preview drawn by `PlanetMap` (a globe turned by dragging, or a Mercator map; the four views Natural, Elevation, Biomes, Temperature), with land, sea and lake shares and the area in km². A bounded Procedural world keeps its flat preview. The globe uses `PlanetMap.GlobeTurning`, a lookup in a 1024 × 512 table made once, so it redraws while turned (the in-game polar pages still use `PlanetMap.Globe`).
+1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10's live solar creation form is implemented and awaiting visual approval. Create planet immediately frames a temporary orbital body that can be turned by dragging. Seed, preset, area, temperature, sea level and ruggedness feed one debounced generator-2 request. Natural, Elevation, Biomes and Temperature use the same accepted WorldPlan on the sphere and the Mercator map. The form reports area and land, ocean and lake shares. Form planet writes the accepted settings and checksum and hands the plan to GamePlanet's existing preparation path. Cancel discards the draft. See [Solar selection](../specs/2026-12-18-solar-selection.md) for renderer ownership and survivor integration. The legacy Create World preview still uses `PlanetMap.GlobeTurning` for its turning globe and keeps the bounded flat view.
 2. **In-game Mercator map** (`MapPanel`, `Gameplay/MapPanel.cs`). Step 9: on a planet its pages come from `PlanetMap` (`MapPanelPlanet.cs`).
 3. **Orbital rendering** (`OrbitalView`, `PlanetGlobe`, `OrbitalAltitude`). Runtime view of the planet from above. Experimental.
 
@@ -154,7 +156,7 @@ Requirements before retirement:
 
 ### Step 5 as implemented (2026-12-18, branch `dagsi/planet-messages`)
 
-- **Routing:** `MenuController.SceneOf` opens every planet, alone or shared, in `GamePlanet`. `PlanetPrototype` only stands in when `GamePlanet` is not built. The shared path therefore runs all of `PlanetScene` (seed build, `PlanetRecords.Restore` from the host's save copy, camp and spawn, `OrbitalView`).
+- **Routing** opens every planet, alone or shared, in `GamePlanet`. The shared path runs all of `PlanetScene` (seed build, `PlanetRecords.Restore` from the host's save copy, camp and spawn, `OrbitalView`). The former prototype fallback was removed on 2026-12-19.
 - **Sharing is the game's `SharedWorld`, not the prototype's `PlanetSession`.** This replaces requirement 1's "run `PlanetSession`". `PlanetSession`'s interest rules were carried over in simpler form.
 - **One region per machine** (user's choice). `PlanetWorld.Shared` makes every machine keep one region round its own player. `PlanetScene` registers the other players' bodies (`AddBody`/`Forget`), and the host streams ground round all of them. `PlanetWorld.KeepsRegion` makes a teleport (`Send`) in the game scene keep that region and recentre by an ordinary origin move.
 - **Wire format:** `World.Send`/`Receive` (identity on the preset map, so the bytes are unchanged), `HalfTurn`, `World.Outgoing`/`Incoming` (rigid moves for records), and `World.Beside` (a sent point is placed beside the player nearest it). On a planet, the three floats of a point are the canonical x, height and z. Float precision is a few millimetres at tens of kilometres.

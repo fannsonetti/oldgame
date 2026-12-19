@@ -144,7 +144,7 @@ namespace Primal.Gameplay
                 exposure = sample.exposure;
                 Local = sample;
             }
-            var local = Local;
+            var local = WorldSky.Space >= .999f ? default : Local;
             if (weather.Quality != quality) ApplyQuality(weather.Quality);
             float density = DensityByQuality[Mathf.Clamp(weather.Quality, 0, 2)];
             var wind = local.wind;
@@ -162,7 +162,8 @@ namespace Primal.Gameplay
                 var v = snow.velocityOverLifetime; v.x = wind.x * .8f; v.y = -1.3f; v.z = wind.z * .8f;
             }
             Sound(local);
-            Lightning(cam);
+            if (WorldSky.Space < .999f) Lightning(cam);
+            else { Flash=0; if (bolt) bolt.enabled=false; }
         }
 
         void Sound(in WeatherSample local)

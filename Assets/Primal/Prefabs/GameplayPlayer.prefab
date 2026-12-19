@@ -161,7 +161,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52a4710a8e5b0894bb8e6988278d7b62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  walkSpeed: 1
+  walkSpeed: 2.8
   sprintSpeed: 6.4
   crouchSpeed: 1.7
   acceleration: 19

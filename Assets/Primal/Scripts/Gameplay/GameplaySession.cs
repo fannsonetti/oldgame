@@ -153,33 +153,50 @@ namespace Primal.Gameplay
             if (Physics.Raycast(position + Vector3.up * 20, Vector3.down, out var ground, 100, 1, QueryTriggerInteraction.Ignore)) position.y = ground.point.y + .04f;
             motor.Teleport(position, Quaternion.identity);
             var look = appearance ?? (isLocal && SaveSystem.Current != null ? SaveSystem.Current.appearance : default);
-            var model = Instantiate(look.Model(kind, entry.model), go.transform); model.name = "Character Model"; model.transform.localRotation = Quaternion.Euler(0, entry.yawOffset, 0);
-            var material = new Material(characterShader); look.Apply(material, kind);
+            var authored = look.Model(kind,entry.model);
+            var original = World.Current is Planet.PlanetaryWorld ? OriginalSurvivorLook.Model(kind) : null;
+            var model = Instantiate(original ? original : authored,go.transform);
+            model.name = "Character Model";
+            if (original) model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.Euler(0,entry.yawOffset,0);
+            var material = new Material(characterShader);
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (original)
+            {
+                // The suspended animation belongs to the menu. Gameplay samples its authored clips through the gameplay rig.
+                foreach (var clip in model.GetComponentsInChildren<Animation>()) { clip.Stop(); clip.enabled = false; }
+                var texture = (Texture2D)skin.sharedMaterial.mainTexture;
+                var originalLook = model.AddComponent<OriginalSurvivorLook>();
+                originalLook.Init(skin,material,texture,kind,true);
+                originalLook.Dress(look);
+            }
+            else look.Apply(material,kind);
             material.SetFloat("_ActorDetail",1);
             foreach (var renderer in model.GetComponentsInChildren<Renderer>()) { var mats = renderer.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = material; renderer.sharedMaterials = mats; if (renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = true; }
             var anim = model.GetComponentInChildren<Animation>();
-            if (anim) { AnimationState idle = null; foreach (AnimationState state in anim) if (state.name.Contains("Idle") && (idle == null || state.name.Length < idle.name.Length)) idle = state; if (idle != null) { anim.Play(idle.name); anim.Sample(); } }
-            Vector3 facing=Vector3.zero;Transform leftFoot=null,rightFoot=null,leftToe=null,rightToe=null;
-            foreach(var bone in model.GetComponentsInChildren<Transform>())
-            { if(bone.name=="Foot.L")leftFoot=bone;else if(bone.name=="Foot.R")rightFoot=bone;else if(bone.name=="Toes.L")leftToe=bone;else if(bone.name=="Toes.R")rightToe=bone; }
-            if(leftFoot&&leftToe)facing+=leftToe.position-leftFoot.position;
-            if(rightFoot&&rightToe)facing+=rightToe.position-rightFoot.position;
-            facing=Vector3.ProjectOnPlane(facing,Vector3.up);
-            // Antiparallel FromToRotation can choose a horizontal axis and invert the entire female rig.
-            if(facing.sqrMagnitude>.0001f)model.transform.rotation=Quaternion.AngleAxis(Vector3.SignedAngle(facing,go.transform.forward,Vector3.up),Vector3.up)*model.transform.rotation;
-            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (anim && anim.enabled) { AnimationState idle = null; foreach (AnimationState state in anim) if (state.name.Contains("Idle") && (idle == null || state.name.Length < idle.name.Length)) idle = state; if (idle != null) { anim.Play(idle.name); anim.Sample(); } }
+            AlignSurvivor(model,go.transform.forward);
+            var presentation = model.AddComponent<CharacterPresentation>();
+            presentation.kind = kind;
+            presentation.look = look;
+            presentation.ownedMaterial = material;
+            if (original)
+            {
+                // The source FBXs are offset side by side. Center the surviving rig over its motor.
+                model.transform.position -= Vector3.ProjectOnPlane(skin.bones[0].position-go.transform.position,Vector3.up);
+                presentation.BindOriginalRig(skin,authored);
+            }
             if (skin)
             {
-                // Imported animation bounds include empty space below the new bodies' soles.
                 var posed = new Mesh(); skin.BakeMesh(posed, true);
                 float bottom = float.PositiveInfinity;
                 foreach (var vertex in posed.vertices) bottom = Mathf.Min(bottom, skin.transform.TransformPoint(vertex).y);
                 Destroy(posed);
                 if (!float.IsInfinity(bottom)) model.transform.position += Vector3.up * (go.transform.position.y - bottom);
             }
-            var presentation = model.AddComponent<CharacterPresentation>(); presentation.ownedMaterial = material; presentation.Initialize(motor);
-            go.AddComponent<MushroomEffects>(); // what eaten mushrooms do to this body, on every machine
-            presentation.kind = kind; presentation.look = look; presentation.Worn = CharacterOutfit.For(kind);
+            presentation.Initialize(motor);
+            go.AddComponent<MushroomEffects>();
+            presentation.Worn = CharacterOutfit.For(kind);
             players.Add(slot, motor); localOwners.Add(slot, isLocal); selections.Add(slot, kind);
             if (isLocal)
             {
@@ -219,6 +236,18 @@ namespace Primal.Gameplay
             }
             StartCoroutine(EnableAfterSpawn(motor, isLocal)); return motor;
         }
+        internal static void AlignSurvivor(GameObject model, Vector3 forward)
+        {
+            Vector3 facing=Vector3.zero;Transform leftFoot=null,rightFoot=null,leftToe=null,rightToe=null;
+            foreach(var bone in model.GetComponentsInChildren<Transform>())
+            { if(bone.name=="Foot.L")leftFoot=bone;else if(bone.name=="Foot.R")rightFoot=bone;else if(bone.name=="Toes.L")leftToe=bone;else if(bone.name=="Toes.R")rightToe=bone; }
+            if(leftFoot&&leftToe)facing+=leftToe.position-leftFoot.position;
+            if(rightFoot&&rightToe)facing+=rightToe.position-rightFoot.position;
+            facing=Vector3.ProjectOnPlane(facing,Vector3.up);
+            // Antiparallel FromToRotation can choose a horizontal axis and invert the entire female rig.
+            if(facing.sqrMagnitude>.0001f)model.transform.rotation=Quaternion.AngleAxis(Vector3.SignedAngle(facing,forward,Vector3.up),Vector3.up)*model.transform.rotation;
+        }
+
         bool dirty;
         float nextAutosave;
         static readonly float[] AutosaveMinutes = { 0, 5, 10, 15 };
@@ -298,7 +327,8 @@ namespace Primal.Gameplay
 
         internal void SetHour(float hour)
         {
-            clock.SetPhase((hour - 6) / 24.0);
+            if (!HasWorldAuthority) return;
+            clock.SetLocalHour(hour);
             TickClock(0);
         }
 
@@ -336,6 +366,8 @@ namespace Primal.Gameplay
             }
             if (save == null) return;
             save.daysSurvived = clock.Day; save.dayProgress = Mathf.Min(.99999994f, (float)clock.Phase);
+            save.solarRotation = clock.Rotation;
+            save.lunarRotation = clock.LunarRotation;
             save.hasWorldClock = true; save.extraGrowthTicks = clock.ExtraGrowthTicks;
             dirty = true;
         }

@@ -199,7 +199,8 @@ namespace Primal
             cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
             cam.cullingMask = 1 << Layer; cam.fieldOfView = 38; cam.nearClipPlane = .1f; cam.farClipPlane = 40;
-            cam.allowHDR = false; cam.allowMSAA = false; cam.depth = 50;
+            cam.allowHDR = true; cam.allowMSAA = false; cam.depth = 50;
+            camGo.AddComponent<Primal.SolarOptics>();
             BeginComposition();
 
             sunlight = Light(new Color(1,.93f,.81f), 1.58f, Quaternion.LookRotation(-GlobeSun));
@@ -339,7 +340,7 @@ namespace Primal
         /// <summary>The original survivor, hanging in the dark: the suspended idle, hips on the soul, turned right and a little to the viewer.</summary>
         void Spawn(Soul s, CharacterKind kind)
         {
-            var prefab = Resources.Load<GameObject>("Characters/Original/Original_" + (kind == CharacterKind.Cavewoman ? "Female" : "Male"));
+            var prefab = OriginalSurvivorLook.Model(kind);
             if (!prefab) { Debug.LogError("[Primal] The original survivor model is missing from Resources/Characters/Original."); return; }
             s.pivot = new GameObject("Survivor pivot") { layer = s.root.gameObject.layer }.transform;
             s.pivot.SetParent(transform, false);

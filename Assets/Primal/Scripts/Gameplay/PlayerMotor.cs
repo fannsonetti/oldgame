@@ -14,7 +14,7 @@ namespace Primal.Gameplay
     [RequireComponent(typeof(CharacterController), typeof(AnatomicalHealth), typeof(PlayerStamina))]
     public sealed class PlayerMotor : MonoBehaviour
     {
-        [Min(0)] public float walkSpeed = 1f, sprintSpeed = 6.4f, crouchSpeed = 1.7f;
+        [Min(0)] public float walkSpeed = 2.8f, sprintSpeed = 6.4f, crouchSpeed = 1.7f;
         [Min(0)] public float acceleration = 19, deceleration = 24, rotationSpeed = 14, jumpHeight = 1.1f;
         public float gravity = -25;
         [Range(0, 1)] public float airControl = .18f;

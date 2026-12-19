@@ -69,6 +69,9 @@ namespace Primal
         /// <summary>The file owner's body as it was left; see <see cref="Survivor.body"/>.</summary>
         public Gameplay.AnatomicalHealth.Snapshot body;
         public bool hasWorldClock;
+        public double solarTime;
+        public float solarRotation, lunarRotation;
+        [NonSerialized] internal SolarOrbits.SkyData sky;
         public long extraGrowthTicks;
         public float restedness;
         /// <summary>Every blueprint and structure in the world, and the next id to hand out.</summary>
@@ -285,6 +288,8 @@ namespace Primal
         /// <summary>Seed text → stable int. Numeric text is used as-is so players can share seeds.</summary>
         public static int SeedToInt(string seed)
         {
+            // a secret prefix ("tiny 12345") only sets the area; the geography comes from the rest
+            if (WorldGen.SecretSeeds.TryParse(seed, out _, out var rest)) seed = rest;
             if (int.TryParse(seed, out var n)) return n;
             unchecked
             {
