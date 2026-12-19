@@ -1,6 +1,34 @@
 --- a/Assets/Primal/Scripts/Menu/SoulStage.Composition.cs
 +++ b/Assets/Primal/Scripts/Menu/SoulStage.Composition.cs
-@@ -83,9 +83,17 @@
+@@ -57,8 +57,7 @@
+         {
+             backgroundImage = new RenderTexture(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height), 24, RenderTextureFormat.ARGB32) { name = "Soul background" };
+             int globeResolution = Mathf.Clamp(Screen.width, 1024, 2048);
+-            globeImage = new RenderTexture(globeResolution, globeResolution, 24, RenderTextureFormat.ARGB32) { name = "GamePlanet globe" };
+-            backgroundImage.Create(); globeImage.Create();
++            backgroundImage.Create();
+ 
+             var bg = new GameObject("Soul background camera"); bg.transform.SetParent(transform, false);
+             backgroundCamera = bg.AddComponent<Camera>();
+@@ -70,6 +69,17 @@
+             backgroundCard = Card("Background composition", Layer, backgroundImage, out backgroundMaterial);
+             backgroundCard.SetParent(cam.transform, false);
+ 
++            if (solar != null)
++            {
++                solar.Connect(menu.Canvas,cam);
++                globeCard = Card("Live orbital view",RemoteLayer,solar.View,out globeCardMaterial);
++                globeCard.SetParent(backgroundCamera.transform,false);
++                return;
++            }
++
++            // Direct invitations without the local solar selector retain their existing backdrop.
++            globeImage = new RenderTexture(globeResolution,globeResolution,24,RenderTextureFormat.ARGB32) { name="GamePlanet globe" };
++            globeImage.Create();
+             var globeGo = new GameObject("GamePlanet camera"); globeGo.transform.SetParent(transform, false);
+             globeCamera = globeGo.AddComponent<Camera>();
+             globeCamera.clearFlags = CameraClearFlags.SolidColor; globeCamera.backgroundColor = Color.clear;
+@@ -83,9 +93,17 @@
              globeCardMaterial.SetVector("_SunDirection", GlobeSun);
              globeCard.gameObject.SetActive(false);
  
@@ -21,6 +49,47 @@
          }
  
          void OpenGlobe(WorldPlan plan)
+@@ -134,8 +152,8 @@
+             backgroundCamera.enabled = backgroundVisible;
+             backgroundCard.gameObject.SetActive(backgroundVisible);
+             bool showGlobe = backgroundVisible && globe != null && globe.Ready;
+-            globeCamera.enabled = showGlobe;
+-            globeCard.gameObject.SetActive(showGlobe);
++            if (globeCamera) globeCamera.enabled = showGlobe;
++            globeCard.gameObject.SetActive(solar != null || showGlobe);
+             if (partyControls)
+             {
+                 partyControls.alpha = opacity;
+@@ -144,12 +162,28 @@
+ 
+             backgroundCamera.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
+             backgroundCamera.fieldOfView = cam.fieldOfView; backgroundCamera.aspect = cam.aspect;
+-            const float cardDepth = 30;
++            float cardDepth = solar == null ? 30 : 30 + Mathf.Max(0,-Vector3.Dot(cam.transform.localPosition,cam.transform.forward));
++            backgroundCamera.farClipPlane = cam.farClipPlane = cardDepth + 10;
+             float h = 2 * cardDepth * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad);
+             float w = h * cam.aspect;
+             backgroundCard.localPosition = Vector3.forward * cardDepth;
+             backgroundCard.localScale = new Vector3(w, h, 1);
+ 
++            if (solar != null)
++            {
++                globeCard.localPosition = Vector3.forward*cardDepth;
++                globeCard.localScale = new Vector3(w,h,1);
++                var center = cam.WorldToViewportPoint(transform.TransformPoint(Positions[0]));
++                Color tint = Color.white;
++                if (lobby && lobby.LocalId != null && souls.TryGetValue(lobby.LocalId,out var occupant))
++                {
++                    center = cam.WorldToViewportPoint(Chest(occupant));
++                    tint = occupant.tint;
++                }
++                solar.OrbitFrame(center,tint,Arriving ? Contact-arrival : 2);
++                return;
++            }
++
+             // Anchor the sea-level disk in viewport space. The frame crops its right and bottom edges.
+             float radius = Mathf.Min(.46f * w, 1.1f * h);
+             globeCard.localPosition = new Vector3(radius, .41f * h - radius, cardDepth);
 --- a/Assets/Primal/Scripts/Core/SurvivorStore.cs
 +++ b/Assets/Primal/Scripts/Core/SurvivorStore.cs
 @@ -12,6 +12,7 @@
@@ -135,7 +204,7 @@
          }
  
          /// <summary>The customization column: name, gender, hair swatches, and the six primary sliders.</summary>
-@@ -165,21 +172,34 @@
+@@ -165,35 +172,60 @@
              ((RectTransform)next.transform).anchoredPosition = new Vector2(half, 215);
          }
  
@@ -169,12 +238,14 @@
          {
              StopAllCoroutines();
              EndEdit(); confirmingDelete = false;
+-            if (stage) stage.Exit();
 +            displayedWorld = null;
 +            planetLabel.text = "";
-             if (stage) stage.Exit();
++            if (stage && menu.Current is SolarMenuPage && stage.InOrbit) stage.Depart();
++            else if (stage) stage.Exit();
              stage = null;
              menu.lobby.World = null;
-@@ -187,13 +207,24 @@
+             menu.lobby.Leave();
              menu.ShowLocalCharacter();
          }
  
@@ -203,7 +274,7 @@
              if (index < Count)
              {
                  var s = SurvivorStore.All[index];
-@@ -201,7 +232,7 @@
+@@ -201,7 +233,7 @@
                  menu.lobby.SetSurvivor(s.id, s.character, s.appearance); // restores the saved look, whatever a cancelled edit had shown
                  nameLabel.text = confirmingDelete ? "DELETE " + s.name.ToUpperInvariant() + "?" : s.name.ToUpperInvariant();
              }
@@ -212,7 +283,7 @@
              Mode(false);
          }
  
-@@ -212,8 +243,10 @@
+@@ -212,8 +244,10 @@
              bool onNew = index >= Count;
              nameLabel.gameObject.SetActive(!customizing);
              bool browse = !customizing && !confirmingDelete;
@@ -224,7 +295,7 @@
              edit.gameObject.SetActive(browse && !onNew); delete.gameObject.SetActive(browse && !onNew);
              deleteYes.gameObject.SetActive(!customizing && confirmingDelete); deleteNo.gameObject.SetActive(!customizing && confirmingDelete);
              back.gameObject.SetActive(browse);
-@@ -255,11 +288,13 @@
+@@ -255,11 +289,13 @@
          // ------------------------------------------------------------------ creating
          void BeginCreate()
          {
@@ -239,7 +310,7 @@
              PushDraft();                                          // the default survivor manifests...
              nameLabel.gameObject.SetActive(false); create.gameObject.SetActive(false); prev.gameObject.SetActive(false); next.gameObject.SetActive(false); back.gameObject.SetActive(false);
              StartCoroutine(OpenEditor());
-@@ -298,6 +333,7 @@
+@@ -298,6 +334,7 @@
              if (creating)
              {
                  var saved = SurvivorStore.Add((CharacterKind)gender.index, Draft, draftId, nameField.text); // same id as shown, so the body is not re-formed
@@ -247,7 +318,7 @@
                  EndEdit(); ShowEntry(SurvivorStore.IndexOf(saved));
              }
              else
-@@ -318,11 +354,56 @@
+@@ -318,11 +355,56 @@
  
          void EndEdit() { StopAllCoroutines(); creating = false; editingId = null; }
  
@@ -326,17 +397,23 @@
              SetShade(false); SetKeyHints(false);
 --- a/Assets/Primal/Scripts/Menu/SoulStage.cs
 +++ b/Assets/Primal/Scripts/Menu/SoulStage.cs
-@@ -30,7 +30,8 @@
+@@ -25,12 +25,13 @@
+ 
+         sealed class Soul
+         {
+-            public Transform root;
++            public Transform root, chest;
+             public Renderer effect;
++            public Vector3 restOffset;
              public readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
              public Color tint;
              public Vector3 target;
 -            public float alpha, phase;
 +            public float alpha, phase, vacancy, driftTime;
-+            public Vector3 restOffset;
              public bool leaving;
              // body: none until a survivor is chosen, then it grows out of the soul; switching dissolves it back first
              public CharacterKind? wanted, shown;
-@@ -76,17 +77,43 @@
+@@ -76,17 +77,110 @@
          sealed class Demo { public int color; public bool formed; }
          readonly List<Demo> demos = new List<Demo>();
          int localColor = Palette.Length; // The extra local swatch uses the material RGB.
@@ -350,39 +427,106 @@
          public Camera Camera => cam;
  
 -        public static SoulStage Enter(MenuController menu)
-+        bool preparing;
++        bool departing;
++        AudioSource flightAudio;
++        AudioClip rush, contact;
 +        float arrival;
 +        public bool Arriving => arrival > 0;
-+        public bool Ready => globe != null && globe.Ready && globeCamera.enabled;
-+        public bool Failed => planetBuild == null && globe == null;
++        const float Contact = .56f;
++        const float FlightSeconds = 1f / 18f; // Also used by the OrbitalArrival wake.
++        const float RushLead = .115f;
++        SolarOrbits solar;
++        public bool InOrbit => solar != null;
++        public void Depart() { departing = true; arrival = 0; }
 +
-+        public static SoulStage Prepare(MenuController menu, System.Threading.Tasks.Task<WorldGen.WorldPlan> plan)
++        internal static SoulStage Prepare(MenuController menu, SolarOrbits sky)
          {
-+            return Enter(menu,true,plan);
++            return OpenStage(menu,sky);
 +        }
 +
-+        public void Arrive(SurvivorProfile profile)
++        public void Arrive(SurvivorProfile profile, float duration)
 +        {
 +            var local = lobby.Local;
 +            if (local != null)
 +                lobby.SetSurvivor(profile?.id,profile?.character ?? local.character,profile?.appearance ?? local.appearance);
-+            preparing = false;
-+            arrival = 2.8f;
++            arrival = duration;
++            flightAudio = gameObject.AddComponent<AudioSource>();
++            flightAudio.playOnAwake = false;
++            flightAudio.spatialBlend = 0;
++            rush = Resources.Load<AudioClip>("SoulRush");
++            contact = Resources.Load<AudioClip>("SoulContact");
++            var berth = solar.Berth;
++            if (local != null && berth.souls.TryGetValue("resident",out var resident))
++            {
++                berth.souls.Clear();
++                if ((profile?.id ?? "") == resident.wantedId)
++                {
++                    MoveResident(resident,transform,false);
++                    souls[local.id] = resident;
++                }
++                else Release(resident);
++            }
 +            dirty = true;
 +        }
 +
-+        public static SoulStage Enter(MenuController menu, bool prepare = false,
-+            System.Threading.Tasks.Task<WorldGen.WorldPlan> plan = null)
++        // Each planet keeps its suspended model and running idle clip between visits.
++        // Subpixel residents need no draw calls in the system camera.
++        internal static SoulStage Berth(Transform anchor, SurvivorProfile profile)
++        {
++            var berth = anchor.gameObject.AddComponent<SoulStage>();
++            berth.enabled = false;
++            berth.vestige = Resources.Load<GameObject>("Vestige");
++            var s = berth.Create("resident",0);
++            berth.souls.Add("resident",s);
++            s.alpha = 1;
++            if (profile != null)
++            {
++                s.wanted = profile.character;
++                s.wantedId = profile.id;
++                s.wantedLook = profile.appearance;
++                s.manifest = .88f;
++                s.vacancy = 1;
++                berth.Manifest(s,0);
++            }
++            MoveResident(s,anchor,true);
++            return berth;
++        }
++
++        static void MoveResident(Soul s,Transform parent,bool parked)
++        {
++            s.root.SetParent(parent,false);
++            s.effect.forceRenderingOff = parked;
++            if (s.pivot)
++            {
++                s.pivot.SetParent(parent,false);
++                s.skin.forceRenderingOff = parked;
++            }
++        }
++
++        public void Park()
++        {
++            if (lobby.LocalId != null && souls.TryGetValue(lobby.LocalId,out var s) && s.next == null)
++            {
++                var berth = solar.Berth;
++                souls.Remove(lobby.LocalId);
++                MoveResident(s,berth.transform,true);
++                berth.souls["resident"] = s;
++            }
++            Exit();
++        }
++
++        public static SoulStage Enter(MenuController menu) => OpenStage(menu,null);
++
++        static SoulStage OpenStage(MenuController menu,SolarOrbits sky)
 +        {
              var go = new GameObject("Soul Stage") { layer = Layer };
              go.transform.position = Origin;
              var stage = go.AddComponent<SoulStage>();
-+            stage.preparing = prepare;
-+            stage.planetBuild = plan;
++            stage.solar = sky;
              stage.Begin(menu);
              return stage;
          }
-@@ -94,6 +121,8 @@
+@@ -94,6 +188,8 @@
          void Begin(MenuController controller)
          {
              menu = controller; lobby = menu.lobby;
@@ -391,7 +535,21 @@
              vestige = Resources.Load<GameObject>("Vestige");
  
              var camGo = new GameObject("Soul Camera") { layer = Layer };
-@@ -200,6 +229,7 @@
+@@ -135,6 +231,7 @@
+ 
+         public void Exit()
+         {
++            enabled = false;
+             if (lobby) lobby.Changed -= MarkDirty;
+             if (backdrop) backdrop.enabled = true; // black again before the stage disappears
+             foreach (var canvas in hidden) if (canvas) canvas.enabled = true;
+@@ -195,11 +292,12 @@
+         {
+             var root = new GameObject("Soul " + id) { layer = Layer }.transform;
+             root.SetParent(transform, false);
+-            var s = new Soul { root = root, phase = Random.value * 10, alpha = 0 };
++            var s = new Soul { root = root, phase = Random.value * 10, alpha = solar != null ? 1 : 0 };
+             var instance = Instantiate(vestige, root, false);
              instance.layer = i == 0 ? Layer : RemoteLayer;
              root.gameObject.layer = instance.layer;
              s.effect = instance.GetComponent<Renderer>();
@@ -399,7 +557,15 @@
              var target = Positions[Mathf.Clamp(i, 0, Positions.Length - 1)];
              root.localPosition = target;
              return s;
-@@ -412,8 +442,21 @@
+@@ -268,6 +366,7 @@
+             // Four folds trace the core, one each follows a limb. Classify once
+             // from the dominant skin influence, including fingers and toes.
+             var bones = smr.bones;
++            s.chest = System.Array.Find(bones, bone => bone.name == "Chest");
+             int[] groups = new int[bones.Length];
+             for (int i = 0; i < bones.Length; i++)
+                 for (var bone = bones[i]; bone; bone = bone.parent)
+@@ -412,8 +511,24 @@
          {
              foreach (var s in souls.Values)
              {
@@ -414,6 +580,9 @@
                  Configure(s,s);
 +                if (vacant > 0)
 +                {
++                    var chest = s.root.InverseTransformPoint(Chest(s));
++                    float wave = Arriving && s.slot == 0 ? Mathf.Clamp01((Contact-arrival)/.54f) : 0;
++                    s.forming.SetVector("_Restore",new Vector4(chest.x,chest.y,chest.z,wave));
 +                    // Integrate speed so changing it while previewing does not jump between patterns.
 +                    s.driftTime += Time.unscaledDeltaTime * instabilitySpeed;
 +                    s.forming.SetFloat("_Clock",s.driftTime+s.phase);
@@ -422,58 +591,106 @@
                  if (s.next!=null)
                  {
                      Configure(s,s.next);
-@@ -423,6 +466,7 @@
+@@ -422,7 +537,7 @@
+                     s.surface.Draw(s.next.surface,t,false);
                      s.next.surface.Draw(s.surface,t,true);
                  }
-                 if (!s.effect.enabled || s.manifest <= 0) continue;
-+                if (Arriving && s.slot == 0 && arrival > 1) continue;
+-                if (!s.effect.enabled || s.manifest <= 0) continue;
++                if (!s.effect.enabled || s.manifest <= 0 || (Arriving && s.slot == 0)) continue;
                  FitFolds(s);
                  s.effect.SetPropertyBlock(s.properties);
              }
-@@ -437,7 +481,12 @@
+@@ -431,14 +546,59 @@
+             var cameraTarget = new Vector3(0, 1.1f, -8f);
+             if (focused && lobby.Local != null && souls.TryGetValue(lobby.Local.id, out var local))
+                 cameraTarget = FocusPosition(local);
+-            cam.transform.localPosition = Vector3.Lerp(cam.transform.localPosition, cameraTarget, 1 - Mathf.Exp(-dt * 3.5f));
++            if (solar != null && solar.Flight < 1)
++                solar.PlaceCamera(cam,cameraTarget);
++            else
++                cam.transform.localPosition = Vector3.Lerp(cam.transform.localPosition, cameraTarget, 1 - Mathf.Exp(-dt * 3.5f));
++            if (Arriving && souls.TryGetValue(lobby.LocalId,out var incoming))
++                FlyIn(incoming,Contact-arrival);
+             UpdateComposition(dt);
+         }
  
++        static Vector3 Chest(Soul s) => s.chest ? s.chest.position : s.root.position;
++
++        // Constant speed in a straight line in the orbital camera frame.
++        void FlyIn(Soul s,float t)
++        {
++            if (t > .08f)
++            {
++                s.effect.transform.localPosition = s.restOffset;
++                return;
++            }
++            var target = cam.WorldToViewportPoint(Chest(s));
++            // Hold outside the frustum until launch, even when the planet is low in view.
++            float h = t < -FlightSeconds ? Mathf.Max(.68f,1.15f-target.y) : .68f*Mathf.Clamp01(-t/FlightSeconds);
++            target.x -= .92f*h/cam.aspect;
++            target.y += h;
++            s.effect.transform.position = cam.ViewportToWorldPoint(target) + s.root.TransformVector(s.restOffset);
++        }
++
          void Update()
          {
 -            if (Input.GetKeyDown(KeyCode.F8)) debugOpen = !debugOpen;
-+            if (preparing) return;
+-            if (dirty) Sync();
++            if (solar != null)
++            {
++                solar.Track();
++                transform.position = solar.Berth.transform.position;
++            }
 +            if (Input.GetKeyDown(KeyCode.F8))
 +            {
 +                debugOpen = !debugOpen;
 +                if (!debugOpen) previewVacancy = false;
 +            }
-             if (dirty) Sync();
++            if (Arriving)
++            {
++                float previous = arrival;
++                arrival = Mathf.Max(0,arrival-SolarOrbits.Step);
++                if (previous > Contact+RushLead && arrival <= Contact+RushLead && rush)
++                    flightAudio.PlayOneShot(rush,.51f);
++                if (previous > Contact && arrival <= Contact && contact)
++                    flightAudio.PlayOneShot(contact,.55f);
++                if (!Arriving && souls.TryGetValue(lobby.LocalId,out var local))
++                {
++                    local.vacancy = 0;
++                }
++            }
++            if (dirty && !departing) Sync();
              float dt = Time.unscaledDeltaTime, time = Time.unscaledTime;
              List<string> gone = null;
-@@ -449,18 +498,46 @@
+             foreach (var pair in souls)
+@@ -449,16 +609,34 @@
                  var bob = new Vector3(Mathf.Sin(time * .19f + s.phase) * .08f, Mathf.Cos(time * .23f + s.phase) * .07f, Mathf.Sin(time * .16f + s.phase * 1.7f) * .06f);
                  s.root.localPosition = Vector3.Lerp(s.root.localPosition, s.target + bob, 1 - Mathf.Exp(-dt * 3f));
                  s.root.rotation = cam.transform.rotation; // billboards
 -                Manifest(s, dt);
 +                bool inbound = Arriving && pair.Key == lobby.LocalId;
-+                float merge = 1;
 +                if (inbound)
 +                {
-+                    // The body stays at its orbital anchor. Only the resonant core follows the approach arc.
-+                    float progress = Mathf.Clamp01((2.8f-arrival)/1.85f);
-+                    float arc = Mathf.SmoothStep(0,1,progress);
-+                    float width = 8*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad)*cam.aspect;
-+                    var offset = new Vector3((1-arc)*(width+.4f), (1-arc)*1.28f+.35f*Mathf.Sin(arc*Mathf.PI),
-+                        -2.2f*(1-arc));
-+                    s.effect.transform.localPosition = s.restOffset+offset;
-+                    merge = Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.1f,0,arrival));
++                    float merge = Mathf.Clamp01((Contact-arrival)/.54f);
 +                    if (s.wanted.HasValue)
 +                    {
 +                        s.manifest = Mathf.Lerp(.88f,1,merge);
 +                        Manifest(s,0);
-+                        s.vacancy = 1-merge;
++                        s.vacancy = merge < 1 ? 1 : 0;
 +                    }
 +                }
 +                else Manifest(s, dt);
                  float residual = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.35f, .96f, s.manifest));
--                s.tint.a = s.alpha * residual;
++                if (inbound)
++                {
++                    float t = Contact-arrival;
++                    residual = 1;
++                    if (s.wanted.HasValue)
++                        residual *= 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.075f,t));
++                }
+                 s.tint.a = s.alpha * residual;
 -                s.properties.SetFloat("_Form", s.manifest);
-+                s.tint.a = s.alpha * (inbound && s.wanted.HasValue ? 1-merge : residual);
-+                s.properties.SetFloat("_Form", inbound ? s.manifest*merge : s.manifest);
++                s.properties.SetFloat("_Form", inbound ? 0 : s.manifest);
                  s.effect.enabled = s.tint.a > 0;
                  if (s.effect.enabled)
                  {
@@ -483,19 +700,8 @@
 +                    if (!s.skin || inbound) s.effect.SetPropertyBlock(s.properties);
                  }
              }
-+            if (Arriving)
-+            {
-+                arrival = Mathf.Max(0,arrival-dt);
-+                if (!Arriving && souls.TryGetValue(lobby.LocalId,out var local))
-+                {
-+                    local.effect.transform.localPosition = local.restOffset;
-+                    local.vacancy = 0;
-+                }
-+            }
              if (gone != null) foreach (var id in gone) { Release(souls[id]); souls.Remove(id); }
-         }
- 
-@@ -468,8 +545,11 @@
+@@ -468,8 +646,11 @@
          void OnGUI()
          {
              if (!debugOpen) return;
@@ -508,7 +714,7 @@
              if (GUILayout.Button("Your soul: " + ColorNames[localColor])) SetDebugColor(-1, (localColor + 1) % ColorNames.Length);
              GUILayout.BeginHorizontal();
              GUI.enabled = lobby.Members.Count + demos.Count < 5;
-@@ -495,6 +575,15 @@
+@@ -495,6 +676,15 @@
              GUILayout.EndArea();
          }
  
@@ -536,8 +742,11 @@
      _Form("Progress",Range(0,1))=0
  }
  SubShader {
-@@ -15,7 +18,7 @@
+@@ -13,9 +16,10 @@
+     CGINCLUDE
+     #include "UnityCG.cginc"
      float4x4 _ToSoul;
++    float4 _Restore; // animated chest in soul space, normalized travel in w
      #include "../Primal/VestigeFields.cginc"
      sampler2D _Wave;
 -    float _Form, _Clock, _Growth, _Side, _Travel, _Motion;
@@ -545,7 +754,7 @@
      float front(float3 p) {
          float n=tex3D(_Cloud,p*.38+float3(0,-.03*_Clock,0)).r;
          float radius=saturate(length(p)/max(.01,_Growth)*.93);
-@@ -31,7 +34,130 @@
+@@ -31,7 +35,144 @@
          if (_Side!=0) clip(boundary(p)*_Side);
  
      }
@@ -568,6 +777,18 @@
 +        q.x+=.66*(roll-.5);
 +        return .70*cloud(q,t*.47)+.22*cloud(q*1.92+.47,t*.36)+.08*cloud(q*4.2,t*.52);
 +    }
++    // Follow the torso down to the hips before branching into the legs.
++    // Broad shoulders, head and outstretched arms use the faster upper-body front.
++    float vacancyAt(float3 p) {
++        if (_Restore.w<=0) return _Dormant;
++        float3 d=p-_Restore.xyz;
++        float upper=length(d*float3(1.15,1.48,1));
++        float lower=length(_Restore.xyz)+length(p);
++        float path=lerp(upper,lower,smoothstep(-.12,.04,-p.y));
++        float ripple=.13*(cloud(p*3.7,.23)-.5)+.038*sin(21*p.x+12*p.y+8*p.z);
++        float reach=clamp((path+ripple)*.60,.025,.90);
++        return _Dormant*smoothstep(-.094,.094,reach+.06-_Restore.w*1.08);
++    }
 +    EmptyVertex driftVertex(appdata_base v,float shell) {
 +        EmptyVertex o;
 +        o.pos=float4(2,2,2,1);
@@ -585,7 +806,7 @@
 +        float t=driftTime();
 +        float opening=smoothstep(.50,.69,hollow(o.p,t));
 +        float drift=cloud(o.p*3.4+float3(-.34*t,.48*t,.2*t),.63*t);
-+        float release=opening*smoothstep(.33,.68,drift)*_Instability*_Dormant;
++        float release=opening*smoothstep(.33,.68,drift)*_Instability*vacancyAt(o.p);
 +        o.lift=release;
 +        // Coincident vertices share the same drift even across split normals.
 +        float side=cloud(o.p*2.7+float3(.42*t,.23*t,3),.38*t)-.5;
@@ -641,15 +862,17 @@
 +            float3 tex=tex2D(_MainTex,i.uv).rgb*_Color.rgb;
 +            float light=.48+.90*saturate(dot(n,normalize(float3(-.48,.71,-.62))))+.22*rim;
 +            float grey=dot(tex,float3(.2126,.7152,.0722))*light;
-+            float strength=_Instability*_Dormant;
++            float vacant=vacancyAt(i.p);
++            float strength=_Instability*vacant;
 +            float face=1-smoothstep(.37,.63,i.p.y);
 +            float field=hollow(i.p,t);
 +            float edge=field-.562+rim*.056-(1-face)*.066+(_Instability-.72)*.12;
 +            float gap=smoothstep(-.045,.058,edge)*saturate(strength*1.55);
 +            float seam=band(edge-.009,.028)*strength;
-+            float opacity=lerp(1,.77,_Dormant)*(1-.94*gap);
-+            float3 surface=lerp(tex*light,grey.xxx,saturate(_Dormant*2));
++            float opacity=lerp(1,.77,vacant)*(1-.94*gap);
++            float3 surface=lerp(tex*light,grey.xxx,vacant);
 +            float3 plasma=resonance(i.p,t,seam)*(gap*.84+seam*.85);
++            plasma+=(_Party.rgb+.32)*vacant*(1-vacant)*.84;
 +            plasma*=1-.79*smoothstep(.06,.16,edge);
 +            return float4(surface*opacity+plasma,opacity);
 +        }
@@ -676,15 +899,22 @@
      CGPROGRAM
      #pragma target 3.5
      #pragma surface surf Standard fullforwardshadows
-@@ -39,6 +165,7 @@
-     fixed4 _Color;
+@@ -40,6 +181,14 @@
      struct Input { float2 uv_MainTex; float3 worldPos; };
      void surf(Input i, inout SurfaceOutputStandard o) {
-+        if (_Dormant>0) discard;
          float3 p=mul(_ToSoul,float4(i.worldPos,1)).xyz;
++        if (_Dormant>0) {
++            // Hand each recovered patch back to normal material lighting behind the front.
++            float vacant=vacancyAt(p);
++            clip(.27-vacant);
++            o.Albedo=tex2D(_MainTex,i.uv_MainTex).rgb*_Color.rgb;
++            o.Emission=(_Party.rgb+.32)*vacant*.65;
++            return;
++        }
          float edge=_Form-front(p);
          coverage(p);
-@@ -70,6 +197,7 @@
+         clip(edge);
+@@ -70,6 +219,7 @@
              return o;
          }
          float4 frag(V i):SV_Target {

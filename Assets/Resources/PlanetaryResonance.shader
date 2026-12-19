@@ -3,8 +3,10 @@ Shader "Vestige/Planetary Resonance"
     Properties
     {
         _MainTex ("Height, temperature, moisture, ice", 2D) = "gray" {}
+        _Fine ("High resolution surface", 2D) = "gray" {}
         _Kind ("Planet, star, satellite", Float) = 0
         _Form ("Resonance", Range(0,1)) = 1
+        _FineBlend ("Terrain detail", Range(0,1)) = 0
         _Mapped ("Terrain blend", Float) = 0
         _Seed ("Variation", Float) = 0
     }
@@ -13,7 +15,8 @@ Shader "Vestige/Planetary Resonance"
         Tags { "RenderType"="Opaque" }
         CGINCLUDE
         #include "UnityCG.cginc"
-        sampler2D _MainTex;
+        sampler2D _MainTex, _Fine;
+        float _FineBlend;
         float _Kind, _Form, _Mapped, _Seed;
         float4 _Sun, _Occluder;
         struct V { float4 pos:SV_POSITION; float3 local:TEXCOORD0; float3 world:TEXCOORD1; float3 n:TEXCOORD2; };
@@ -41,6 +44,38 @@ Shader "Vestige/Planetary Resonance"
                 lerp(lerp(hash(a+k.xxy),hash(a+k.yxy),f.x),lerp(hash(a+k.xyy),hash(a+1),f.x),f.y),f.z);
         }
         float field(float3 p) { return .55*noise(p)+.3*noise(p*2.1)+.15*noise(p*5.2); }
+        float3 solarColor(float3 rgb)
+        {
+            #if defined(UNITY_COLORSPACE_GAMMA)
+                return rgb;
+            #else
+                return GammaToLinearSpace(rgb);
+            #endif
+        }
+        // Drifting convection cells in a sheared, pixel-stepped flow.
+        float3 photosphere(float3 p,float facing,float t)
+        {
+            p=floor(p*52+.5)/52;
+            float3 u=p*3.25+float3(.065*t,-.027*t,0);
+            float current=field(u+field(u*.93+t*.045));
+            float3 flow=u+float3(.26,-.62,.18)*current;
+            float granules=noise(flow*4.3+t*.055);
+            float lanes=abs(sin(6*flow.y+3.1*flow.x+9*current+t*.36));
+            float heat=.46*current+.22*granules+.11*lanes+.17*facing;
+            heat=floor(14*smoothstep(.18,.82,heat))/14;
+            float3 rgb=lerp(float3(.74,.17,.045),float3(1,.58,.12),saturate(heat*1.55));
+            rgb=lerp(rgb,float3(1,.83,.46),smoothstep(.54,1,heat));
+            return solarColor(rgb);
+        }
+        float arch(float angle,float h,float t,float offset)
+        {
+            float phase=frac(t*.085+offset);
+            float strength=smoothstep(.02,.22,phase)*(1-smoothstep(.26,.55,phase));
+            float arc=sin(angle-offset*17+.04*sin(t*.6));
+            float radius=.105*strength;
+            float dist=length(float2(arc*.83,h+.015));
+            return strength*exp(-abs(dist-radius)*190)*smoothstep(.0,.014,h);
+        }
         ENDCG
         Pass
         {
@@ -57,9 +92,7 @@ Shader "Vestige/Planetary Resonance"
                 float t=_Time.y;
                 if (_Kind==1)
                 {
-                    float filaments=field(q*2+field(q+t*.06)+t*.1);
-                    float fire=filaments*.7+noise(q*16-t*.2)*.22+facing*.32;
-                    return float4(lerp(float3(1,.19,.018),float3(1,.97,.76),smoothstep(.23,.94,fire)),1);
+                    return float4(photosphere(p,facing,t),1);
                 }
                 float3 sun=normalize(_Sun.xyz-i.world);
                 float3 blocker=_Occluder.xyz-i.world;
@@ -67,7 +100,7 @@ Shader "Vestige/Planetary Resonance"
                 float penumbra=.025+max(0,along)*.075;
                 float shadow=along<=0 ? 1 : smoothstep(_Occluder.w-penumbra,_Occluder.w+penumbra,length(blocker-along*sun));
                 float2 uv=float2(atan2(p.z,p.x)/6.283185+.5,asin(clamp(p.y,-1,1))/3.141593+.5);
-                float4 data=tex2D(_MainTex,uv);
+                float4 data=lerp(tex2D(_MainTex,uv),tex2D(_Fine,uv),_FineBlend);
                 float grain=field(q*8);
                 float h=lerp(field(q)-.51,data.r-.5,_Mapped);
                 float temp=lerp(1-abs(p.y),data.g,_Mapped);
@@ -116,7 +149,7 @@ Shader "Vestige/Planetary Resonance"
             #pragma target 3.0
             V shell(appdata_base v)
             {
-                v.vertex.xyz *= _Kind==1 ? 1.92 : 1.075;
+                v.vertex.xyz *= _Kind==1 ? 1.145 : 1.075;
                 return vert(v);
             }
             float4 glow(V i):SV_Target
@@ -126,8 +159,12 @@ Shader "Vestige/Planetary Resonance"
                 float r=sqrt(saturate(1-d*d));
                 if (_Kind==1)
                 {
-                    float rays=field(normalize(i.local)*12+_Time.y*.09);
-                    return float4(float3(1,.4,.08)*exp(-max(0,r*1.92-1)*5)*(rays+.32)*smoothstep(0,.12,1-r),1);
+                    float h=max(0,r*1.145-1);
+                    float2 projected=mul((float3x3)UNITY_MATRIX_V,n).xy;
+                    float angle=atan2(projected.y,projected.x);
+                    float plume=arch(angle,h,_Time.y,.12)+arch(angle,h,_Time.y,.62);
+                    float fringe=exp(-h*54)*(.76+.12*sin(angle*41+_Time.y));
+                    return float4(solarColor(float3(1,.61,.17))*(fringe+.87*plume),1);
                 }
                 float sun=saturate(dot(n,normalize(_Sun.xyz-i.world))+.38);
                 return float4(float3(.12,.36,.67)*sun*(_Kind==0 ? 1 : 0)*smoothstep(.5,1,_Form)*saturate((1-r)*14),1);

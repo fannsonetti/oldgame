@@ -38,7 +38,7 @@ namespace Primal
         void Refresh()
         {
             if (!this) return; // an online lobby outlives the menu scene
-            heading.text = $"PARTY   {lobby.Members.Count} / {lobby.capacity}";
+            heading.text = ""; // no counters on screen
             tooltip.text = "";
             if (context) Destroy(context.gameObject);
             var order = new List<LobbyMember>();
@@ -105,10 +105,10 @@ namespace Primal
             var col = UIFactory.Column(context, "Actions", new Vector2(20, -8), 290, 2).transform;
             if (member.id == lobby.LocalId)
             {
-                if (lobby.Members.Count > 1) UIFactory.Button(col, "Leave lobby", lobby.Leave, 290, 16, 36);
+                if (lobby.Members.Count > 1) TextButton(col, "Leave lobby", lobby.Leave, 290);
             }
-            else if (lobby.IsLeader) UIFactory.Button(col, "Remove player", () => lobby.Remove(member.id), 290, 16, 36);
-            UIFactory.Button(col, "Close", () => Destroy(context.gameObject), 290, 16, 36);
+            else if (lobby.IsLeader) TextButton(col, "Remove player", () => lobby.Remove(member.id), 290);
+            TextButton(col, "Close", () => Destroy(context.gameObject), 290);
         }
 
         void ShowFriends(List<(string id, string name)> friends) => ShowFriends(friends, 0);
@@ -126,11 +126,20 @@ namespace Primal
             for (int i = first; i < first + shown; i++)
             {
                 var friend = friends[i];
-                var row = UIFactory.Button(col, "Invite " + friend.id, () => lobby.InviteFriend(friend.id), 350, 16, 36);
+                var row = TextButton(col, "Invite " + friend.id, () => lobby.InviteFriend(friend.id), 350);
                 var label = row.GetComponent<RowVisual>().label; label.supportRichText = false; label.text = friend.name;
             }
-            if (friends.Count > PageSize) UIFactory.Button(col, "More friends", () => ShowFriends(friends, first + PageSize < friends.Count ? first + PageSize : 0), 350, 16, 36);
-            UIFactory.Button(col, "Close", () => Destroy(context.gameObject), 350, 16, 36);
+            if (friends.Count > PageSize) TextButton(col, "More friends", () => ShowFriends(friends, first + PageSize < friends.Count ? first + PageSize : 0), 350);
+            TextButton(col, "Close", () => Destroy(context.gameObject), 350);
+        }
+
+        static MenuButton TextButton(Transform parent, string text, System.Action action, float width)
+        {
+            var button = UIFactory.Button(parent, text, action, width, 16, 36);
+            var visual = button.GetComponent<RowVisual>();
+            if (visual.bar) visual.bar.gameObject.SetActive(false);
+            MenuTextAction.AnimateLabel(button, visual.label);
+            return button;
         }
 
         void Update()
@@ -140,7 +149,7 @@ namespace Primal
                 tile.rect.anchoredPosition = Vector2.Lerp(tile.rect.anchoredPosition, new Vector2(tile.x, -44), 1 - Mathf.Exp(-Time.unscaledDeltaTime * 12));
                 tile.group.alpha = Mathf.MoveTowards(tile.group.alpha, 1, Time.unscaledDeltaTime * 6);
             }
-            if (lobby.IsLocalTest && Input.GetKeyDown(KeyCode.F8)) ToggleTests();
+            if (!GetComponentInParent<SoulLobbyPage>() && lobby.IsLocalTest && Input.GetKeyDown(KeyCode.F8)) ToggleTests();
         }
 
         void ToggleTests()

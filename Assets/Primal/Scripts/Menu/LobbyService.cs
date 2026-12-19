@@ -12,6 +12,8 @@ namespace Primal
         public CharacterKind character;
         public CharacterAppearance appearance;
         public bool ready;
+        /// <summary>The id of the survivor this player has formed; empty while they are still an unformed soul.</summary>
+        public string survivor = "";
     }
 
     // Steam adapters own callbacks, authentication, avatar loading and authoritative membership.
@@ -36,6 +38,10 @@ namespace Primal
         public event Action<string> Error;
         protected void Publish() => Changed?.Invoke();
         protected void Fail(string message) => Error?.Invoke(message);
+        /// <summary>Opens a private party that has no world yet (the soul lobby). Idempotent; a no-op where there is no network.</summary>
+        public virtual void OpenParty() { }
+        /// <summary>True once a party exists, hosted or joined, or is being opened or joined.</summary>
+        public virtual bool InParty => true;
         public abstract void Invite();
         /// <summary>Raised when the platform cannot show its own invite dialog; the lobby panel lists these friends instead.</summary>
         public event Action<List<(string id, string name)>> FriendPicker;
@@ -44,6 +50,9 @@ namespace Primal
         public abstract void Leave();
         public abstract void Remove(string id);
         public abstract void SetAppearance(CharacterKind character);
+        /// <summary>Shows this player as the given survivor (null or empty: an unformed soul) to everyone in the party.</summary>
+        public void SetSurvivor(string id, CharacterKind character, CharacterAppearance appearance)
+        { PlayerPrefs.SetString("Primal.Survivor", id ?? ""); SetAppearance(character, appearance); }
         public void SetAppearance(CharacterKind character, CharacterAppearance appearance)
         { appearance.Valid.SavePreference(); SetAppearance(character); }
         public abstract void SetReady(bool ready);
@@ -59,7 +68,7 @@ namespace Primal
         public override string LeaderId => LocalId;
         public override bool IsLocalTest => true;
 
-        void Awake() => members.Add(new LobbyMember { id = LocalId, username = "You", character = (CharacterKind)PlayerPrefs.GetInt("Primal.Character", 0), appearance = CharacterAppearance.Preference });
+        void Awake() => members.Add(new LobbyMember { id = LocalId, username = "You", character = (CharacterKind)PlayerPrefs.GetInt("Primal.Character", 0), appearance = CharacterAppearance.Preference, survivor = PlayerPrefs.GetString("Primal.Survivor", "") });
 
         public override void Invite() => Fail("Steam is not available (is it running?). No invitation was sent. F8 opens local lobby testing.");
         public override void Leave() { members.RemoveAll(m => m.id != LocalId); members[0].ready = false; Publish(); }
@@ -67,7 +76,7 @@ namespace Primal
         public override void SetAppearance(CharacterKind character)
         {
             if (!Enum.IsDefined(typeof(CharacterKind), character)) return;
-            members[0].character = character; members[0].appearance = CharacterAppearance.Preference;
+            members[0].character = character; members[0].appearance = CharacterAppearance.Preference; members[0].survivor = PlayerPrefs.GetString("Primal.Survivor", "");
             PlayerPrefs.SetInt("Primal.Character", (int)character); PlayerPrefs.Save(); Publish();
         }
         public override void SetReady(bool ready) { members[0].ready = ready; Publish(); }
@@ -78,7 +87,7 @@ namespace Primal
             // lowest free number, so a "returning" test player gets their saved identity back
             int n = 1; while (Find("test-" + n) != null) n++;
             var saved = World?.Find("test-" + n);
-            members.Add(new LobbyMember { id = "test-" + n, username = "Test player " + n, character = saved?.character ?? (CharacterKind)(n % 2), appearance = saved?.appearance ?? default });
+            members.Add(new LobbyMember { id = "test-" + n, username = "Test player " + n, character = saved?.character ?? (CharacterKind)(n % 2), appearance = saved?.appearance ?? default, survivor = "test-" + n });
             Publish(); return true;
         }
 

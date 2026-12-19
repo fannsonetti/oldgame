@@ -16,10 +16,11 @@ namespace Primal
         {
             public SaveData save;
             public Transform planet, moon;
+            public SoulStage berth;
             public Material surface, rock;
             public LineRenderer path;
             public float phase, orbit, speed, spin, radius, moonRadius, moonDistance, hover;
-            public Texture2D map;
+            public Texture2D map, detail;
             public bool pending;
             public int ocean = -1;
             public Action choose;
@@ -31,12 +32,25 @@ namespace Primal
         readonly Shader shader = Resources.Load<Shader>("PlanetaryResonance");
         readonly RectTransform frame;
         readonly RawImage image;
+        readonly RectTransform home;
+        readonly Material composite;
+        RenderTexture occupants;
+        Task<(Color32[] pixels,int ocean)> fine;
+        Body landing;
+        int slot;
+        float panelWidth, startYaw, startAngle;
+        public float Flight, Formation = 1;
+        public RenderTexture View => target;
+        public bool Docked => occupants;
         readonly Transform system, star;
         readonly Camera camera;
         readonly RenderTexture target;
         readonly Text details;
         readonly Material tracks;
         readonly Mesh sphere;
+        // A long editor or texture upload frame must not skip the approach or the impact.
+        public static float Step => Mathf.Min(Time.unscaledDeltaTime,1f/30);
+        float clock = Time.unscaledTime;
         float zoomGoal = 1, zoom = 1;
         Vector2 anchor, anchorGoal;
         Body building, lastBuilt;
@@ -47,6 +61,9 @@ namespace Primal
 
         public SolarOrbits(RectTransform parent)
         {
+            home = parent;
+            composite = new Material(Resources.Load<Shader>("OrbitalArrival"));
+            materials.Add(composite);
             frame = UIFactory.Stretch(parent, "Solar camera");
             image = frame.gameObject.AddComponent<RawImage>();
             image.raycastTarget = false;
@@ -140,23 +157,26 @@ namespace Primal
             b.path.loop = true;
             b.path.positionCount = 256;
             for (int i=0; i<256; i++) b.path.SetPosition(i,Orbit(i*Mathf.PI/128,b.orbit));
+            var page = home.GetComponent<SolarMenuPage>();
+            b.berth = SoulStage.Berth(Child("Orbital berth").transform,page ? page.Resident(save) : null);
             planets.Add(b);
         }
 
         // Store physical channels, not map colours. The shader lights the rotating sphere.
-        static (Color32[],int) Sample(WorldPlan world)
+        static (Color32[],int) Sample(WorldPlan world, int width=Width)
         {
-            var pixels = new Color32[Width*Height];
-            for (int y=0; y<Height; y++)
+            int rows = width/2;
+            var pixels = new Color32[width*rows];
+            for (int y=0; y<rows; y++)
             {
-                double lat = Math.PI*((y+.5)/Height-.5);
-                for (int x=0; x<Width; x++)
+                double lat = Math.PI*((y+.5)/rows-.5);
+                for (int x=0; x<width; x++)
                 {
-                    double lon = 2*Math.PI*((x+.5)/Width-.5);
+                    double lon = 2*Math.PI*((x+.5)/width-.5);
                     var p = world.Surface.Locate(Math.Cos(lon)*Math.Cos(lat),Math.Sin(lon)*Math.Cos(lat),Math.Sin(lat));
                     int i = world.Index(p.x,p.z);
                     int height = (int)Math.Round(128+world.Metres(i)*.44);
-                    pixels[y*Width+x] = new Color32((byte)Math.Min(255,Math.Max(0,height)),
+                    pixels[y*width+x] = new Color32((byte)Math.Min(255,Math.Max(0,height)),
                         world.temperature[i],world.moisture[i],world.ice?[i] ?? 0);
                 }
             }
@@ -170,15 +190,86 @@ namespace Primal
             return Task.Run(() => WorldGenerator.Build(seed,settings));
         }
 
-        public Task<WorldPlan> Destination(int index)
+        // Keep the original camera, live lighting, material and rotation throughout the lobby.
+        public void Approach(int index, float panel)
         {
-            var b = planets[index];
-            if (!b.save.IsPlanet) return null;
-            if (building == b) return plan;
-            if (lastBuilt == b && lastPlan.Status == TaskStatus.RanToCompletion) return lastPlan;
-            // A selection may interrupt another preview. Its worker owns no Unity objects.
-            if (b.pending) StartBuild(b);
-            return b == building ? plan : Generate(b);
+            slot = index;
+            panelWidth = panel;
+            landing = planets[slot];
+            startAngle = landing.phase + clock*landing.speed;
+            startYaw = Mathf.DeltaAngle(0,145-startAngle*Mathf.Rad2Deg);
+            Flight = 0;
+            if (!landing.save.IsPlanet || landing.detail) return;
+            if (landing.pending && building != landing) StartBuild(landing);
+            var source = building == landing ? plan : lastBuilt == landing ? lastPlan : Generate(landing);
+            fine = source.ContinueWith(t => Sample(t.GetAwaiter().GetResult(),1536),TaskScheduler.Default);
+        }
+
+        public void Connect(RectTransform canvas, Camera stage)
+        {
+            frame.SetParent(canvas,false);
+            UIFactory.StretchLabel(frame);
+            var back = canvas.Find("Backdrop");
+            frame.SetSiblingIndex(back ? back.GetSiblingIndex()+1 : 0);
+            details.enabled = false;
+            occupants = new RenderTexture(target.width,target.height,24) { name="Orbital occupants" };
+            occupants.Create();
+            stage.targetTexture = occupants;
+            composite.SetTexture("_Stage",occupants);
+            var resonance = Resources.Load<GameObject>("Vestige").GetComponent<Renderer>().sharedMaterial;
+            composite.SetTexture("_Cloud",resonance.GetTexture("_Cloud"));
+            foreach (var key in new[] { "_Density", "_Transparency", "_Drift", "_Frequency", "_Amplitude", "_Distortion" })
+                composite.SetFloat(key,resonance.GetFloat(key));
+            image.material = composite;
+        }
+
+        public SoulStage Berth => landing.berth;
+        public void Track() => Draw(slot,Flight,Formation,panelWidth,true,false);
+
+        // Bridge the solar camera's orthographic units to the character camera's metres.
+        // Follow the orbit's actual projection while moving out to subpixel distance.
+        public void PlaceCamera(Camera stage,Vector3 dock)
+        {
+            float away = 1-Flight;
+            float retreat = 8*(Mathf.Pow(2048,away)-1);
+            var projected = camera.WorldToViewportPoint(Berth.transform.position);
+            float span = 2*retreat*Mathf.Tan(stage.fieldOfView*.5f*Mathf.Deg2Rad);
+            var tr = stage.transform;
+            tr.localPosition = dock - tr.forward*retreat
+                - span*(tr.right*((projected.x-.5f)*camera.aspect) + tr.up*(projected.y-.5f));
+        }
+
+        public void OrbitFrame(Vector3 center, Color tint, float strike)
+        {
+            composite.SetVector("_Strike",new Vector4(center.x,center.y,strike,camera.aspect));
+            composite.SetColor("_Resonance",tint);
+        }
+
+        public void Disconnect(Camera stage)
+        {
+            stage.targetTexture = null;
+            image.material = null;
+            frame.SetParent(home,false);
+            frame.SetAsFirstSibling();
+            UIFactory.StretchLabel(frame);
+            composite.SetTexture("_Stage",null);
+            occupants.Release();
+            Object.Destroy(occupants);
+            occupants = null;
+            landing = null;
+            fine = null;
+        }
+
+        void Refine()
+        {
+            if (fine == null || !fine.IsCompleted) return;
+            var task = fine;
+            fine = null;
+            if (task.IsFaulted) { Debug.LogWarning(task.Exception.GetBaseException()); return; }
+            landing.detail = new Texture2D(1536,768,TextureFormat.RGBA32,true,true) { wrapModeV=TextureWrapMode.Clamp };
+            landing.detail.SetPixels32(task.Result.pixels);
+            landing.detail.Apply(true,true);
+            landing.surface.SetTexture("_Fine",landing.detail);
         }
 
         void StartBuild(Body b)
@@ -215,13 +306,6 @@ namespace Primal
             if (next != null) StartBuild(next);
         }
 
-        public bool Waiting(int slot) => planets[slot].pending;
-        public void Fade(float t)
-        {
-            image.color = new Color(1,1,1,1-t);
-            if (t >= 1) camera.enabled = false;
-        }
-
         void Frame(int focus, float flight, float panel, bool flying)
         {
             int w = Mathf.Max(1,Screen.width), h = Mathf.Max(1,Screen.height);
@@ -230,6 +314,12 @@ namespace Primal
                 camera.targetTexture = null;
                 target.Release(); target.width = w; target.height = h; target.Create();
                 camera.targetTexture = target;
+                if (occupants)
+                {
+                    occupants.Release();
+                    occupants.width=w; occupants.height=h;
+                    occupants.Create();
+                }
             }
             float aspect = camera.aspect = w/(float)h;
             float extent = planets.Count == 0 ? 9 : planets[planets.Count-1].orbit+2.7f;
@@ -245,11 +335,14 @@ namespace Primal
                 }
                 if (zoomGoal <= 1) anchorGoal = Vector2.zero;
             }
-            float ease = 1-Mathf.Exp(-Time.unscaledDeltaTime*9);
+            float ease = 1-Mathf.Exp(-Step*9);
             zoom = Mathf.Lerp(zoom,zoomGoal,ease);
             anchor = Vector2.Lerp(anchor,anchorGoal,ease);
             float size = half/zoom;
             Vector2 center = anchor*Mathf.Clamp01(1-1/zoom) - Vector2.right*(panel*aspect*size);
+            var tr = camera.transform;
+            var overview = Quaternion.Euler(32,0,0);
+            tr.rotation = overview;
             if (flight > 0)
             {
                 Body b = planets[focus];
@@ -258,12 +351,17 @@ namespace Primal
                 float original = size;
                 size *= Mathf.Pow(final/size,flight);
                 Vector3 p = b.planet.localPosition;
-                Vector2 destination = new Vector2(p.x,Vector3.Dot(p,camera.transform.up));
-                center = destination + (center-destination)*((1-flight)*size/original) - new Vector2(radius,.41f-radius)*(2*size*flight);
+                // Frame the sunlit limb from a shallow tangent. Project the moving target
+                // after rotation so orientation and framing follow the same reversible curve.
+                Vector2 initial = new Vector2(p.x,Vector3.Dot(p,tr.up));
+                float angle = b.phase + clock*b.speed;
+                float yaw = startYaw-(angle-startAngle)*Mathf.Rad2Deg;
+                tr.rotation = Quaternion.Euler(Mathf.Lerp(32,20,flight),yaw*flight,0);
+                Vector2 destination = new Vector2(Vector3.Dot(p,tr.right),Vector3.Dot(p,tr.up));
+                center = destination + (center-initial)*((1-flight)*size/original) - new Vector2(radius,.41f-radius)*(2*size*flight);
             }
             camera.orthographicSize = size;
-            var tr = camera.transform;
-            tr.position = Origin + tr.right*center.x + tr.up*center.y - tr.forward*140;
+            tr.position = Origin + tr.right*center.x + tr.up*center.y - tr.forward*Mathf.Lerp(140,72,flight);
         }
 
         int Hit(float panel)
@@ -304,12 +402,18 @@ namespace Primal
         public void Draw(int focus, float flight, float formation, float panel, bool flying, bool interactive)
         {
             Prepare(focus,flying);
-            float t = Time.unscaledTime;
-            star.Rotate(Vector3.up,Time.unscaledDeltaTime*2);
+            Refine();
+            clock += Step;
+            float t = clock;
+            star.Rotate(Vector3.up,Step*2);
             foreach (var b in planets)
             {
                 b.planet.localPosition = Orbit(b.phase+t*b.speed,b.orbit);
                 b.planet.localRotation = Quaternion.Euler(0,t*b.spin,0);
+                // The orbital station co-rotates with the star-facing side, independent of spin.
+                var radial = Quaternion.Euler(20,145-(b.phase+t*b.speed)*Mathf.Rad2Deg,0);
+                b.berth.transform.localPosition = b.planet.localPosition
+                    + radial*new Vector3(-1.16f,.53f,-.32f)*b.radius;
                 b.moon.localPosition = b.planet.localPosition + Orbit(b.phase*3+t*.52f,b.moonDistance);
                 b.moon.localRotation = Quaternion.Euler(0,t*16,0);
             }
@@ -317,23 +421,24 @@ namespace Primal
             int hit = interactive ? Hit(panel) : -1;
             details.enabled = hit >= 0;
             if (hit >= 0) Describe(planets[hit]);
-            star.localScale = Vector3.one*(3.7f*(1-Mathf.SmoothStep(0,1,flight*2)));
-            star.gameObject.SetActive(flight < .5f);
+            float recede = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.78f,flight));
+            star.localScale = Vector3.one*(3.7f*recede);
+            star.gameObject.SetActive(recede > 0);
             for (int i=0; i<planets.Count; i++)
             {
                 var b = planets[i];
-                float recede = 1-Mathf.SmoothStep(0,1,flight*2);
                 bool visible = i==focus || recede > 0;
                 b.planet.gameObject.SetActive(visible);
                 float moonScale = i==focus ? 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.7f,flight)) : recede;
                 b.moon.gameObject.SetActive(moonScale > 0);
                 b.moon.localScale = Vector3.one*(b.moonRadius*moonScale);
-                b.hover = Mathf.Lerp(b.hover,i==hit ? 1 : 0,1-Mathf.Exp(-9*Time.unscaledDeltaTime));
+                b.hover = Mathf.Lerp(b.hover,i==hit ? 1 : 0,1-Mathf.Exp(-9*Step));
                 b.planet.localScale = Vector3.one*(b.radius*(1+.115f*b.hover)*(i==focus ? 1 : recede));
                 b.path.widthMultiplier = camera.orthographicSize*3/target.height;
                 b.path.startColor = b.path.endColor = new Color(.65f,.72f,.8f,.19f*Mathf.Clamp01(1-flight*3));
                 b.surface.SetFloat("_Form",i==focus ? formation : 1);
-                if (b.map) b.surface.SetFloat("_Mapped",Mathf.MoveTowards(b.surface.GetFloat("_Mapped"),1,Time.unscaledDeltaTime*2));
+                if (b.detail) b.surface.SetFloat("_FineBlend",Mathf.MoveTowards(b.surface.GetFloat("_FineBlend"),1,Step*1.45f));
+                if (b.map) b.surface.SetFloat("_Mapped",Mathf.MoveTowards(b.surface.GetFloat("_Mapped"),1,Step*2));
                 Vector4 moon = b.moon.position, planet = b.planet.position;
                 moon.w = b.moonRadius*moonScale;
                 planet.w = b.radius;
@@ -353,7 +458,12 @@ namespace Primal
             Object.Destroy(system.gameObject);
             Object.Destroy(frame.gameObject);
             foreach (var mat in materials) Object.Destroy(mat);
-            foreach (var b in planets) if (b.map) Object.Destroy(b.map);
+            if (occupants) { occupants.Release(); Object.Destroy(occupants); }
+            foreach (var b in planets)
+            {
+                if (b.map) Object.Destroy(b.map);
+                if (b.detail) Object.Destroy(b.detail);
+            }
         }
     }
 }

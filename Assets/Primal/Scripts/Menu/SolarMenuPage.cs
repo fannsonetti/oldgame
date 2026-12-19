@@ -18,13 +18,14 @@ namespace Primal
         List<SaveData> saves;
         SolarOrbits sky;
         RectTransform column;
+        CanvasGroup controls;
         InputField title, seed;
         Text heading;
         int preset, selected = -1, page;
         MenuSlider area, temperature, ocean, ruggedness;
         SoulStage destination;
         readonly List<GameObject> explanations = new List<GameObject>();
-        float zoom, formation = 1;
+        const float TravelSeconds = 3.35f;
         bool flying, editing, pickingDelete;
         SaveData deleting;
         public override bool CanGoBack => !flying && !editing && !pickingDelete && deleting == null;
@@ -44,29 +45,43 @@ namespace Primal
         {
             column = UIFactory.Rect(root, "Planets", new Vector2(0,.5f), new Vector2(0,.5f),
                 new Vector2(52,0), new Vector2(420,700));
+            controls = column.gameObject.AddComponent<CanvasGroup>();
             heading = UIFactory.Label(column, "", Theme.Navigation, 32, Theme.Text, TextAnchor.MiddleCenter, 5);
             Place(heading.rectTransform, Vector2.zero, new Vector2(420,64));
         }
 
         protected override void OnShown()
         {
-            column.gameObject.SetActive(true);
+            if (destination && sky != null && sky.Docked)
+            {
+                StartCoroutine(ReturnFlight());
+                return;
+            }
+            controls.alpha = 1;
+            controls.interactable = controls.blocksRaycasts = true;
             flying = false;
-            zoom = 0;
-            formation = 1;
             Reload();
         }
 
         protected override void OnHidden()
         {
             StopAllCoroutines();
-            if (destination) destination.Exit();
-            destination = null;
+            if (destination && sky != null && sky.Docked)
+            {
+                if (menu.Current is SoulLobbyPage) return;
+                sky.Disconnect(destination.Camera);
+                destination.Exit();
+                destination = null;
+                menu.lobby.World = null;
+                menu.lobby.Leave();
+            }
             sky?.Dispose();
             sky = null;
         }
 
         void OnDestroy() => sky?.Dispose();
+
+        internal SurvivorProfile Resident(SaveData save) => menu.Page<SoulLobbyPage>().Assigned(save);
 
         void Reload()
         {
@@ -315,73 +330,58 @@ namespace Primal
             if (save.Unplayable != null) { menu.ShowStatus(save.Unplayable); return; }
             selected = slot%Limit;
             flying = true;
-            column.gameObject.SetActive(false);
+            controls.interactable = controls.blocksRaycasts = false;
             StartCoroutine(Approach(save,fresh));
         }
 
         IEnumerator Approach(SaveData save, bool fresh)
         {
             menu.lobby.World = save;
-            destination = SoulStage.Prepare(menu,sky.Destination(selected));
-            float deadline = Time.unscaledTime+90;
-            formation = fresh ? 0 : 1;
-            if (fresh)
-            {
-                while (sky.Waiting(selected) && !destination.Failed && Time.unscaledTime < deadline)
-                {
-                    formation = .065f + .025f * Mathf.Sin(Time.unscaledTime * 3);
-                    zoom = Mathf.MoveTowards(zoom,.28f,Time.unscaledDeltaTime * .18f);
-                    yield return null;
-                }
-                float initialZoom = zoom;
-                for (float t=0; t<1; t+=Time.unscaledDeltaTime/2.8f)
-                {
-                    formation = t;
-                    zoom = Mathf.SmoothStep(initialZoom,.55f,t*2);
-                    yield return null;
-                }
-                formation = 1;
-            }
-            // Ease into a near orbit while the detailed globe uploads its first complete frame.
-            float start = zoom;
-            for (float t=0; t<1; t+=Time.unscaledDeltaTime/1.65f)
-            {
-                zoom = Mathf.SmoothStep(start,.79f,t);
-                yield return null;
-            }
-            while (!destination.Ready)
-            {
-                if (destination.Failed || Time.unscaledTime >= deadline)
-                {
-                    destination.Exit();
-                    destination = null;
-                    menu.lobby.World = null;
-                    menu.lobby.Leave();
-                    OnShown();
-                    menu.ShowStatus("Could not prepare this globe. Your save is still available.");
-                    yield break;
-                }
-                zoom = Mathf.MoveTowards(zoom,.86f,Time.unscaledDeltaTime*.012f);
-                yield return null;
-            }
-
-            start = zoom;
-            for (float t=0; t<1; t+=Time.unscaledDeltaTime/1.25f)
-            {
-                zoom = Mathf.SmoothStep(start,1,t);
-                sky.Fade(Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,1,t)));
-                yield return null;
-            }
-            zoom = 1;
-            sky.Fade(1);
+            sky.Approach(selected,PanelWidth);
+            sky.Formation = fresh ? 0 : 1;
+            destination = SoulStage.Prepare(menu,sky);
             var page = menu.Page<SoulLobbyPage>();
             var returning = page.Assigned(save);
-            destination.Arrive(returning);
-            while (destination.Arriving) yield return null;
+            float duration = fresh ? TravelSeconds+1.6f : TravelSeconds;
+            destination.Arrive(returning,duration);
+            for (float elapsed=0; elapsed<duration; elapsed+=SolarOrbits.Step)
+            {
+                float t = elapsed/duration;
+                controls.alpha = 1-Mathf.SmoothStep(0,1,elapsed/.34f);
+                sky.Flight = FlightCurve(t);
+                if (fresh) sky.Formation = Mathf.SmoothStep(0,1,t/.61f);
+                yield return null;
+            }
+            sky.Flight = sky.Formation = 1;
             page.Receive(destination);
-            destination = null;
             menu.Open(page);
         }
+
+        // Quintic easing gives zero velocity and acceleration at both ends.
+        static float FlightCurve(float t) => t*t*t*(10+t*(-15+6*t));
+
+        IEnumerator ReturnFlight()
+        {
+            Browse();
+            for (float elapsed=0; elapsed<TravelSeconds; elapsed+=SolarOrbits.Step)
+            {
+                controls.alpha = Mathf.SmoothStep(0,1,Mathf.InverseLerp(TravelSeconds-.46f,TravelSeconds,elapsed));
+                sky.Flight = FlightCurve(1-elapsed/TravelSeconds);
+                yield return null;
+            }
+            sky.Flight = 0;
+            destination.Park();
+            sky.Disconnect(destination.Camera);
+            destination = null;
+            controls.alpha = 1;
+            controls.interactable = controls.blocksRaycasts = true;
+            flying = false;
+            RefreshNav();
+            if (selected >= 0 && selected < rows.Count) Nav.Select(rows[selected].gameObject);
+            else SelectDefault();
+        }
+
+        float PanelWidth => Mathf.Min(.55f,(52+420*column.localScale.x)/root.rect.width);
 
         void LateUpdate()
         {
@@ -392,8 +392,8 @@ namespace Primal
             if (IsOpen && !flying && !editing && deleting == null)
                 for (int i=0; i<rows.Count; i++)
                     if (EventSystem.current.currentSelectedGameObject == rows[i].gameObject) selected = i;
-            float panel = (52+420*column.localScale.x)/root.rect.width;
-            sky.Draw(selected,zoom,formation,Mathf.Min(.55f,panel),flying,
+            if (sky.Docked) return;
+            sky.Draw(selected,0,1,PanelWidth,flying,
                 IsOpen && !editing && !flying && deleting == null && GetComponent<CanvasGroup>().interactable);
         }
     }

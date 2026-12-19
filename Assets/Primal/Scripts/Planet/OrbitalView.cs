@@ -64,9 +64,15 @@ namespace Primal.Planet
             if (set.SpaceStart <= 0) set.SpaceStart = d.SpaceStart; if (set.BlendStart <= 0) set.BlendStart = d.BlendStart;
             altitude = set;
             globe = new PlanetGlobe(world, transform);
+            int seed = world.Plan.Seed;
+            globe.Material.SetVector("_CloudSeed", new Vector4(
+                (float)GenNoise.Unit(seed, 0, 0) * 31f,
+                (float)GenNoise.Unit(seed, 1, 0) * 31f,
+                (float)GenNoise.Unit(seed, 2, 0) * 31f, 0));
             var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere); ball.name = "Orbital Air"; Destroy(ball.GetComponent<Collider>()); ball.transform.SetParent(transform, false);
             airLook = new Material(Shader.Find("Primal/Orbital Atmosphere")) { name = "Orbital air" }; var r = ball.GetComponent<MeshRenderer>(); r.sharedMaterial = airLook; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             shell = ball.transform; ball.SetActive(false);
+            SetOrbitalSun(RenderSettings.sun ? -RenderSettings.sun.transform.forward : Vector3.up);
             WorldSky.LocalSun = SunHere;
         }
 
@@ -95,9 +101,16 @@ namespace Primal.Planet
         /// <summary>The clock's sun direction as it is drawn here: the game's own on the ground; higher up, the same sun held fixed against the planet.</summary>
         Vector3 SunHere(Vector3 clock)
         {
-            if (Blend <= 0) return clock;
             var planet = sunE * clock.x + sunU * clock.y + sunN * clock.z; // in the planet's axes, as it stood where the player left the ground
-            return Vector3.Slerp(clock, ToLocal(planet), Blend).normalized;
+            Vector3 direction = Vector3.Slerp(clock, ToLocal(planet), Blend).normalized;
+            SetOrbitalSun(direction);
+            return direction;
+        }
+
+        void SetOrbitalSun(Vector3 direction)
+        {
+            globe.Material.SetVector("_OrbitalSun", direction);
+            airLook.SetVector("_OrbitalSun", direction);
         }
 
         // ------------------------------------------------------------------ every frame
@@ -136,7 +149,15 @@ namespace Primal.Planet
             m.SetVector("_Look", new Vector4(GlobeShown ? Space : 0, TilesShown ? PlanetRegion.Reach - 16 : 0, 0, 0)); m.SetColor("_Atmo", air);
             float space = GlobeShown ? Space : 0;
             shell.gameObject.SetActive(space > .001f);
-            if (space > .001f) { float top = Radius * 1.12f; shell.position = centre; shell.localScale = Vector3.one * (2 * top * 1.01f); airLook.SetVector("_Centre", centre); airLook.SetVector("_Radii", new Vector4(Radius, top, space, 0)); airLook.SetColor("_Atmo", air); }
+            if (space > .001f)
+            {
+                float top = Radius * 1.026f;
+                shell.position = centre;
+                shell.localScale = Vector3.one * (2 * top * 1.02f);
+                airLook.SetVector("_Centre", centre);
+                airLook.SetVector("_Radii", new Vector4(Radius, top, space, 0));
+                airLook.SetColor("_Atmo", air);
+            }
             WorldSky.Space = space; Shader.SetGlobalFloat("_PrimalSpace", space);
             var stars = Matrix4x4.identity; stars.SetColumn(0, rowE); stars.SetColumn(1, rowU); stars.SetColumn(2, rowN); Shader.SetGlobalMatrix("_PrimalStarFrame", stars); // local rays to the planet's axes
 
@@ -146,7 +167,7 @@ namespace Primal.Planet
             float lift = Mathf.Max(0, eye.transform.position.y - sea);
             eye.farClipPlane = GlobeShown ? Mathf.Max(farClip, (lift + 2.5f * Radius) * 1.1f) : farClip; // the player's camera sees a few hundred metres
             eye.nearClipPlane = GlobeShown && Height > 60 ? Mathf.Max(nearClip, Height * .002f) : nearClip;
-            globe.Update(eye.transform.position, centre, Radius, ToLocal);
+            globe.Update(eye.transform.position, centre, Radius, ToLocal, detailScale: 1.65f);
         }
 
         // ------------------------------------------------------------------ the debug flight

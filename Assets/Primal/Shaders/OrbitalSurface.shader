@@ -1,13 +1,13 @@
 // The planet's globe (PlanetGlobe.cs, OrbitalView.cs). Every vertex knows its place on the unit sphere, its height, and its canonical place on
 // the flat plan. Near the player it is drawn where the flat game draws that place (the copy nearest the player), far away where it lies on the
 // sphere, with a smooth band between: the planet as a whole stays a sphere and only its middle is flat. Where two copies of a place are about
-// equally near (around a fold point), the ground goes to the sphere, which has only one, so nothing can tear. Lit like Legacy Diffuse, which the
-// streamed ground and the far ground use, so the two never differ in light or colour.
+// equally near (around a fold point), the ground goes to the sphere, which has only one, so nothing can tear.
 Shader "Primal/Orbital Surface"
 {
     Properties
     {
         _MainTex ("Colours", 2D) = "white" {}
+        _SurfaceDetail ("Planet normals and humidity", 2D) = "gray" {}
         _Color ("Tint", Color) = (1,1,1,1)
     }
     SubShader
@@ -24,7 +24,7 @@ Shader "Primal/Orbital Surface"
             #include "UnityCG.cginc"
             #include "UnityLightingCommon.cginc"
 
-            sampler2D _MainTex; float4 _Color;
+            sampler2D _MainTex, _SurfaceDetail; float4 _Color;
             float4 _AxisE, _AxisU, _AxisN; // the planet's axes in local space: rows of the turn from the planet to local axes at the player
             float4 _Centre;                // xyz: the sphere's middle in local space
             float4 _Radius;                // x: sphere radius now, y: the plan's period, z: the frame's sign (-1 where its ground lies half-turned), w: metres flat land sinks under the tiles
@@ -32,16 +32,32 @@ Shader "Primal/Orbital Surface"
             float4 _Flat;                  // x: flat out to here, y: sphere from here, z: width of the band where two copies come close, w: the sea's local height
             float4 _Look;                  // x: how far towards space (atmosphere rim), y: land is cut away inside this many metres (0: never), for the tiles
             float4 _Atmo;                  // the air's colour
+            float4 _OrbitalSun;            // true sun direction, including when WorldSky uses moonlight on flat ground
+            float4 _CloudSeed;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 place : TEXCOORD0; float2 uv : TEXCOORD1; };
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 normal : TEXCOORD1; float3 world : TEXCOORD2; float3 flat : TEXCOORD3; };
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+                float3 world : TEXCOORD2;
+                float2 offset : TEXCOORD3;
+                float3 planet : TEXCOORD4;
+                float curve : TEXCOORD5;
+            };
+
+            float3 PlanetToLocal(float3 p)
+            {
+                return float3(dot(_AxisE.xyz, p), dot(_AxisU.xyz, p), dot(_AxisN.xyz, p));
+            }
 
             v2f vert(appdata v)
             {
                 float3 d = normalize(v.vertex.xyz); float h = v.place.z, sea = v.tangent.w;
-                float3 q = float3(dot(_AxisE.xyz, d), dot(_AxisU.xyz, d), dot(_AxisN.xyz, d));
+                float3 q = PlanetToLocal(d);
                 float3 sphere = _Centre.xyz + q * (_Radius.x + h);
-                float3 ns = float3(dot(_AxisE.xyz, v.normal), dot(_AxisU.xyz, v.normal), dot(_AxisN.xyz, v.normal));
+                float3 ns = PlanetToLocal(v.normal);
                 // the nearest and second nearest copy of this place on the plane: slid by whole periods, or half-turned and slid
                 float P = _Radius.y; float2 a = _Anchor.xy, best = 0; float b1 = 1e20, b2 = 1e20, turned = 0;
                 [unroll] for (int s = 0; s < 2; s++)
@@ -60,21 +76,90 @@ Shader "Primal/Orbital Surface"
                 float3 flat = float3(_Anchor.z + off.x, _Flat.w + h - _Radius.w * (1 - sea), _Anchor.w + off.y);
                 float3 nf = v.tangent.xyz; nf.xz *= (turned > .5 ? -1 : 1) * _Radius.z;
                 v2f o; o.world = lerp(flat, sphere, w); o.normal = normalize(lerp(nf, ns, w));
-                o.pos = UnityWorldToClipPos(float4(o.world, 1)); o.uv = v.uv; o.flat = float3(d1, w, sea);
+                o.pos = UnityWorldToClipPos(float4(o.world, 1));
+                o.uv = v.uv; o.offset = off; o.curve = w; o.planet = d;
                 return o;
             }
 
-            fixed4 frag(v2f i) : SV_Target
+            float CloudHash(float3 cell)
             {
-                if (_Look.y > 0 && i.flat.z < .5 && i.flat.x < _Look.y && i.flat.y < .02) discard; // the streamed tiles draw the land here
-                float3 n = normalize(i.normal), L = normalize(_WorldSpaceLightPos0.xyz), V = normalize(_WorldSpaceCameraPos - i.world);
-                float3 albedo = tex2D(_MainTex, i.uv).rgb * _Color.rgb;
-                float3 c = albedo * (ShadeSH9(float4(n, 1)) + _LightColor0.rgb * saturate(dot(n, L)));
-                c += _LightColor0.rgb * pow(saturate(dot(n, normalize(L + V))), 90) * .3 * saturate(i.flat.z); // the sun glints on the sea
-                // seen from space, the air thickens toward the planet's edge, lit where the sun is
-                float3 up = normalize(i.world - _Centre.xyz); float rim = 1 - saturate(dot(up, V));
-                c = lerp(c, _Atmo.rgb * saturate(dot(up, L) * 1.4 + .35), rim * rim * rim * _Look.x * .7);
-                return fixed4(c, 1);
+                cell = frac(cell * .1031);
+                cell += dot(cell, cell.yxz + 33.33);
+                return frac((cell.x + cell.y) * cell.z);
+            }
+
+            float CloudNoise(float3 p)
+            {
+                float3 k = floor(p), f = frac(p);
+                f = f * f * (3 - 2 * f);
+                float a = lerp(CloudHash(k), CloudHash(k + float3(1, 0, 0)), f.x);
+                float b = lerp(CloudHash(k + float3(0, 1, 0)), CloudHash(k + float3(1, 1, 0)), f.x);
+                float c = lerp(CloudHash(k + float3(0, 0, 1)), CloudHash(k + float3(1, 0, 1)), f.x);
+                float d = lerp(CloudHash(k + float3(0, 1, 1)), CloudHash(k + 1), f.x);
+                return lerp(lerp(a, b, f.y), lerp(c, d, f.y), f.z);
+            }
+
+            float CloudDensity(float3 direction, float humidity)
+            {
+                // Bands and broken fronts in the planet's own axes. Z is latitude.
+                float3 p = floor(direction * 220 + .5) / 220;
+                float angle = p.z * 2.3 + .075 * sin(_Time.y * .016);
+                float s, c;
+                sincos(angle, s, c);
+                p.xy = float2(c * p.x - s * p.y, s * p.x + c * p.y);
+                p *= float3(6, 6, 11);
+                p += _CloudSeed.xyz;
+                float front = CloudNoise(p * .46);
+                float cover = CloudNoise(p + front * 2.4) * .60
+                            + CloudNoise(p * 2.6) * .26 + CloudNoise(p * 6.2) * .14;
+                float threshold = lerp(.69, .51, humidity) + (front - .5) * .18;
+                return smoothstep(threshold, threshold + .16, cover);
+            }
+
+            float4 frag(v2f i) : SV_Target
+            {
+                float4 texel = tex2D(_MainTex, i.uv);
+                float water = texel.a;
+                if (_Look.y > 0 && water < .5 && length(i.offset) < _Look.y && i.curve < .02) discard;
+                float4 detail = tex2D(_SurfaceDetail, i.uv);
+                float3 planet = normalize(i.planet), up = normalize(PlanetToLocal(planet));
+                float3 flatUp = normalize(lerp(float3(0, 1, 0), up, i.curve));
+                float3 terrain = normalize(PlanetToLocal(detail.rgb * 2 - 1));
+                terrain = normalize(up + (terrain - up) * 1.23);
+                float3 normal = normalize(lerp(i.normal, terrain, i.curve));
+                float3 view = normalize(_WorldSpaceCameraPos - i.world);
+                float3 sceneLight = normalize(_WorldSpaceLightPos0.xyz);
+                float3 sun = normalize(_OrbitalSun.xyz);
+                float solar = dot(up, sun);
+                float day = smoothstep(-.075, .04, solar);
+                float3 warm = lerp(float3(1, .57, .34), float3(1, .95, .86), smoothstep(0, .38, solar));
+                float3 albedo = texel.rgb * _Color.rgb;
+
+                float3 groundNormal = normalize(lerp(i.normal, flatUp, water));
+                float3 local = albedo * (ShadeSH9(float4(groundNormal, 1)) + _LightColor0.rgb * saturate(dot(groundNormal, sceneLight)));
+                float localGlint = pow(saturate(dot(flatUp, normalize(sceneLight + view))), 68);
+                local += _LightColor0.rgb * (localGlint * .23 * water);
+                float slopeLight = saturate(dot(normal, sun));
+                float seaLight = saturate(solar);
+                float3 night = float3(.062, .083, .12);
+                float3 orbital = albedo * (night + day * (.16 + warm * 1.12 * lerp(slopeLight, seaLight, water)));
+
+                // Use the analytical sea normal and a texel mask. Neither depends on the direction of a mesh diagonal.
+                float glint = pow(saturate(dot(up, normalize(sun + view))), 42);
+                float grazing = 1 - saturate(dot(up, view));
+                orbital += water * day * (glint * .30 * warm + grazing * grazing * float3(.045, .10, .16));
+
+                float orbitalWeight = i.curve * smoothstep(0, .55, _Look.x);
+                if (orbitalWeight > .01)
+                {
+                    float clouds = CloudDensity(planet, detail.a);
+                    float3 cloudLight = night * .8 + day * (float3(.29, .36, .47) + warm * seaLight * .59);
+                    orbital = lerp(orbital, cloudLight, clouds * .86);
+                }
+                float twilight = smoothstep(-.09, .45, solar);
+                float rim = pow(grazing, 7) * twilight * .42;
+                orbital = lerp(orbital, _Atmo.rgb, rim);
+                return float4(lerp(local, orbital, orbitalWeight), 1);
             }
             ENDCG
         }

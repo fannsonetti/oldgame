@@ -56,7 +56,7 @@ namespace Primal.UI
                     UIFactory.StretchLabel(text.rectTransform); row.marks[i] = text;
                 }
                 // The small bone marker makes the selection readable even on dark or similar swatches.
-                var mark = UIFactory.Image(tr, "Chosen", Theme.Amber).rectTransform;
+                var mark = UIFactory.Image(tr, "Chosen", Theme.Text).rectTransform;
                 mark.anchorMin = mark.anchorMax = new Vector2(.5f, 0); mark.pivot = new Vector2(.5f, 0); mark.sizeDelta = new Vector2(30, 2); mark.anchoredPosition = new Vector2(0, 5);
                 mark.GetComponent<Image>().raycastTarget = false;
             }
@@ -75,7 +75,7 @@ namespace Primal.UI
             for (int i = 0; i < tiles.Length; i++)
             {
                 bool chosen = i == index;
-                if (marks[i]) marks[i].color = chosen ? (focused ? Theme.Text : Theme.Amber) : Theme.Dim;
+                if (marks[i]) marks[i].color = chosen ? Theme.Text : Theme.Dim; // ivory, as the rest of the menu
                 tiles[i].transform.Find("Chosen").gameObject.SetActive(chosen);
             }
         }

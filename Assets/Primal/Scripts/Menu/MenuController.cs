@@ -69,7 +69,7 @@ namespace Primal
             lobby.Error += ShowStatus;
             lobby.World = null;
             lobby.Changed += OnLobbyChanged;
-            Add<MainMenuPage>(); Add<NewGamePage>(); Add<LoadGamePage>(); Add<LobbyPage>(); Add<SettingsPage>(); Add<CreditsPage>();
+            Add<MainMenuPage>(); Add<SoulLobbyPage>(); Add<NewGamePage>(); Add<LoadGamePage>(); Add<LobbyPage>(); Add<SettingsPage>(); Add<CreditsPage>();
             GameSettings.Changed += ApplyUiScale;
             ApplyUiScale();
         }
@@ -132,6 +132,17 @@ namespace Primal
             var from = Current;
             while (stack.Count > 1) stack.Pop();
             var page = Page<LobbyPage>();
+            stack.Push((page, null));
+            StartCoroutine(Transition(from, page, null));
+        }
+
+        /// <summary>Enters the soul lobby from wherever the menu is. Back from there returns to the title screen.</summary>
+        public void OpenSoulLobby()
+        {
+            if (busy || Current is SoulLobbyPage) return;
+            var from = Current;
+            while (stack.Count > 1) stack.Pop();
+            var page = Page<SoulLobbyPage>();
             stack.Push((page, null));
             StartCoroutine(Transition(from, page, null));
         }
