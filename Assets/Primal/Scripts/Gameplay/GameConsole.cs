@@ -222,7 +222,7 @@ namespace Primal.Gameplay
                 Print(order.amount < 0 ? "Revealed the whole map." : $"Revealed {WorldRegions.Name((int)order.amount)}.");
                 return;
             }
-            if (order.verb == "freecam" || order.verb == "settime" || order.verb == "settimescale" || order.verb == "weather" || order.verb == "setweather") { Print(World(order)); return; }
+            if (order.verb == "freecam" || order.verb == "tide" || order.verb == "settime" || order.verb == "settimescale" || order.verb == "weather" || order.verb == "setweather") { Print(World(order)); return; }
 
             var targets = Resolve(selector);
             if (targets.Count == 0) { Print($"No player or selector: {selector}"); return; }
@@ -318,6 +318,17 @@ namespace Primal.Gameplay
                 if (!input.view) return "No camera to free.";
                 input.view.Free = !input.view.Free;
                 return input.view.Free ? "Free camera on. Close the console to fly: move keys, jump up, crouch down, sprint faster." : "Free camera off.";
+            }
+            if (order.verb == "tide")
+            {
+                if (!(Primal.World.Current is Planet.PlanetaryWorld land) || !session) return "Only planets have tides.";
+                if (order.amount >= 0)
+                {
+                    if (shared && !shared.IsHost) return "Only the host can change the tide.";
+                    session.clock.Tide = Mathf.RoundToInt(order.amount);
+                }
+                var here = motor ? motor.transform.position : Vector3.zero; var tides = land.Planet.Tides; var frame = land.Planet.RegionAt(here)?.Frame; if (frame == null) return "No sea here.";
+                var place = frame.Plane(here); return $"Tide {session.clock.Tide}%: {tides.At(place.x, place.z):+0.00;-0.00} m here now, up to +{tides.High:0.00} m at spring tide.";
             }
             if (order.verb == "settimescale")
             {

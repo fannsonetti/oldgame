@@ -9,7 +9,7 @@ namespace Primal.Gameplay
     /// </summary>
     public sealed class SurvivalGraphic : HudGraphic
     {
-        public bool water, stamina, warmth, wet;
+        public bool water, stamina, warmth, wet, breath;
         public float value = 1;
         /// <summary>Warmth dial: -1 freezing .. 0 comfortable .. 1 overheating; <see cref="level"/> fills the thermometer 0..1.</summary>
         public float temper, level = .5f;
@@ -21,7 +21,7 @@ namespace Primal.Gameplay
         {
             vh.Clear();
             float v = Mathf.Clamp01(value);
-            var tint = stamina ? Bone : water || wet ? Blue : warmth ? Color.Lerp(Bone, temper < 0 ? Blue : Rust, Mathf.Abs(temper)) : Ochre;
+            var tint = stamina ? Bone : water || wet || breath ? Blue : warmth ? Color.Lerp(Bone, temper < 0 ? Blue : Rust, Mathf.Abs(temper)) : Ochre;
             bool low = warmth ? Mathf.Abs(temper) >= 1 : !stamina && !wet && v < PlayerSurvival.Low;
             float pulse = low ? .5f + .5f * Mathf.Sin(Time.unscaledTime * 5) : 0;
             // thin progress ring on a charcoal disc; the ring warms to red and the icon pulses when low
@@ -29,7 +29,7 @@ namespace Primal.Gameplay
             Ring(vh, HudStyle.Track, .41f, .455f, 1);
             if (v > .001f) Ring(vh, Color.Lerp(tint, HudStyle.Invalid, pulse), .41f, .455f, v);
             var icon = Color.Lerp(Bone, HudStyle.Invalid, pulse * .6f);
-            if (stamina) Bolt(vh, icon); else if (water) Drop(vh, icon); else if (warmth) Thermometer(vh, icon, Mathf.Clamp01(level), tint); else if (wet) Drops(vh, icon); else Haunch(vh, icon);
+            if (stamina) Bolt(vh, icon); else if (water) Drop(vh, icon); else if (warmth) Thermometer(vh, icon, Mathf.Clamp01(level), tint); else if (wet) Drops(vh, icon); else if (breath) Bubbles(vh, icon); else Haunch(vh, icon);
         }
 
         // Upright thermometer: a hollow stem over a round bulb, the column inside it risen to the felt temperature.
@@ -44,6 +44,13 @@ namespace Primal.Gameplay
             Ellipse(vh, column, bulb, new Vector2(.065f, 0), new Vector2(0, .065f));
             float top = Mathf.Lerp(.38f, .74f, fill);
             Polygon(vh, column, new Vector2(.475f, .36f), new Vector2(.525f, .36f), new Vector2(.525f, top), new Vector2(.475f, top));
+        }
+
+        // Bubbles on their way up.
+        void Bubbles(VertexHelper vh, Color c)
+        {
+            void Bubble(float x, float y, float r) { Ellipse(vh, c, new Vector2(x, y), new Vector2(r, 0), new Vector2(0, r)); Ellipse(vh, new Color(.045f, .043f, .04f, 1), new Vector2(x, y), new Vector2(r * .68f, 0), new Vector2(0, r * .68f)); }
+            Bubble(.43f, .40f, .135f); Bubble(.60f, .58f, .085f); Bubble(.47f, .71f, .055f);
         }
 
         // Three small falling drops.

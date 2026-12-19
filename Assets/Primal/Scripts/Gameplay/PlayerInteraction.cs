@@ -258,7 +258,7 @@ namespace Primal.Gameplay
         /// <summary>A lit torch burns in the hand or at the belt (hotbar): packed away or under water it goes out.</summary>
         void DouseTorches()
         {
-            var at = transform.position; bool under = Mathf.Max(WaterMap.Depth(at), MapPanel.SeaLevel - at.y) > 1.2f;
+            var at = transform.position; bool under = World.Current.DepthAt(at) > 1.2f;
             for (int i = under ? 0 : Inventory.HotbarSize; i < Inventory.Carry; i++) if (inventory.slots[i].item == ItemId.LitTorch) inventory.SetTorch(i, false);
         }
         bool BothArms => health.Functional(BodyPart.LeftArm) && health.Functional(BodyPart.RightArm);

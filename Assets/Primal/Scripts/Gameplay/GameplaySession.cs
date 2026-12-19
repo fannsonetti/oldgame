@@ -202,6 +202,7 @@ namespace Primal.Gameplay
             {
                 var cameraGo = Instantiate(localCameraPrefab); cameraGo.name = "Local Third Person Camera";
                 var view = cameraGo.GetComponent<ThirdPersonCamera>(); view.target = motor; view.input = input; input.view = view;
+                if (cameraGo.GetComponent<AudioListener>()) cameraGo.AddComponent<WaterSound>().swimmer = motor;
                 if (sky) sky.Bind(cameraGo.GetComponent<PS1Renderer>());
                 var climate = go.AddComponent<PlayerTemperature>(); // before survival, which reads it
                 var survival = go.AddComponent<PlayerSurvival>(); survival.Apply(Rules); // before the HUD, which reads it
@@ -368,6 +369,7 @@ namespace Primal.Gameplay
             save.daysSurvived = clock.Day; save.dayProgress = Mathf.Min(.99999994f, (float)clock.Phase);
             save.solarRotation = clock.Rotation;
             save.lunarRotation = clock.LunarRotation;
+            if (save.world != null) save.world.tide = clock.Tide;
             save.hasWorldClock = true; save.extraGrowthTicks = clock.ExtraGrowthTicks;
             dirty = true;
         }
@@ -433,7 +435,7 @@ void CreateTestWorldBoundary()
             var health = player.GetComponent<AnatomicalHealth>(); if (!health.hasStateAuthority) return;
             if (rests[slot].Bed != 0) rests[slot].Request(0);
             health.ResetHealth(); player.GetComponent<PlayerStamina>().SetValue(10000);
-            var survival = player.GetComponent<PlayerSurvival>(); if (survival) { survival.hunger = Mathf.Max(.6f, survival.hunger); survival.thirst = Mathf.Max(.6f, survival.thirst); survival.MushroomDoses.Clear(); }
+            var survival = player.GetComponent<PlayerSurvival>(); if (survival) { survival.hunger = Mathf.Max(.6f, survival.hunger); survival.thirst = Mathf.Max(.6f, survival.thirst); survival.MushroomDoses.Clear(); survival.air = 1; }
             if (player.TryGetComponent(out PlayerTemperature climate)) { climate.wetness = climate.exposure = 0; }
             var point = spawnPoints[slot].position;
             if (Physics.Raycast(point + Vector3.up * 20, Vector3.down, out var hit, 100, 1, QueryTriggerInteraction.Ignore)) point.y = hit.point.y + .04f;

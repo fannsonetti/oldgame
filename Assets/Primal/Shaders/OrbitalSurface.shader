@@ -35,6 +35,7 @@ Shader "Primal/Orbital Surface"
             float4 _Atmo;                  // the air's colour
             float4 _OrbitalSun;            // true sun direction, including when WorldSky uses moonlight on flat ground
             float4 _CloudSeed;
+            float4 _Tide[3];               // the tide as a form of the direction (Tides.Upload)
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 place : TEXCOORD0; float2 uv : TEXCOORD1; };
             struct v2f
@@ -56,6 +57,7 @@ Shader "Primal/Orbital Surface"
             v2f vert(appdata v)
             {
                 float3 d = normalize(v.vertex.xyz); float h = v.place.z, sea = v.tangent.w;
+                h += sea * dot(d, float3(dot(_Tide[0].xyz, d), dot(_Tide[1].xyz, d), dot(_Tide[2].xyz, d))); // the same sea as on the ground
                 float3 q = PlanetToLocal(d);
                 float3 sphere = _Centre.xyz + q * (_Radius.x + h);
                 float3 ns = PlanetToLocal(v.normal);

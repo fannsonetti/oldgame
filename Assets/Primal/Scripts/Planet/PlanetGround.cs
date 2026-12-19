@@ -19,6 +19,8 @@ namespace Primal.Planet
         const double Freezing = 52;
         /// <summary>Metres above the sea of the lowest height a tile can hold, and the range above it.</summary>
         public const double Lowest = -128, Range = 640;
+        /// <summary>Metres above the mean sea up to which sea ice is laid, so that it reaches the shore when the tide lifts it.</summary>
+        const double Washed = 1.5;
         const int Rough = 80, Rougher = 81, Edge = 82, Floes = 83, Bank = 12;
 
         public readonly WorldPlan Plan;
@@ -171,7 +173,7 @@ namespace Primal.Planet
                     if (i % 4 == 0 && j % 4 == 0)
                     {
                         int k = j / 4 * WaterSamples + i / 4; t.Water[k] = (float)water; t.Wet |= h < water; t.Streams[k] = stream;
-                        t.Ice[k] = h < 0 || !double.IsNaN(water) ? Frozen(x0 + i, z0 + j, water) : -1; t.Icy |= t.Ice[k] > 0;
+                        t.Ice[k] = h < Washed || !double.IsNaN(water) ? Frozen(x0 + i, z0 + j, water) : -1; t.Icy |= t.Ice[k] > 0;
                     }
                     if (i % 4 == 2 && j % 4 == 2) t.Paint[j / 4 * Colours + i / 4] = Paint(x0 + i, z0 + j, h, water);
                 }

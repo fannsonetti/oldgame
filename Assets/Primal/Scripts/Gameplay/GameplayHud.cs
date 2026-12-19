@@ -9,7 +9,7 @@ namespace Primal.Gameplay
         AnatomicalHealth health;
         PlayerStamina stamina;
         AnatomyGraphic anatomy;
-        SurvivalGraphic food, water, warm, damp; PlayerTemperature climate;
+        SurvivalGraphic food, water, warm, damp, breath; PlayerTemperature climate;
         RectTransform hotbar;
         readonly SlotPlate[] plates = new SlotPlate[Inventory.HotbarSize];
         Text itemName; PlayerSurvival survival;
@@ -31,7 +31,7 @@ namespace Primal.Gameplay
         public void SelectSlot(int slot) { if (slot < 0 || slot >= Inventory.HotbarSize || interaction && (interaction.PickingUp || interaction.Hauling)) return; if (interaction && slot != SelectedSlot) interaction.StopEating(); SelectedSlot = slot; HandsStowed = false; }
         Image fill;
         CanvasGroup staminaGroup;
-        float shown = 1;
+        float shown = 1, breathShown;
         float deathTime;
         CanvasGroup deathGroup;
         MenuButton respawnButton;
@@ -57,6 +57,7 @@ namespace Primal.Gameplay
             // the survivor's climate: felt warmth, then the water on them
             warm = Element<SurvivalGraphic>(transform, "Warmth", new Vector2(edge + 92 + 14 + 2 * (dial + 10), dialY), new Vector2(dial, dial)); warm.warmth = true;
             damp = Element<SurvivalGraphic>(transform, "Wetness", new Vector2(edge + 92 + 14 + 3 * (dial + 10), dialY), new Vector2(dial, dial)); damp.wet = true;
+            breath = Element<SurvivalGraphic>(transform, "Breath", new Vector2(edge + 92 + 14 + 4 * (dial + 10), dialY), new Vector2(dial, dial)); breath.breath = true; breath.canvasRenderer.SetAlpha(0); // shown only while it is short
             restStatus = UIFactory.Label(transform, "", Theme.Sans, 17, Theme.Text, TextAnchor.MiddleCenter);
             var restLabel = restStatus.rectTransform;
             restLabel.anchorMin = restLabel.anchorMax = new Vector2(.5f, .5f);
@@ -165,7 +166,7 @@ namespace Primal.Gameplay
         }
         public SlotPlate Plate(int i) => plates[i];
         /// <summary>Body figure and food/water dials; hidden while the inventory shows the survivor instead.</summary>
-        public bool VitalsVisible { set { anatomy.enabled = food.enabled = water.enabled = warm.enabled = damp.enabled = value; if (status) status.Visible = value; if (!value && reactions) reactions.enabled = false; } }
+        public bool VitalsVisible { set { anatomy.enabled = food.enabled = water.enabled = warm.enabled = damp.enabled = breath.enabled = value; if (status) status.Visible = value; if (!value && reactions) reactions.enabled = false; } }
         public SlotView HotbarView(int i) => hotbarViews[i];
         void ShowPrompt()
         {
@@ -270,6 +271,7 @@ namespace Primal.Gameplay
             ShowPrompt();
             for (int i = 0; i < 6; i++) { pulses[i] = Mathf.MoveTowards(pulses[i], 0, Time.deltaTime * 1.8f); displayedHealth[i] = Mathf.Lerp(displayedHealth[i],health.GetNormalized((BodyPart)i),1-Mathf.Exp(-12*Time.deltaTime)); anatomy.colors[i] = Color.Lerp(Color.Lerp(HealthColor(displayedHealth[i]), new Color(.72f, .78f, .3f), health.Infection((BodyPart)i) * .6f), new Color(1, .88f, .7f), pulses[i] * .25f); } // infection shows as a sickly yellow-green // a light flash: constant drain (sprinting dry, thirst) keeps re-triggering it, so it must not wash out the health colour
             anatomy.SetVerticesDirty(); if (survival) { food.value = survival.hunger; water.value = survival.thirst; } food.SetVerticesDirty(); water.SetVerticesDirty();
+            if (survival) { breath.value = survival.air; breathShown = Mathf.MoveTowards(breathShown, survival.air < .999f || survival.Submerged ? 1 : 0, Time.deltaTime * 3); breath.canvasRenderer.SetAlpha(breathShown); breath.SetVerticesDirty(); }
             ShowClimate();
             shown = Mathf.Lerp(shown, stamina.Normalized, 1 - Mathf.Exp(-14 * Time.deltaTime));
             fill.rectTransform.anchorMax = new Vector2(shown, 1);

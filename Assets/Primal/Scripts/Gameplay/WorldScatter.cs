@@ -586,7 +586,8 @@ namespace Primal.Gameplay
                 // where it stands here (x, z) and on the canonical ground (nx, nz), which every noise below reads so all machines agree
                 Spot(c, u, v, out float x, out float z, out float nx, out float nz);
                 if (!Inside(x, z)) continue;
-                float y = Height(x, z), above = y - MapPanel.SeaLevel; if (above < -.1f) continue;
+                float y = Height(x, z), above = y - MapPanel.SeaLevel; if (above < -SeabedFrom && OnPlanet) { if (Seabed(x, y, z, nx, nz, roll, pick, size, out var found)) { found.id = IdBase + chunk * PerChunk + slot; found.yaw = Turn(c, yaw); found.variant = Modelled(found.kind) ? (byte)EnvironmentModels.Pick(KindNames[(int)found.kind], Riverbed, found.scale, rng.Next(1000)) : (byte)rng.Next(prototypes[(int)found.kind].Count); items.Add(found); } continue; }
+                if (above < -.1f) continue;
                 int sx = Mathf.Min((int)(u * res), res - 1), sz = Mathf.Min((int)(v * res), res - 1);
                 // the swamp's flooded woodland: trees, reeds and roots stand in its shallow water and on its mud banks
                 float wet = splat[sz, sx, Biomes.Swamp] + splat[sz, sx, Riverbed] * (splat[sz, sx, Biomes.Swamp] > .05f ? 1 : 0); bool mud = splat[sz, sx, Riverbed] > .2f;

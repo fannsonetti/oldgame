@@ -26,7 +26,7 @@ namespace Primal.Gameplay
             if (Input.GetMouseButtonDown(0) && !DebugOpen && !UiOpen && !GetComponent<AnatomicalHealth>().IsDead) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             active = Cursor.lockState == CursorLockMode.Locked && Application.isFocused && !DebugOpen && !UiOpen && !(view && view.Free);
             var command = new PlayerCommand();
-            if (Active) { command.move = new Vector2((Held("Move Right") ? 1 : 0) - (Held("Move Left") ? 1 : 0), (Held("Move Forward") ? 1 : 0) - (Held("Move Back") ? 1 : 0)); command.cameraYaw = view ? view.Yaw : transform.eulerAngles.y; command.sprint = Held("Sprint"); command.crouch = Held("Crouch"); command.jump = Pressed("Jump") || motor.flying && Held("Jump"); command.cameraPitch = view ? view.Pitch : 0; command.faceView = view && view.FirstPerson; if (TryGetComponent(out PlayerInteraction hands)) { command.aim = hands.Aiming; command.attacking = hands.Attacking; } }
+            if (Active) { command.move = new Vector2((Held("Move Right") ? 1 : 0) - (Held("Move Left") ? 1 : 0), (Held("Move Forward") ? 1 : 0) - (Held("Move Back") ? 1 : 0)); command.cameraYaw = view ? view.Yaw : transform.eulerAngles.y; command.sprint = Held("Sprint"); command.crouch = Held("Crouch"); command.jump = Pressed("Jump") || (motor.flying || motor.Swimming) && Held("Jump"); command.cameraPitch = view ? view.Pitch : 0; command.faceView = view && view.FirstPerson; if (TryGetComponent(out PlayerInteraction hands)) { command.aim = hands.Aiming; command.attacking = hands.Attacking; } }
             float delay = GetComponent<AnatomicalHealth>().ActionDelay;
             if(!Active || delay < .005f) { pending.Clear(); delayed=command; }
             else

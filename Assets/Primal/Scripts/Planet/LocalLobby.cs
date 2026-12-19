@@ -44,6 +44,7 @@ namespace Primal.Planet
         public override IReadOnlyList<LobbyMember> Members => members;
         public override string LocalId => me;
         public override string LeaderId => "host";
+        protected override bool SessionJoined => guest; // the soul lobby must not open a party of its own
         public override void Invite() { } public override void Remove(string id) { } public override void SetAppearance(CharacterKind character) { } public override void SetReady(bool ready) { }
         protected override void RunAtMenu() { if (Menu) base.RunAtMenu(); }
         protected override void HandoffAccepted(SaveData save) { if (Menu) base.HandoffAccepted(save); }

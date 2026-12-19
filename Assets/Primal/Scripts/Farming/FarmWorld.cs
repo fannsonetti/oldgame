@@ -108,7 +108,7 @@ namespace Primal.Gameplay
             if (!terrain) { refusal = "There is no ground here"; return false; }
             var local = p - terrain.transform.position; var size = terrain.terrainData.size;
             if (local.x < 0 || local.z < 0 || local.x > size.x || local.z > size.z) { refusal = "There is no ground here"; return false; }
-            if (WaterMap.Depth(p) > -.15f || p.y < MapPanel.SeaLevel + .6f) { refusal = "The ground is under water"; return false; }
+            if (WaterMap.Depth(p) > -.15f || p.y < Mathf.Max(MapPanel.SeaLevel + .6f, World.Current.HighWater + .1f)) { refusal = "The ground is under water"; return false; }
             if (terrain.terrainData.GetSteepness(local.x / size.x, local.z / size.z) > MaxSlope) { refusal = "Too steep to cultivate"; return false; }
             biome = Array.IndexOf(Biomes.All, Biomes.At(terrain, p));
             switch (biome)

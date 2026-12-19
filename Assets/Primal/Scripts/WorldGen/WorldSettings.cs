@@ -26,6 +26,10 @@ namespace Primal.WorldGen
         /// The offsets are °C and percentage points. On these worlds sea is a height on the elevation field, not a share, so the share of land differs between seeds.</summary>
         public int continentScale, continentSize, temperatureOffset, moistureOffset;
 
+        /// <summary>Percent of the usual tide, 0 to <see cref="Primal.Planet.Tides.Most"/>. Planets only. It moves the sea and never the land, so <see cref="Same"/> leaves it out.
+        /// Saves made before there were tides do not hold it and keep the value here.</summary>
+        public int tide = 100;
+
         /// <summary>True for Procedural worlds that are planets. Those made before are bounded squares and stay so.</summary>
         public bool Hybrid => mode == WorldMode.Procedural && generator >= WorldGenerator.Planetary;
         /// <summary>True when the land covers a whole planet.</summary>
@@ -63,7 +67,7 @@ namespace Primal.WorldGen
         /// <summary>A copy with every value in its range, for saves edited by hand.</summary>
         public WorldSettings Clamped()
         {
-            var s = Copy();
+            var s = Copy(); s.tide = Limit(tide, 0, Primal.Planet.Tides.Most);
             s.sizeKm2 = Round && SecretSeeds.IsSecretArea(sizeKm2) ? sizeKm2 : Limit(sizeKm2, MinSize, Round ? MaxPlanet : MaxSize); s.sea = Limit(sea, MinSea, MaxSea); s.vegetation = Limit(vegetation, MinVegetation, MaxVegetation);
             s.continents = Limit(continents, 0, 100); s.fragmentation = Limit(fragmentation, 0, 100); s.roughness = Limit(roughness, 0, 100); s.mountains = Limit(mountains, 0, 100);
             s.temperature = Limit(temperature, 0, 100); s.humidity = Limit(humidity, 0, 100);

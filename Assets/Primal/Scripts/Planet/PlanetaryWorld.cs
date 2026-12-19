@@ -89,6 +89,22 @@ namespace Primal.Planet
         }
 
         public override float SeaAt(Vector3 at) => planet ? planet.SeaAt(at) : base.SeaAt(at);
+        public override float HighWater => planet ? (float)WorldPlan.SeaLevel + planet.Tides.High : base.HighWater;
+        public override bool IceOver(Vector3 at)
+        {
+            if (!Plane(at.x, at.z, out var p)) return false; planet.Ground.Height(p.x, p.z, out double water); return planet.Ground.Frozen(p.x, p.z, water) > 0;
+        }
+        public override bool SurfaceAt(Vector3 at, out float level, out bool fresh, out float speed)
+        {
+            level = SeaAt(at); fresh = false; speed = 0; if (!Plane(at.x, at.z, out var p)) return true;
+            double ground = planet.Ground.Height(p.x, p.z, out double water, out var stream);
+            if (!double.IsNaN(water))
+            {
+                float tide = planet.Tides.At(p.x, p.z), own = Tides.Fresh((float)water, tide, planet.Tides.Drains(p.x, p.z, (float)water));
+                if (tide <= water) { level = own + (float)WorldPlan.SeaLevel; fresh = true; speed = stream.speed; }
+            }
+            return level > ground + WorldPlan.SeaLevel;
+        }
         public override bool TryWater(float x, float z, out float level, out float speed, out bool open)
         {
             level = speed = 0; open = false; var at = new Vector3(x, 0, z); var region = planet ? planet.RegionAt(at) : null; if (region == null) return false;

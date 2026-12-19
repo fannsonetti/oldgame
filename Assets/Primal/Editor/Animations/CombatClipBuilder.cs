@@ -20,6 +20,9 @@ namespace Primal.EditorTools
         const string Root = "Assets/Primal/Resources/Animations/Combat";
         static readonly string[] Bodies = { "Male_Body_Avg", "Male_Body_Lean", "Male_Body_Stocky", "Female_Body_Avg", "Female_Body_Lean", "Female_Body_Broad" };
 
+        /// <summary>The exports: Combat_* holds everything on land, Swim_* the strokes (Modeling/Animations/clips_swim.py).</summary>
+        static readonly string[] Sets = { "Combat", "Swim" };
+
         [MenuItem("PRIMAL/Animation/Build Combat Clips")]
         public static void Build()
         {
@@ -29,7 +32,7 @@ namespace Primal.EditorTools
                 for (int i = 0; i < Bodies.Length; i++)
                 {
                     EditorUtility.DisplayProgressBar("Combat clips", Bodies[i], i / (float)Bodies.Length);
-                    written += Build(Bodies[i], ref report);
+                    foreach (string set in Sets) written += Build(Bodies[i], set, ref report);
                 }
             }
             finally { EditorUtility.ClearProgressBar(); }
@@ -53,9 +56,9 @@ namespace Primal.EditorTools
             public float Leg => Length("UpperLeg.L", "LowerLeg.L") + Length("LowerLeg.L", "Foot.L");
         }
 
-        static int Build(string body, ref string report)
+        static int Build(string body, string set, ref string report)
         {
-            bool male = body.StartsWith("Male"); string source = Root + "/Combat_" + (male ? "Male" : "Female") + ".fbx", dir = Root + "/" + body;
+            bool male = body.StartsWith("Male"); string sex = (male ? "Male" : "Female") + ".fbx", source = Root + "/" + set + "_" + sex, dir = Root + "/" + body;
             if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(Root, body);
             var clips = AssetDatabase.LoadAllAssetsAtPath(source).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).ToArray();
             // The Blender export's bone frames are the bodies' turned 180 deg about each bone's Y axis, and it faces the other way.
@@ -66,7 +69,7 @@ namespace Primal.EditorTools
                 var moved = to.bones.Values.Where(t => t.IsChildOf(to.bones["Hips"])).ToArray();
                 // both standing: where the ankles rest, and the pelvis above the thigh joints
                 float newAnkle = to.At("Foot.L").y, newPelvis = to.At("Hips").y - to.At("UpperLeg.L").y, leg = to.Leg;
-                clips.First(c => c.name == "Unarmed_Idle_Relaxed").SampleAnimation(from.go, 0);
+                AssetDatabase.LoadAllAssetsAtPath(Root + "/Combat_" + sex).OfType<AnimationClip>().First(c => c.name == "Unarmed_Idle_Relaxed").SampleAnimation(from.go, 0);
                 float stand = Mathf.Min(from.At("Foot.L").y, from.At("Foot.R").y), pelvis = from.At("Hips").y - from.At("UpperLeg.L").y, k = leg / from.Leg;
                 var origin = from.At("Hips"); origin.y = 0; origin.z = 0; // the female rig was authored off centre
                 Vector3 oldGrip = male ? new Vector3(.00008f, .00113f, .00048f) : new Vector3(.00007f, .00093f, .00043f);
@@ -79,7 +82,7 @@ namespace Primal.EditorTools
                 {
                     int frames = Mathf.Max(1, Mathf.RoundToInt(src.length * src.frameRate));
                     var keys = moved.Select(_ => new Quaternion[frames + 1]).ToArray(); var hips = new Vector3[frames + 1];
-                    bool twoHanded = src.name.StartsWith("Thrust2H") || src.name.StartsWith("Overhead2H"), bow = src.name.StartsWith("Bow"), lying = src.name.StartsWith("Sleep");
+                    bool twoHanded = src.name.StartsWith("Thrust2H") || src.name.StartsWith("Overhead2H"), bow = src.name.StartsWith("Bow"), lying = src.name.StartsWith("Sleep") || src.name.StartsWith("Swim"); // no ground and no grip to keep
                     for (int f = 0; f <= frames; f++)
                     {
                         src.SampleAnimation(from.go, Mathf.Min(src.length, f / src.frameRate));
@@ -117,7 +120,7 @@ namespace Primal.EditorTools
                         for (int i = 0; i < moved.Length; i++) keys[i][f] = moved[i].localRotation;
                         hips[f] = to.bones["Hips"].localPosition;
                     }
-                    var clip = new AnimationClip { name = src.name, legacy = true, frameRate = src.frameRate, wrapMode = src.name.Contains("_Idle") || src.name == "Bow_Hold" ? WrapMode.Loop : WrapMode.Once };
+                    var clip = new AnimationClip { name = src.name, legacy = true, frameRate = src.frameRate, wrapMode = src.name.Contains("_Idle") || src.name == "Bow_Hold" || src.name.EndsWith("_Stroke") ? WrapMode.Loop : WrapMode.Once };
                     void Write(string path, string property, System.Func<int, float> value, float slack) => clip.SetCurve(path, typeof(Transform), property, Curve(frames, src.frameRate, value, slack));
                     for (int i = 0; i < moved.Length; i++)
                     {

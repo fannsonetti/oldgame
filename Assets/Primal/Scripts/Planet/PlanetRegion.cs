@@ -105,6 +105,9 @@ namespace Primal.Planet
             return missing;
         }
 
+        /// <summary>The tide has moved.</summary>
+        internal void Rise() { foreach (var p in patches.Values) p.Rise(); }
+
         /// <summary>Metres from a point to the square of patch (i, j).</summary>
         float Far(Vector3 at, int i, int j)
         {
@@ -126,7 +129,7 @@ namespace Primal.Planet
         public sealed class Patch
         {
             public Vector2Int Cell; public readonly int X, Z; public readonly bool Turned; public readonly GameObject Root;
-            readonly PlanetWorld world; readonly Terrain terrain; readonly TerrainData data; readonly Material paint; readonly Texture2D colours; readonly Mesh water, ice; readonly Texture2D[] control; readonly Texture2D level; readonly MaterialPropertyBlock dress; readonly List<GameObject> trees = new List<GameObject>(); readonly List<int> ids = new List<int>();
+            readonly PlanetWorld world; readonly Terrain terrain; readonly TerrainData data; readonly Material paint; readonly Texture2D colours; readonly Mesh water, ice, pack; readonly Transform packed; float lifted; readonly Texture2D[] control; readonly Texture2D level; readonly MaterialPropertyBlock dress; readonly List<GameObject> trees = new List<GameObject>(); readonly List<int> ids = new List<int>();
 
             internal Patch(PlanetWorld world, PlanetRegion region, Vector2Int cell, int x, int z, bool turned, PlanetGround.Tile tile)
             {
@@ -149,7 +152,7 @@ namespace Primal.Planet
                 colours = new Texture2D(n, n, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; colours.SetPixels32(pixels); colours.Apply(true, true);
                 paint = new Material(world.groundMaterial) { mainTexture = colours }; terrain.materialTemplate = paint;
                 }
-                if (tile.Wet) water = Water(tile); if (tile.Icy && world.iceMaterial) ice = Ice(tile);
+                if (tile.Wet) water = Water(tile); if (tile.Icy && world.iceMaterial) { ice = Ice(tile, false, out _); pack = Ice(tile, true, out packed); Rise(); }
                 Grow(tile); Show(region.Drawn);
             }
 
@@ -171,9 +174,18 @@ namespace Primal.Planet
 
             public void Show(bool drawn) { terrain.enabled = drawn; foreach (var r in Root.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = drawn; }
 
+            /// <summary>Lifts the sea's ice with the tide, in steps too small to see, since each one moves a collider.</summary>
+            internal void Rise()
+            {
+                if (!packed) return; float to = world.Tides.At((X + .5) * Tile, (Z + .5) * Tile); if (Mathf.Abs(to - lifted) < .01f) return;
+                lifted = to; packed.localPosition = Vector3.up * to;
+            }
+
+            (double x, double z) Plane(Vector3 p) => (X * (double)Tile + (Turned ? Tile - p.x : p.x), Z * (double)Tile + (Turned ? Tile - p.z : p.z));
+
             Mesh Water(PlanetGround.Tile tile)
             {
-                const int n = PlanetGround.WaterSamples; var points = new List<Vector3>(); var faces = new List<int>(); var depths = new List<Vector2>(); var flows = new List<Vector2>(); var tints = new List<Color>(); float down = (float)-PlanetGround.Lowest;
+                const int n = PlanetGround.WaterSamples; var points = new List<Vector3>(); var faces = new List<int>(); var depths = new List<Vector4>(); var solids = new List<Vector4>(); var flows = new List<Vector2>(); var tints = new List<Color>(); float down = (float)-PlanetGround.Lowest;
                 int W(int i, int j) => Turned ? n * n - 1 - (j * n + i) : j * n + i; int H(int i, int j) { int k = j * 4 * PlanetGround.Samples + i * 4; return Turned ? PlanetGround.Samples * PlanetGround.Samples - 1 - k : k; }
                 for (int j = 0; j < n - 1; j++)
                     for (int i = 0; i < n - 1; i++)
@@ -183,14 +195,14 @@ namespace Primal.Planet
                         if (world.iceMaterial && tile.Ice[W(i, j)] > 0 && tile.Ice[W(i + 1, j)] > 0 && tile.Ice[W(i, j + 1)] > 0 && tile.Ice[W(i + 1, j + 1)] > 0) continue; // under ice
                         for (int k = 0; k < 4; k++)
                         {
-                            int w = W(i + (k & 1), j + (k >> 1)); var s = tile.Streams[w]; depths.Add(new Vector2(Mathf.Max(0, tile.Water[w] - tile.Heights[H(i + (k & 1), j + (k >> 1))]), 0));
+                            int w = W(i + (k & 1), j + (k >> 1)); var s = tile.Streams[w]; var p = Plane(new Vector3((i + (k & 1)) * 4, 0, (j + (k >> 1)) * 4)); depths.Add(new Vector4(Mathf.Max(0, tile.Water[w] - tile.Heights[H(i + (k & 1), j + (k >> 1))]), 0, world.Tides.Share(p.x, p.z), world.Tides.Drains(p.x, p.z, tile.Water[w]))); solids.Add(SeaWaves.Solid(world.Surface, p.x, p.z));
                             flows.Add(Turned ? new Vector2(-s.x, -s.z) : new Vector2(s.x, s.z)); tints.Add(new Color(1, 1 - .5f * Mathf.Clamp01(s.speed * 2 - 1), s.speed, 1));
                         }
                         int at = points.Count; points.Add(new Vector3(i * 4, a + down, j * 4)); points.Add(new Vector3(i * 4 + 4, b + down, j * 4)); points.Add(new Vector3(i * 4, c + down, j * 4 + 4)); points.Add(new Vector3(i * 4 + 4, d + down, j * 4 + 4));
                         faces.Add(at); faces.Add(at + 2); faces.Add(at + 1); faces.Add(at + 1); faces.Add(at + 2); faces.Add(at + 3);
                     }
                 if (points.Count == 0) return null;
-                var mesh = new Mesh { name = "Fresh water" }; mesh.SetVertices(points); mesh.SetUVs(0, depths); mesh.SetUVs(1, flows); mesh.SetColors(tints); mesh.SetTriangles(faces, 0); mesh.RecalculateNormals();
+                var mesh = new Mesh { name = "Fresh water" }; mesh.SetVertices(points); mesh.SetUVs(0, depths); mesh.SetUVs(1, flows); mesh.SetUVs(2, solids); mesh.SetColors(tints); mesh.SetTriangles(faces, 0); mesh.RecalculateNormals();
                 var go = new GameObject("Water") { layer = 4 }; go.transform.SetParent(Root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = world.freshMaterial ? world.freshMaterial : world.waterMaterial; return mesh;
             }
 
@@ -198,8 +210,10 @@ namespace Primal.Planet
             const float Freeboard = .1f, Lip = .5f;
 
             /// <summary>Solid ice over the frozen part of the sea, rivers and lakes: a sheet cut where the tile's ice field passes 0, with a lip along the cut. It can be walked on.</summary>
-            Mesh Ice(PlanetGround.Tile tile)
+            /// <param name="sea">The sea's ice, which rises and falls with the tide, or that of rivers and lakes.</param>
+            Mesh Ice(PlanetGround.Tile tile, bool sea, out Transform placed)
             {
+                placed = null;
                 const int n = PlanetGround.WaterSamples; var points = new List<Vector3>(); var faces = new List<int>(); float down = (float)-PlanetGround.Lowest; var corners = new (Vector3 at, float ice, float ground, bool fresh)[4]; var cut = new List<(Vector3 at, bool edge)>();
                 for (int j = 0; j < n - 1; j++)
                     for (int i = 0; i < n - 1; i++)
@@ -217,8 +231,8 @@ namespace Primal.Planet
                             float rise = corners[k].ground + Freeboard - (corners[wet].at.y - down); if (rise < 0) continue; // ground above plain 0, less the sheet's height
                             corners[k] = (new Vector3(corners[k].at.x, corners[wet].at.y, corners[k].at.z), corners[wet].ice, rise, true);
                         }
-                        bool any = false, over = false; foreach (var c in corners) { any |= c.ice > 0; over |= c.ground < 0; }
-                        if (!any || !over || corners[0].fresh != corners[1].fresh || corners[1].fresh != corners[2].fresh || corners[2].fresh != corners[3].fresh) continue;
+                        bool any = false, over = false; foreach (var c in corners) { any |= c.ice > 0; over |= c.ground < (sea ? 1.5f : 0); }
+                        if (!any || !over || corners[0].fresh == sea || corners[0].fresh != corners[1].fresh || corners[1].fresh != corners[2].fresh || corners[2].fresh != corners[3].fresh) continue;
                         cut.Clear();
                         for (int k = 0; k < 4; k++)
                         {
@@ -238,11 +252,11 @@ namespace Primal.Planet
                 var tints = new List<Color>(); int seed = GenNoise.Stream(world.Plan.Seed, 91); double globe = world.Surface.Radius;
                 foreach (var p in points)
                 {
-                    var d = world.Surface.Direction(X * (double)Tile + (Turned ? Tile - p.x : p.x), Z * (double)Tile + (Turned ? Tile - p.z : p.z)); double s = globe / 19;
+                    var q = Plane(p); var d = world.Surface.Direction(q.x, q.z); double s = globe / 19;
                     var tint = Color.Lerp(new Color(.66f, .84f, 1), new Color(1.12f, 1.1f, 1.06f), Mathf.Clamp01(.55f + 1.1f * (float)GenNoise.Fbm(seed, d.x * s, d.y * s, d.z * s, 2))); tint.a = 0; tints.Add(tint);
                 }
                 var mesh = new Mesh { name = "Ice" }; mesh.SetVertices(points); mesh.SetColors(tints); mesh.SetTriangles(faces, 0); mesh.RecalculateNormals();
-                var go = new GameObject("Ice"); go.transform.SetParent(Root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = world.iceMaterial; go.AddComponent<MeshCollider>().sharedMesh = mesh; return mesh;
+                var go = new GameObject("Ice"); go.transform.SetParent(Root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = world.iceMaterial; go.AddComponent<MeshCollider>().sharedMesh = mesh; placed = go.transform; return mesh;
             }
 
             /// <summary>Stand-in trees. Places and ids depend on the canonical tile alone.</summary>
@@ -273,7 +287,7 @@ namespace Primal.Planet
 
             internal void Close()
             {
-                UnityEngine.Object.Destroy(Root); UnityEngine.Object.Destroy(data); UnityEngine.Object.Destroy(paint); UnityEngine.Object.Destroy(colours); if (water) UnityEngine.Object.Destroy(water); if (ice) UnityEngine.Object.Destroy(ice); if (level) UnityEngine.Object.Destroy(level);
+                UnityEngine.Object.Destroy(Root); UnityEngine.Object.Destroy(data); UnityEngine.Object.Destroy(paint); UnityEngine.Object.Destroy(colours); if (water) UnityEngine.Object.Destroy(water); if (ice) UnityEngine.Object.Destroy(ice); if (pack) UnityEngine.Object.Destroy(pack); if (level) UnityEngine.Object.Destroy(level);
                 if (control != null) foreach (var c in control) UnityEngine.Object.Destroy(c);
             }
         }

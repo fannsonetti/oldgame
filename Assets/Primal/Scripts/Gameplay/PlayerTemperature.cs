@@ -144,7 +144,7 @@ namespace Primal.Gameplay
             FireWarmth = 14 * fire;
 
             // water: rain and snow where it reaches, a river or the sea up to the chest
-            float depth = Mathf.Max(WaterMap.Depth(at), MapPanel.SeaLevel - at.y);
+            float depth = World.Current.DepthAt(at);
             Rain = (w.rain + .3f * w.snow) * w.exposure;
             soak = Rain * (1 - worn.shed) / 60 + (depth > .05f ? Mathf.Clamp01(depth / 1.3f) / 3 : 0);
             if (depth > .05f && wetness >= Mathf.Clamp01(depth / 1.3f)) soak = Rain * (1 - worn.shed) / 60; // wading wets only so far

@@ -102,6 +102,20 @@ namespace Primal.Gameplay
         }
         void Release(Cell c) { if (OnPlanet && claimed.TryGetValue(c.canon, out var holder) && holder == c) claimed.Remove(c.canon); }
 
+        // ------------------------------------------------------------------ the seabed
+        /// <summary>Metres under the mean sea from which the bed has its own finds: below the lowest usual tide, where the land's plants and stones never were.</summary>
+        const float SeabedFrom = 1;
+        /// <summary>Stones, flint and a few boulders lie in patches on the sea floor. They take the numbers of points where nothing on land could stand, so no find of an older save moves.</summary>
+        bool Seabed(float x, float y, float z, float nx, float nz, float roll, float pick, float size, out Item found)
+        {
+            found = new Item { at = new Vector3(x, y, z), scale = 1 };
+            float patch = Mathf.Clamp01(Mathf.PerlinNoise(nx / 37 + 311, nz / 37 + 173) * 2.6f - .8f); if (roll > .04f + .3f * patch || Slope(x, z) > 46) return false;
+            if (pick < .5f) { found.kind = Kind.Rock; found.scale = .3f + .14f * size; } // small enough to pick up
+            else if (pick < .82f) found.kind = Kind.Flint;
+            else { found.kind = Kind.Rock; found.scale = .6f + 1.5f * size * size; }
+            return true;
+        }
+
         // ------------------------------------------------------------------ places in a chunk
         /// <summary>The point (u, v) of a chunk, 0..1 across its canonical ground: where it stands here, and its canonical coordinates for noise.</summary>
         void Spot(Cell c, float u, float v, out float x, out float z, out float nx, out float nz)

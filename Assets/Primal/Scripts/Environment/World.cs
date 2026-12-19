@@ -32,6 +32,20 @@ namespace Primal
         public virtual bool TryWater(float x, float z, out float level, out float speed, out bool open) { level = speed = 0; open = false; return false; }
         /// <summary>World height of the sea's surface at a point, waves included where it has any.</summary>
         public virtual float SeaAt(Vector3 at) => Gameplay.MapPanel.SeaLevel;
+        /// <summary>The highest the still sea ever stands: what must stay dry is put above it.</summary>
+        public virtual float HighWater => Gameplay.MapPanel.SeaLevel;
+        /// <summary>World height of the water's surface over a point as it stands now, with tide and waves: what swims, floats, wades or looks asks here.
+        /// <see cref="TryWater"/> is the mean level, which what grows and is built keeps to. False where no water lies over the ground.</summary>
+        public virtual bool SurfaceAt(Vector3 at, out float level, out bool fresh, out float speed)
+        {
+            level = SeaAt(at); fresh = false;
+            if (WaterMap.TryGet(at.x, at.z, out float own, out speed, out _) && own > level) { level = own; fresh = true; } else speed = 0;
+            return !GroundAt(at.x, at.z, out float ground) || level > ground;
+        }
+        /// <summary>Whether ice closes the water over a point.</summary>
+        public virtual bool IceOver(Vector3 at) => false;
+        /// <summary>Metres of water over a point, negative above the surface.</summary>
+        public float DepthAt(Vector3 at) => SurfaceAt(at, out float level, out _, out _) ? level - at.y : -100;
         /// <summary>Forgets baked data that the editor has just rebuilt.</summary>
         public virtual void Reload() { }
         public abstract bool IsDeveloped(int region);

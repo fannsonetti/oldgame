@@ -92,6 +92,7 @@ namespace Primal.Planet
                 if (pair.Key == Slot || !pair.Value) continue; var raw = Raw(pair.Key, true); var theirs = Planet.Surface.Fold(raw.x, raw.z); var sent = World.Current.Send(pair.Value.transform.position, out _);
                 Check(Planet.Surface.Distance(sent.x, sent.z, theirs.x, theirs.z) < 1.5, $"After the move {Party[pair.Key]} is still where they stand");
             }
+            yield return Swimmer();
             Raise("done");
             if (me == "host")
             {
@@ -261,6 +262,30 @@ namespace Primal.Planet
                 Check(all == "closed > Mercator > North > Mercator > South > Mercator > closed", "M, Right, Left, Q, E, M on a keyboard: " + all);
             }
             Raise("mapped"); yield return Until(() => AllRaised("mapped"), 90, "Everyone has looked at the map");
+        }
+
+        /// <summary>The host turns the tides up and p2 dives in the nearest deep sea: every machine has the same water, and sees p2 stretched out under it.</summary>
+        IEnumerator Swimmer()
+        {
+            if (me == "host") { Session.clock.Tide = 250; Raise("tides"); }
+            yield return Until(() => File.Exists(Flag("tides", "host")) && Session.clock.Tide == 250, 30, "The host's tides reach here");
+            int slot = Array.IndexOf(Party, "p2"); if (me == "p2")
+            {
+                var plan = Planet.Plan; int best = -1; double least = double.MaxValue;
+                for (int c = 0; c < plan.Cells; c++) if (plan.IsSea(c) && (plan.ice == null || plan.ice[c] == 0) && plan.Metres(c) < -6) { var q = plan.Centre(c); double d = Planet.Surface.Distance(q.x, q.z, seamX, seamZ); if (d < least) { least = d; best = c; } }
+                var at = plan.Centre(best); var motor = Planet.Local.Motor; motor.GetComponent<LocalPlayerInput>().enabled = false; Planet.Send(Planet.Local, at.x, at.z); yield return Until(() => motor.controlsReady, 30, $"p2 stands {least:0} m off, over deep sea");
+                for (float end = Time.time + 4; Time.time < end;) { motor.Simulate(new PlayerCommand { crouch = motor.Dive < .95f, move = Vector2.zero }, Time.deltaTime); yield return null; }
+                World.Current.SurfaceAt(motor.transform.position, out float level, out _, out _); Raise("dived", $"{at.x:R} {at.z:R} {level - motor.transform.position.y:R} {Planet.Tides.At(at.x, at.z):R}");
+                for (float end = Time.time + 12; Time.time < end;) { motor.Simulate(new PlayerCommand(), Time.deltaTime); yield return null; }
+            }
+            else
+            {
+                yield return Until(() => File.Exists(Flag("dived", "p2")), 90, "p2 has dived"); yield return Rest(2); var told = File.ReadAllText(Flag("dived", "p2")).Split(' ').Select(double.Parse).ToArray(); var body = Session.Players[slot];
+                Check(body && body.Swimming && body.Dive > .8f, $"p2 is seen swimming under water (dive {(body ? body.Dive : -1):0.00})");
+                Check(Mathf.Abs(Planet.Tides.At(told[0], told[1]) - (float)told[3]) < .1f, $"The tide there is the same here: {Planet.Tides.At(told[0], told[1]):0.00} and {told[3]:0.00} m");
+                if (body) { World.Current.SurfaceAt(body.transform.position, out float level, out _, out _); Check(Math.Abs(level - body.transform.position.y - told[2]) < .8, $"And p2 is as deep here: {level - body.transform.position.y:0.0} and {told[2]:0.0} m"); }
+            }
+            Raise("swam"); yield return Until(() => AllRaised("swam"), 60, "Everyone has seen the swimmer");
         }
 
         /// <summary>p2, on the half-turned side, picks up the scattered stick, flint or stone nearest it; nobody sees it there afterwards.</summary>

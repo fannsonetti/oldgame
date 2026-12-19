@@ -94,6 +94,8 @@ namespace Primal.Planet
 
         // ------------------------------------------------------------------ the sea
         public SeaWaves Waves { get; private set; }
+        /// <summary>The tide, set each frame from the sky the planet turns under (OrbitalView); without one the sea keeps its mean.</summary>
+        public Tides Tides { get; private set; }
         /// <summary>Seconds on the sea's clock, which a guest sets by the host's so that waves agree.</summary>
         public double SeaTime => Time.unscaledTimeAsDouble + seaAhead;
         double seaAhead; PlanetSea sea;
@@ -106,7 +108,7 @@ namespace Primal.Planet
         public float SeaAt(Vector3 local)
         {
             var region = RegionAt(local); if (region == null) return (float)WorldPlan.SeaLevel; var p = region.Frame.Plane(local);
-            return (float)WorldPlan.SeaLevel + Waves.Height(SeaWaves.Solid(Surface, p.x, p.z), WaveStrength(p.x, p.z, Ground.Height(p.x, p.z, out _), out _), SeaTime);
+            return (float)WorldPlan.SeaLevel + Tides.At(p.x, p.z) + Waves.Height(SeaWaves.Solid(Surface, p.x, p.z), WaveStrength(p.x, p.z, Ground.Height(p.x, p.z, out _), out _), SeaTime);
         }
 
         /// <summary>How high waves stand at a place: less in shallows, none under ice. <paramref name="ice"/> is <see cref="PlanetGround.Frozen"/> there.</summary>
@@ -127,7 +129,7 @@ namespace Primal.Planet
             if (Plan == null || !Authority) return;
             foreach (var t in Things.Values)
             {
-                if (!t.Body || t.Body.isKinematic) continue; var at = t.Body.position; if (at.y > WorldPlan.SeaLevel + 2) continue;
+                if (!t.Body || t.Body.isKinematic) continue; var at = t.Body.position; if (at.y > WorldPlan.SeaLevel + 2 + Tides.High) continue;
                 float under = Mathf.Clamp01(SeaAt(at) - at.y + .5f); if (under > 0) t.Body.AddForce((-Physics.gravity * 1.6f - t.Body.velocity * 1.5f) * under, ForceMode.Acceleration);
             }
         }
@@ -136,7 +138,7 @@ namespace Primal.Planet
         public void Open(WorldPlan plan)
         {
             Freezes = iceMaterial; if (Freezes) IceColour = iceMaterial.color;
-            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); Waves = new SeaWaves(plan.Seed);
+            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); Waves = new SeaWaves(plan.Seed); Tides = new Tides(plan);
             // Five players in a row must not be able to close a ring round the planet, or one copy of the ground could not hold them all.
             Part = Mathf.Min(760, plan.Surface.Period / 5f - 8); Meet = Part * .74f;
             Material Look(float r, float g, float b) => new Material(objectMaterial) { color = new Color(r, g, b) };
@@ -276,7 +278,7 @@ namespace Primal.Planet
             {
                 if (!Streaming && Local != null && r == Local.Region) { if (r.Patches > 0) r.Stream(nowhere, 0); continue; } // too high for ground: nothing stays loaded behind
                 points.Clear(); foreach (var p in Players) { if (p.Region == r && (Authority || p.Local)) points.Add(p.At); else if (p.next == r) points.Add(Arrival(p)); }
-                if (points.Count > 0) Missing += r.Stream(points, budget);
+                if (points.Count > 0) { Missing += r.Stream(points, budget); r.Rise(); }
             }
             MoveThings(); View();
         }
