@@ -80,11 +80,13 @@ namespace Primal.WorldGen
         {
             int count = 0, seed = GenNoise.Stream(p.Seed, Wander); var heap = new Heap(p.N * 8); var seen = new bool[p.Cells];
             // Equal levels are taken in a hashed order, so rivers wander over flat ground instead of running straight.
-            long Key(int i) => (long)level[i] << 40 | (long)(GenNoise.Hash(seed, i, 0) >> 12) << 20 | (long)i;
+            // The 512 km² surface has 2,000,000 cells. Truncating their ids can create cycles in down[].
+            const int indexBits = 21;
+            long Key(int i) => (long)level[i] << (indexBits + 20) | (long)(GenNoise.Hash(seed, i, 0) >> 12) << indexBits | (long)i;
             for (int i = 0; i < seen.Length; i++) if (p.IsSea(i)) { seen[i] = true; level[i] = 0; p.down[i] = -1; heap.Push(Key(i)); }
             while (heap.Count > 0)
             {
-                int i = (int)(heap.Pop() & 0xFFFFF);
+                int i = (int)(heap.Pop() & ((1L << indexBits) - 1));
                 if (!p.IsSea(i)) order[count++] = i;
                 for (int dz = -1; dz <= 1; dz++)
                     for (int dx = -1; dx <= 1; dx++)
@@ -116,9 +118,9 @@ namespace Primal.WorldGen
                         }
                 }
                 int depth = level[lowest] - ground[lowest];
-                if (basin.Count < SmallLake || depth < ShallowLake) { foreach (int i in basin) ground[i] = level[i]; continue; }
+                if (basin.Count < (p.Settings.Habitats ? 5 : SmallLake) || depth < ShallowLake) { foreach (int i in basin) ground[i] = level[i]; continue; }
                 // Most hollows drain through their rims into a longer river; about a third stay lakes.
-                bool fits = basin.Count <= LargeLake && depth <= DeepLake, keep = GenNoise.Unit(GenNoise.Stream(p.Seed, Keep), lowest, 0) < .35;
+                bool fits = basin.Count <= LargeLake && depth <= DeepLake, keep = GenNoise.Unit(GenNoise.Stream(p.Seed, Keep), lowest, 0) < (p.Settings.Habitats ? .54 : .35);
                 if (fits && keep || last) { lakes.Add(basin.ToArray()); continue; }
                 int to = ground[lowest] + (keep ? Math.Min(8 * Metre, depth / 2) : 0); bool over = false;
                 for (int i = lowest; i >= 0 && !p.IsSea(i); i = p.down[i])
@@ -149,6 +151,7 @@ namespace Primal.WorldGen
             int density = p.Settings.rivers; if (density == 0) return;
             // A river starts once 0.2 km² (density 1) to 0.012 km² (density 100) drains into it. Flow counts rain in 1/255ths, so half rain over one cell is about 128.
             double area = 1 / (1 / .2 + (1 / .012 - 1 / .2) * (density - 1) / 99), enough = area * 1e6 / (WorldPlan.Cell * WorldPlan.Cell) * 128;
+            if (p.Settings.Habitats) enough *= .78;
             var floor = new int[p.Cells]; var above = new int[p.Cells];
             for (int k = 0; k < land; k++) // downstream first: water may not sink below a lake it has yet to reach, or one beside it
             {

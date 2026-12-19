@@ -47,6 +47,7 @@ Shader "Primal/Pixel Grass"
         [HideInInspector] _CellSize ("Ground variation cell size",Float)=.5
         _Color ("Tint",Color)=(1,1,1,1)
         _Cutoff ("Cutout",Range(0,1))=.5
+        [HideInInspector] _PlanetCards ("Planet grass with baked biome tint",Float)=0
         _TerrainConform ("Instanced short layer",Float)=0
         [HideInInspector] _TerrainHolesTexture ("Terrain holes",2D)="white" {}
         _Seed ("World seed",Float)=0
@@ -73,7 +74,7 @@ Shader "Primal/Pixel Grass"
             sampler2D _MainTex,_Heightmap,_Splat0,_Splat1,_Splat2,_Splat3,_Splat4,_TerrainHolesTexture;
             float4 _Heightmap_TexelSize,_Splat0_TexelSize;
             float4 _TerrainOrigin,_TerrainSize,_LightColor0,_Color;
-            float _TerrainConform,_HeightResolution,_Cutoff,_Seed,_SeaLevel;
+            float _PlanetCards,_TerrainConform,_HeightResolution,_Cutoff,_Seed,_SeaLevel;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
             {
@@ -104,6 +105,21 @@ Shader "Primal/Pixel Grass"
                 float3 p=mul(unity_ObjectToWorld,v.vertex).xyz;
                 float3 root=p; float coverage=1,fade=1;
                 if(_TerrainConform>.5) root=mul(unity_ObjectToWorld,float4(v.normal.x,0,v.normal.z,1)).xyz;
+                // Streamed planet meshes carry the biome tint and have already passed water and slope tests.
+                if (_PlanetCards > .5)
+                {
+                    fade=1-smoothstep(80,120,distance(root.xz,_WorldSpaceCameraPos.xz));
+                    o.valid=fade*GrassUncut(root.xz)*(1-step(.5,PrimalFarmed(root.xz)));
+                    p.y-=v.color.a*(1-fade)*1.5;
+                    p.xz+=float2(sin(_PS1_WindTime*1.3+root.x*.11+root.z*.07),cos(_PS1_WindTime*.9+root.z*.07))*v.color.a*.09*fade;
+                    o.world=p; o.pos=PS1Snap(mul(UNITY_MATRIX_VP,float4(p,1))); o.uv=v.uv;
+                    o.tint=v.color; o.flower=0;
+                    o.illumination=float4(PrimalGroundAmbient(root,float3(0,1,0)),saturate(_WorldSpaceLightPos0.y)*PrimalCloudShadow(root));
+                    float sun=saturate(dot(normalize(p.xz-_WorldSpaceCameraPos.xz+1e-4),normalize(_WorldSpaceLightPos0.xz+1e-4)));
+                    o.fog=float4(PS1Fog(distance(p,_WorldSpaceCameraPos),1),sun*sun*sun*_PS1_SunFog.a,0,0);
+                    TRANSFER_SHADOW(o);
+                    return o;
+                }
                 float2 tc=(root.xz-_TerrainOrigin.xz)/_TerrainSize.xz;
                 float2 controlUV=(tc*(_Splat0_TexelSize.zw-1)+.5)*_Splat0_TexelSize.xy;
                 float4 a=tex2Dlod(_Splat0,float4(controlUV,0,0)),b=tex2Dlod(_Splat1,float4(controlUV,0,0)),c=tex2Dlod(_Splat2,float4(controlUV,0,0)),d=tex2Dlod(_Splat3,float4(controlUV,0,0)),e=tex2Dlod(_Splat4,float4(controlUV,0,0));
@@ -176,7 +192,19 @@ Shader "Primal/Pixel Grass"
             {
                 clip(i.valid-.015);
                 float grain;
-                if(_TerrainConform>.5)
+                if (_PlanetCards > .5)
+                {
+                    // Stepped blades on streamed cards have no dependency on a bound terrain atlas.
+                    float2 cell=floor(min(i.uv,.999)*24);
+                    float bend=floor(cell.y*cell.y/112);
+                    float x=cell.x-bend*sign(cell.x-11.5);
+                    float height=5+floor(18*frac(x*.618+floor(x/3)*.41));
+                    height*=saturate(min(x,23-x)*.25);
+                    clip(height-cell.y-.5);
+                    clip(frac(x*.37+.2)-.27);
+                    grain=.87+.19*frac(x*.73);
+                }
+                else if(_TerrainConform>.5)
                 {
                     // 7 by 5 stepped silhouette: ~1.8 cm pixels, matching the tall cards' world texel size.
                     // Short turf gets a few chunky stalks rather than a miniaturized 32 px tall tuft.
@@ -199,6 +227,7 @@ Shader "Primal/Pixel Grass"
                 float rows=_TerrainConform>.5 ? 5 : 32;
                 float bladeHeight=(floor(min(i.uv.y,.999)*rows)+.5)/rows;
                 float3 col=i.tint.rgb*grain*lerp(.72,1.06,bladeHeight)*(i.illumination.rgb+_LightColor0.rgb*i.illumination.a*SHADOW_ATTENUATION(i));
+                if (_PlanetCards > .5) col=min(col,i.tint.rgb*1.22);
                 col=lerp(lerp(_PS1_FogColor.rgb,_PS1_SunFog.rgb,i.fog.y),col,i.fog.x);
                 return fixed4(PS1Quantize(col,i.pos.xy),1);
             }

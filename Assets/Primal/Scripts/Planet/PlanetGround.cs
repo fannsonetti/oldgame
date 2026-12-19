@@ -24,6 +24,7 @@ namespace Primal.Planet
         const int Rough = 80, Rougher = 81, Edge = 82, Floes = 83, Bank = 12;
 
         public readonly WorldPlan Plan;
+        public readonly PlanetHabitats Habitats;
         public int TilesAround => Plan.Surface.Period / PlanetSurface.Tile;
         readonly PlanetSurface surface; readonly int rough, rougher, edge, floes; readonly double globe;
         /// <summary>1 where the plan is followed exactly: coasts, lakes and their shores. 2 where a river may reach.</summary>
@@ -34,6 +35,7 @@ namespace Primal.Planet
         public PlanetGround(WorldPlan plan)
         {
             Plan = plan; surface = plan.Surface; globe = surface.Radius; rough = GenNoise.Stream(plan.Seed, Rough); rougher = GenNoise.Stream(plan.Seed, Rougher); edge = GenNoise.Stream(plan.Seed, Edge); floes = GenNoise.Stream(plan.Seed, Floes);
+            if (plan.Settings.Habitats) Habitats = new PlanetHabitats(plan);
             near = new byte[plan.Cells]; way = new byte[plan.Cells];
             for (int i = 0; i < plan.Cells; i++)
             {
@@ -214,6 +216,28 @@ namespace Primal.Planet
             int biome = Paint(x, z, h, t.Water[at]); double gx = (H(mi + 1, mj) - H(mi - 1, mj)) / 2, gz = (H(mi, mj + 1) - H(mi, mj - 1)) / 2, steep = Math.Atan(Math.Sqrt(gx * gx + gz * gz)) * 180 / Math.PI;
             double cliff = h > .5 && biome != Biomes.Riverbed ? GridTools.Smooth(36, 43, steep) : 0, sand = biome == Biomes.Swamp || biome == Biomes.Riverbed || biome == Biomes.Snow ? 0 : 1 - GridTools.Smooth(.7, 1.7, h);
             void Add(int layer, double part) { var c = t.Control[layer / 4][at]; byte b = (byte)(part * 255 + .5); switch (layer % 4) { case 0: c.r += b; break; case 1: c.g += b; break; case 2: c.b += b; break; default: c.a += b; break; } t.Control[layer / 4][at] = c; }
+            if (Habitats != null && h > 1.7 && biome != Biomes.Riverbed && biome != Biomes.Snow && biome != Biomes.Sand)
+            {
+                var cover = Habitats.Sample(x, z);
+                bool green = biome == Biomes.Grassland || biome == Biomes.Woodland || biome == Biomes.AlpineMeadow ||
+                    biome == Biomes.Taiga || biome == Biomes.Swamp || biome == Biomes.Rainforest;
+                // Allocate from the remaining surface, keeping gameplay biome ids separate from visual layers.
+                double gravel = Math.Max(.64 * cover.stone, .55 * GridTools.Smooth(18, 35, steep));
+                double soil = .48 * cover.soil, mud = .53 * cover.bank;
+                double moss = green ? .52 * Math.Max(cover.grove, cover.bank * cover.scrub) : 0;
+                // Don't write the base channel twice. Two rounded partial weights can overflow a byte.
+                if (biome == Biomes.MountainRock) gravel = 0;
+                if (biome == Biomes.DrySoil) soil = 0;
+                if (biome == Biomes.Woodland) moss = 0;
+                double left = 1 - cliff;
+                Add(Biomes.Cliff, cliff);
+                Add(Biomes.MountainRock, left * gravel); left *= 1 - gravel;
+                Add(Biomes.Riverbed, left * mud); left *= 1 - mud;
+                Add(Biomes.DrySoil, left * soil); left *= 1 - soil;
+                Add(Biomes.Woodland, left * moss); left *= 1 - moss;
+                Add(biome, left);
+                return;
+            }
             Add(Biomes.Cliff, cliff); if (biome == Biomes.Sand) Add(biome, 1 - cliff); else { Add(Biomes.Sand, (1 - cliff) * sand); Add(biome, (1 - cliff) * (1 - sand)); }
         }
 

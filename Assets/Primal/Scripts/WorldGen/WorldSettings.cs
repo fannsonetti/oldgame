@@ -29,6 +29,9 @@ namespace Primal.WorldGen
         /// <summary>Percent of the usual tide, 0 to <see cref="Primal.Planet.Tides.Most"/>. Planets only. It moves the sea and never the land, so <see cref="Same"/> leaves it out.
         /// Saves made before there were tides do not hold it and keep the value here.</summary>
         public int tide = 100;
+        // Generator 2 saves made before the habitat pass omit this revision and retain their original land and resource ids.
+        public int environmentRevision;
+        public bool Habitats => Hybrid && environmentRevision >= 1;
 
         /// <summary>True for Procedural worlds that are planets. Those made before are bounded squares and stay so.</summary>
         public bool Hybrid => mode == WorldMode.Procedural && generator >= WorldGenerator.Planetary;
@@ -40,7 +43,7 @@ namespace Primal.WorldGen
         /// <summary>The settings a Procedural planet starts from.</summary>
         public static WorldSettings ProceduralPlanet() => new WorldSettings
         {
-            mode = WorldMode.Procedural, generator = WorldGenerator.Planetary, sizeKm2 = 128, sea = 48, continentScale = 33, continentSize = 42, fragmentation = 88,
+            mode = WorldMode.Procedural, generator = WorldGenerator.Planetary, environmentRevision = 1, sizeKm2 = 128, sea = 48, continentScale = 33, continentSize = 42, fragmentation = 88,
             roughness = 45, mountains = 70, temperatureOffset = -3, moistureOffset = 0, vegetation = 65, continents = 50, temperature = 50, humidity = 50, rivers = 50, islands = 35,
         };
 
@@ -78,7 +81,7 @@ namespace Primal.WorldGen
 
         static int Limit(int v, int min, int max) => v < min ? min : v > max ? max : v;
 
-        public bool Same(WorldSettings o) => o != null && mode == o.mode && generator == o.generator && sizeKm2 == o.sizeKm2 && sea == o.sea
+        public bool Same(WorldSettings o) => o != null && mode == o.mode && generator == o.generator && environmentRevision == o.environmentRevision && sizeKm2 == o.sizeKm2 && sea == o.sea
             && continents == o.continents && fragmentation == o.fragmentation && roughness == o.roughness && mountains == o.mountains && temperature == o.temperature
             && humidity == o.humidity && vegetation == o.vegetation && rivers == o.rivers && islands == o.islands
             && continentScale == o.continentScale && continentSize == o.continentSize && temperatureOffset == o.temperatureOffset && moistureOffset == o.moistureOffset;
