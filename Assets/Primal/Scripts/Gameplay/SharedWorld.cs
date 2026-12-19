@@ -44,12 +44,16 @@ namespace Primal.Gameplay
 
         string requester;
         float nextState, nextSlow, nextClock, clockSpeed = -1;
+        // on a planet, bodies far apart hear of each other less often (see Due)
+        const float FarApart = 780, FarInterval = .5f, Interest = 300;
+        readonly Dictionary<(string about, string to), float> lastSent = new Dictionary<(string, string), float>();
         uint sequence, action, clockSequence;
         bool host, inventoryDirty;
 
         public void Begin(GameplaySession owner, NetworkLobbyService service)
         {
             session = owner; net = service; party = net.BindWorld(this); host = net.IsLeader;
+            World.Current.Beside = sent => Anchor(sent, null);
             var save = SaveSystem.Current;
             var localSlot = System.Array.IndexOf(party, net.LocalId);
             if (localSlot >= 0) Spawn(localSlot, save.character, save.appearance);
@@ -67,25 +71,29 @@ namespace Primal.Gameplay
                     field.Used += OnUsed;
                     field.BushChanged += SendBush;
                     field.LogDropped += (id, at, timber, upright) => ShareResource(NetworkLobbyService.LogDrop,
-                        w => { w.Write(id); Write(w, at); w.Write(JsonUtility.ToJson(timber)); w.Write(upright); });
+                        w => { w.Write(id); WritePoint(w, at); w.Write(JsonUtility.ToJson(timber)); w.Write(upright); });
                     field.ItemSpawned += (id, stack, at, yaw) => ShareResource(NetworkLobbyService.ItemSpawn,
-                        w => { w.Write(id); w.Write(JsonUtility.ToJson(stack)); Write(w, at); w.Write(yaw); });
+                        w => { w.Write(id); w.Write(JsonUtility.ToJson(stack)); WritePlace(w, at, yaw); });
                     // laid out as this session began (a new world's camp): guests' copies of the save are older than that
                     foreach (var l in field.CaptureLoose())
                         if (save.loose == null || !save.loose.Exists(s => s.id == l.id))
-                            ShareResource(NetworkLobbyService.ItemSpawn, w => { w.Write(l.id); w.Write(JsonUtility.ToJson(l.stack)); Write(w, l.at); w.Write(l.yaw); });
+                            ShareResource(NetworkLobbyService.ItemSpawn, w => { w.Write(l.id); w.Write(JsonUtility.ToJson(l.stack)); WritePlace(w, l.at, l.yaw); });
                 }
                 else
                 {
                     field.BushRequest = (id, harvest) => SendAction(NetworkLobbyService.BushUse, w => { w.Write(id); w.Write(harvest); });
-                    field.DropLogRequest = (at, timber, upright) => SendAction(NetworkLobbyService.LogDrop, w => { Write(w, at); w.Write(JsonUtility.ToJson(timber)); w.Write(upright); });
-                    field.DropItemRequest = (stack, at, yaw) => { var json = JsonUtility.ToJson(stack); SendAction(NetworkLobbyService.ItemDrop, w => { w.Write(json); Write(w, at); w.Write(yaw); }); };
+                    field.DropLogRequest = (at, timber, upright) => SendAction(NetworkLobbyService.LogDrop, w => { WritePoint(w, at); w.Write(JsonUtility.ToJson(timber)); w.Write(upright); });
+                    field.DropItemRequest = (stack, at, yaw) => { var json = JsonUtility.ToJson(stack); SendAction(NetworkLobbyService.ItemDrop, w => { w.Write(json); WritePlace(w, at, yaw); }); };
                 }
-                if (!host) field.Request = (s, point, keen) => net.Send(party[0], NetworkLobbyService.Use, w => { w.Write(s.id); Write(w, point); w.Write(keen); });
+                if (!host) field.Request = (s, point, keen) => net.Send(party[0], NetworkLobbyService.Use, w => { w.Write(s.id); WriteSpot(w, point); w.Write(keen); });
                 // felled timber: cuts are decided by the host and applied everywhere in its order; it says where pieces come to rest
                 if (host) { field.Timber.Cut += SendCut; field.Timber.Rested += SendRest; }
                 // landmarks: blows travel as ordinary uses; only the host decides when one grows back
-                if (host && field.Landmarks) field.Landmarks.Regrown = (id, dx, dz) => ShareResource(NetworkLobbyService.LandmarkRegrow, w => { w.Write(id); w.Write(dx); w.Write(dz); });
+                if (host && field.Landmarks) field.Landmarks.Regrown = (id, dx, dz) => ShareResource(NetworkLobbyService.LandmarkRegrow, w =>
+                {
+                    var off = new Vector2(dx, dz); if (field.Landmarks.TryHome(id, out var home)) off = HalfTurn.Direction(off, TurnedAt(home)); // the offset as the canonical ground lies
+                    w.Write(id); w.Write(off.x); w.Write(off.y);
+                });
                 else field.Timber.Request = (piece, y, toward, hits, keen) => net.Send(party[0], NetworkLobbyService.TimberCut, w => WriteCut(w, piece, y, toward, hits, keen));
             }
             if (!host && session.Scatter)
@@ -104,7 +112,7 @@ namespace Primal.Gameplay
                 }
             }
             var animals = session.Animals;
-            if (animals && !host) { animals.authority = false; animals.Request = blow => net.Send(party[0], NetworkLobbyService.AnimalHit, w => { w.Write(blow.id); w.Write(blow.hitbox); w.Write((byte)blow.weapon); w.Write(blow.damage); Write(w, blow.offset); Write(w, blow.impulse); w.Write(blow.piercing); w.Write(blow.thrown); }); }
+            if (animals && !host) { animals.authority = false; animals.Request = blow => net.Send(party[0], NetworkLobbyService.AnimalHit, w => { w.Write(blow.id); w.Write(blow.hitbox); w.Write((byte)blow.weapon); w.Write(blow.damage); bool t = me && TurnedAt(me.transform.position); Write(w, HalfTurn.Direction(blow.offset, t)); Write(w, HalfTurn.Direction(blow.impulse, t)); w.Write(blow.piercing); w.Write(blow.thrown); }); }
             if (animals && host) { animals.Bit = CreatureHit; animals.Slain += OnGuestKill; }
             var builds = session.Buildings;
             if (builds)
@@ -117,7 +125,11 @@ namespace Primal.Gameplay
             if (food)
             {
                 if (host) { food.Changed += SendFood; food.Removed += SendFoodGone; }
-                else food.Request = op => { var json = JsonUtility.ToJson(op); SendAction(NetworkLobbyService.Food, w => w.Write(json)); };
+                else food.Request = op =>
+                {
+                    var move = World.Current.Outgoing(op.position); var sent = JsonUtility.FromJson<FoodOp>(JsonUtility.ToJson(op)); sent.position = move.to; sent.rotation = move.Rotation(op.rotation);
+                    var json = JsonUtility.ToJson(sent); SendAction(NetworkLobbyService.Food, w => w.Write(json));
+                };
             }
             BindFarm();
             net.Message += OnMessage;
@@ -167,6 +179,7 @@ namespace Primal.Gameplay
             if (bruiser) bruiser.GetComponent<BruiserBody>().Hit = null;
             if (session && session.Animals) session.Animals.Bit = null;
             if (net) { net.Message -= OnMessage; net.UnbindWorld(this); }
+            World.Current.Beside = null;
             if (session && session.ResourceNodes)
             {
                 session.ResourceNodes.Used -= OnUsed; session.ResourceNodes.BushChanged -= SendBush;
@@ -343,7 +356,14 @@ namespace Primal.Gameplay
             if (host && bruiser) SendBody(bruiser, ""); // the empty id is the bruiser
             SendBody(me, net.LocalId);
             if (!host) return;
-            if (session.Animals) foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.Animals, session.Animals.Write, false);
+            if (!session.Animals) return;
+            foreach (var pair in peers)
+            {
+                // on a planet each player hears of the animals round them; with one origin, of all of them
+                var near = pair.Value.motor ? pair.Value.motor.transform.position : Vector3.zero;
+                if (World.Current.Endless && pair.Value.motor) net.Send(pair.Key, NetworkLobbyService.Animals, w => session.Animals.Write(w, a => Flat(a - near) < Interest), false);
+                else net.Send(pair.Key, NetworkLobbyService.Animals, session.Animals.Write, false);
+            }
         }
 
         void SendBody(PlayerMotor motor, string owner)
@@ -351,12 +371,15 @@ namespace Primal.Gameplay
             var body = motor.GetComponentInChildren<CharacterPresentation>();
             var health = motor.GetComponent<AnatomicalHealth>().Capture(++sequence);
             var s = motor.Capture();
+            var sent = World.Current.Send(motor.transform.position, out bool turned); float yaw = HalfTurn.Yaw(motor.transform.eulerAngles.y, turned);
+            var gatherAt = body ? World.Current.Send(body.GatherPoint, out _) : default;
             System.Action<BinaryWriter> write = w =>
             {
-                w.Write(owner); Write(w, motor.transform.position); w.Write(motor.transform.eulerAngles.y);
+                w.Write(owner); Write(w, sent); w.Write(yaw);
                 w.Write(s.grounded); w.Write(s.crouching); w.Write(s.sprinting);
                 w.Write(s.speed); w.Write(s.crawlPhase); w.Write(s.groundDistance); w.Write(s.verticalSpeed); w.Write(s.jumpWindup);
-                Write(w, s.velocity); Write(w, s.acceleration); Write(w, s.moveDirection); Write(w, s.desiredVelocity); Write(w, s.groundNormal);
+                Write(w, HalfTurn.Direction(s.velocity, turned)); Write(w, HalfTurn.Direction(s.acceleration, turned)); Write(w, HalfTurn.Direction(s.moveDirection, turned));
+                Write(w, HalfTurn.Direction(s.desiredVelocity, turned)); Write(w, HalfTurn.Direction(s.groundNormal, turned));
                 w.Write(health.head); w.Write(health.torso); w.Write(health.leftArm); w.Write(health.rightArm); w.Write(health.leftLeg); w.Write(health.rightLeg); w.Write(health.sequence);
                 w.Write(health.severed); w.Write(health.bleed); w.Write(health.stain); w.Write(health.bruising);
                 w.Write((byte)health.stabs.Length); foreach (var stab in health.stabs) w.Write(stab);
@@ -371,7 +394,7 @@ namespace Primal.Gameplay
                 w.Write((sbyte)(body && body.BowDraw >= 0 ? Mathf.RoundToInt(body.BowDraw * 100) : -1));
                 bool gathering = body && (body.Gathering || body.PickingUp && body.PickupMotion >= 0);
                 w.Write(gathering);
-                if (gathering) { Write(w, body.GatherPoint); w.Write(body.PickingUp); w.Write(body.PickupMotion); }
+                if (gathering) { Write(w, gatherAt); w.Write(body.PickingUp); w.Write(body.PickupMotion); }
                 w.Write(body && body.Held == ItemId.Log ? JsonUtility.ToJson(body.CarriedLogData) : "");
                 w.Write(body && FoodData.Has(body.HeldFood) ? JsonUtility.ToJson(body.HeldFood) : "");
                 w.Write(body ? body.EatTime : -1f);
@@ -384,7 +407,7 @@ namespace Primal.Gameplay
                 if (motor.TryGetComponent(out MushroomEffects effects)) effects.Write(w); else { w.Write((byte)0); w.Write(new byte[4]); w.Write(false); }
             };
             if (!host) net.Send(party[0], NetworkLobbyService.State, write, false);
-            else foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.State, write, false);
+            else foreach (var pair in peers) if (Due(owner, motor, pair.Key, pair.Value.motor)) net.Send(pair.Key, NetworkLobbyService.State, write, false);
         }
 
 
@@ -393,10 +416,12 @@ namespace Primal.Gameplay
             string id = r.ReadString();
             if (host) id = from; // a guest only speaks for itself
             if (!peers.TryGetValue(id, out var peer) || !peer.motor) return;
-            var position = ReadVector(r); float yaw = Read(r);
+            // placed beside the nearest other body: a body that went round the planet must not keep its own copy apart from everyone
+            var sentAt = ReadVector(r); var position = World.Current.Receive(sentAt, Anchor(sentAt, peer.motor), out bool turned); float yaw = HalfTurn.Yaw(Read(r), turned);
             var s = new MotorState { grounded = r.ReadBoolean(), crouching = r.ReadBoolean(), sprinting = r.ReadBoolean() };
             s.speed = Read(r); s.crawlPhase = Read(r); s.groundDistance = Read(r); s.verticalSpeed = Read(r); s.jumpWindup = Read(r);
-            s.velocity = ReadVector(r); s.acceleration = ReadVector(r); s.moveDirection = ReadVector(r); s.desiredVelocity = ReadVector(r); s.groundNormal = ReadVector(r);
+            s.velocity = HalfTurn.Direction(ReadVector(r), turned); s.acceleration = HalfTurn.Direction(ReadVector(r), turned); s.moveDirection = HalfTurn.Direction(ReadVector(r), turned);
+            s.desiredVelocity = HalfTurn.Direction(ReadVector(r), turned); s.groundNormal = HalfTurn.Direction(ReadVector(r), turned);
             var health = new AnatomicalHealth.Snapshot { head = r.ReadSingle(), torso = r.ReadSingle(), leftArm = r.ReadSingle(), rightArm = r.ReadSingle(), leftLeg = r.ReadSingle(), rightLeg = r.ReadSingle(), sequence = r.ReadUInt32() };
             health.severed = r.ReadByte(); health.bleed = r.ReadBytes(6); health.stain = r.ReadBytes(6); health.bruising = r.ReadBytes(6);
             health.stabs = new ushort[Mathf.Min(r.ReadByte(), AnatomicalHealth.MaximumStabs)];
@@ -412,7 +437,7 @@ namespace Primal.Gameplay
             float aim = Mathf.Clamp(Read(r), -90, 90);
             int bowDraw = r.ReadSByte();
             bool gathering = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean();
-            Vector3 gatherPoint = gathering ? ReadVector(r) : default;
+            Vector3 gatherPoint = gathering ? World.Current.Receive(ReadVector(r), position, out _) : default;
             bool pickingUp = gathering && r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean();
             float pickupMotion = gathering && r.BaseStream.Position < r.BaseStream.Length ? Read(r) : -1;
             string timberJson = r.BaseStream.Position < r.BaseStream.Length ? r.ReadString() : "";
@@ -454,7 +479,7 @@ namespace Primal.Gameplay
             // relay the original bytes, now under the sender's real id
             r.BaseStream.Position = 1; r.ReadString();
             var rest = r.ReadBytes((int)(r.BaseStream.Length - r.BaseStream.Position));
-            foreach (var other in peers.Keys) if (other != from) net.Send(other, NetworkLobbyService.State, w => { w.Write(from); w.Write(rest); }, false);
+            foreach (var other in peers) if (other.Key != from && Due(from, peer.motor, other.Key, other.Value.motor)) net.Send(other.Key, NetworkLobbyService.State, w => { w.Write(from); w.Write(rest); }, false);
         }
 
         void SendSelf()
@@ -507,11 +532,14 @@ namespace Primal.Gameplay
         void Report(string attacker, Vector3 point, float amount)
         {
             if (attacker == net.LocalId) { if (me) me.GetComponent<PlayerInteraction>().Mark(point, amount); }
-            else net.Send(host ? attacker : party[0], NetworkLobbyService.Dealt, w => { w.Write(attacker); w.Write(amount); Write(w, point); });
+            else net.Send(host ? attacker : party[0], NetworkLobbyService.Dealt, w => { w.Write(attacker); w.Write(amount); WritePoint(w, point); });
         }
 
-        void WriteHit(string to, string target, BodyPart part, float damage, ItemId weapon, Vector3 offset, bool piercing=false, Vector3 impulse=default, float depth=-1, string attacker="", bool thrown=false) =>
-            net.Send(to, NetworkLobbyService.Hit, w => { w.Write(target); w.Write((byte)part); w.Write(damage); w.Write((byte)weapon); Write(w, offset); w.Write(piercing); Write(w, Vector3.ClampMagnitude(impulse, 25)); w.Write(depth); w.Write(attacker); w.Write(thrown); });
+        void WriteHit(string to, string target, BodyPart part, float damage, ItemId weapon, Vector3 offset, bool piercing=false, Vector3 impulse=default, float depth=-1, string attacker="", bool thrown=false)
+        {
+            bool t = TurnedAtBody(target); // the blow's directions as the canonical ground lies round the victim
+            net.Send(to, NetworkLobbyService.Hit, w => { w.Write(target); w.Write((byte)part); w.Write(damage); w.Write((byte)weapon); Write(w, HalfTurn.Direction(offset, t)); w.Write(piercing); Write(w, HalfTurn.Direction(Vector3.ClampMagnitude(impulse, 25), t)); w.Write(depth); w.Write(attacker); w.Write(thrown); });
+        }
 
         static float ReactionReach(Transform player, float baseline)
         {
@@ -590,7 +618,7 @@ namespace Primal.Gameplay
             var tool = session.ResourceNodes.LastTool; float keen = session.ResourceNodes.LastKeen;
             void WriteUse(BinaryWriter w, bool mine, string collector)
             {
-                w.Write(source.id); Write(w, from); w.Write(mine); Write(w, point); w.Write(collector); w.Write((byte)tool); w.Write(source.regrowAt); w.Write(keen);
+                w.Write(source.id); WritePoint(w, from); w.Write(mine); WriteSpot(w, point); w.Write(collector); w.Write((byte)tool); w.Write(source.regrowAt); w.Write(keen);
                 if (source.IsPickup && source.stack.mushroom != null) w.Write(JsonUtility.ToJson(source.stack));
             }
             const byte type = NetworkLobbyService.Used;
@@ -606,7 +634,8 @@ namespace Primal.Gameplay
         void SendRest(TimberPiece piece)
         {
             int at = piece.id; var position = piece.transform.position; var rotation = piece.transform.rotation;
-            ShareResource(NetworkLobbyService.TimberRest, w => { w.Write(at); Write(w, position); w.Write(rotation.x); w.Write(rotation.y); w.Write(rotation.z); w.Write(rotation.w); });
+            var sent = World.Current.Send(position, out bool turned); rotation = HalfTurn.Rotation(rotation, turned);
+            ShareResource(NetworkLobbyService.TimberRest, w => { w.Write(at); Write(w, sent); w.Write(rotation.x); w.Write(rotation.y); w.Write(rotation.z); w.Write(rotation.w); });
         }
 
         public bool IsHost => host;
@@ -649,7 +678,7 @@ namespace Primal.Gameplay
             else if (type == NetworkLobbyService.Shot)
             {
                 string shooter = r.ReadString(); if (host) shooter = from;uint shot=r.ReadUInt32();
-                var origin = ReadVector(r); var direction = ReadVector(r); float damage = Read(r), speed = Read(r);
+                var origin = ReadPoint(r, out bool turned); var direction = HalfTurn.Direction(ReadVector(r), turned); float damage = Read(r), speed = Read(r);
                 if (!peers.TryGetValue(shooter, out var peer) || !peer.motor || direction.sqrMagnitude < .9f || direction.sqrMagnitude > 1.1f || speed < 1 || speed > ArrowShot.Speed || damage <= 0 || damage > Combat.MaxDamage || Vector3.Distance(origin, peer.motor.transform.position) > 3) return;
                 ArrowShot.Visual(peer.health, origin, direction, damage, speed,shot,peer.body && peer.body.Held == ItemId.Slingshot ? ItemId.Stone : ItemId.Arrow);
                 if (peer.body) peer.body.ReleaseBow();
@@ -658,7 +687,7 @@ namespace Primal.Gameplay
             else if (type == NetworkLobbyService.Threw)
             {
                 string thrower = r.ReadString(); if (host) thrower = from; uint id = r.ReadUInt32();
-                var origin = ReadVector(r); var direction = ReadVector(r); float speed = Read(r); var item = (ItemId)r.ReadByte();
+                var origin = ReadPoint(r, out bool turned); var direction = HalfTurn.Direction(ReadVector(r), turned); float speed = Read(r); var item = (ItemId)r.ReadByte();
                 if (!peers.TryGetValue(thrower, out var peer) || !peer.motor || !Throwables.TryGet(item, out var profile) || direction.sqrMagnitude < .9f || direction.sqrMagnitude > 1.1f || speed < .5f || speed > profile.maxSpeed + .5f || Vector3.Distance(origin, peer.motor.transform.position) > 3) return;
                 threw[thrower] = Time.time;
                 ThrownItem.Visual(peer.health, item, origin, direction, speed, id);
@@ -675,7 +704,7 @@ namespace Primal.Gameplay
             else if (type == NetworkLobbyService.Hit)
             {
                 string target = r.ReadString(); var part = (BodyPart)r.ReadByte(); float damage = Read(r);
-                var weapon = (ItemId)r.ReadByte(); var offset = ReadVector(r);bool piercing=r.ReadBoolean(); var impulse=ReadVector(r);
+                bool t = TurnedAtBody(target); var weapon = (ItemId)r.ReadByte(); var offset = HalfTurn.Direction(ReadVector(r), t);bool piercing=r.ReadBoolean(); var impulse=HalfTurn.Direction(ReadVector(r), t);
                 float depth = r.BaseStream.Position + 4 <= r.BaseStream.Length ? Mathf.Clamp(r.ReadSingle(), -1, Anatomy.MaxDepth) : -1; if (float.IsNaN(depth)) depth = -1;
                 string attacker = r.BaseStream.Position < r.BaseStream.Length ? r.ReadString() : "";
                 bool thrown = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean();
@@ -689,12 +718,13 @@ namespace Primal.Gameplay
             }
             else if (type == NetworkLobbyService.Dealt)
             {
-                string attacker = r.ReadString(); float amount = Read(r); var point = ReadVector(r);
+                string attacker = r.ReadString(); float amount = Read(r); var point = ReadPoint(r);
                 if (host ? attacker == net.LocalId || peers.ContainsKey(attacker) : from == party[0] && attacker == net.LocalId) Report(attacker, point, amount);
             }
             else if (host && type == NetworkLobbyService.AnimalHit)
             {
-                var blow = new AnimalField.Blow { id = r.ReadInt32(), hitbox = r.ReadInt32(), weapon = (ItemId)r.ReadByte(), damage = Read(r), offset = ReadVector(r), impulse = ReadVector(r), piercing = r.ReadBoolean(), thrown = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean(), guest = from };
+                bool t = peers.TryGetValue(from, out var striker) && TurnedAt(striker.position);
+                var blow = new AnimalField.Blow { id = r.ReadInt32(), hitbox = r.ReadInt32(), weapon = (ItemId)r.ReadByte(), damage = Read(r), offset = HalfTurn.Direction(ReadVector(r), t), impulse = HalfTurn.Direction(ReadVector(r), t), piercing = r.ReadBoolean(), thrown = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean(), guest = from };
                 var animals = session.Animals;
                 if (animals && blow.damage > 0 && blow.damage <= Combat.MaxDamage && peers.TryGetValue(from, out var hunter) && hunter.motor && animals.Within(blow.id, hunter.position, hunter.body && Items.Ammo(hunter.body.Held) != ItemId.None || RecentlyThrew(from) ? ArrowReach : ReactionReach(hunter.motor.transform, HostReach + 1)))
                 {
@@ -769,7 +799,7 @@ namespace Primal.Gameplay
                 var field = session.ResourceNodes;
                 if (!field || !peers.TryGetValue(from, out var peer) || !peer.motor) return;
                 int sourceId = r.ReadInt32(); var source = field.Get(sourceId);
-                var point = r.BaseStream.Position < r.BaseStream.Length ? ReadVector(r) : default;
+                var point = r.BaseStream.Position < r.BaseStream.Length ? ReadSpot(r) : default;
                 float keen = r.BaseStream.Position < r.BaseStream.Length ? Mathf.Clamp01(Read(r)) : 1; // the guest's own edge
                 if (!field.WithinReach(source, peer.position, ReactionReach(peer.motor.transform, HostReach)) || source.IsBush || source.IsPickup && peer.body && peer.body.Held != ItemId.None)
                 {
@@ -787,8 +817,8 @@ namespace Primal.Gameplay
             else if (!host && from == party[0] && type == NetworkLobbyService.Used)
             {
                 var field = session.ResourceNodes; if (!field) return;
-                int used = r.ReadInt32(); var at = ReadVector(r); bool mine = r.ReadBoolean();
-                var point = r.BaseStream.Position < r.BaseStream.Length ? ReadVector(r) : default;
+                int used = r.ReadInt32(); var at = ReadPoint(r); bool mine = r.ReadBoolean();
+                var point = r.BaseStream.Position < r.BaseStream.Length ? ReadSpot(r) : default;
                 string collector = r.BaseStream.Position < r.BaseStream.Length ? r.ReadString() : party[0];
                 var tool = r.BaseStream.Position < r.BaseStream.Length ? (ItemId)r.ReadByte() : ItemId.HandAxe;
                 float regrowAt = r.BaseStream.Position < r.BaseStream.Length ? Read(r) : 0;
@@ -832,23 +862,24 @@ namespace Primal.Gameplay
             }
             else if (!host && from == party[0] && type == NetworkLobbyService.LandmarkRegrow)
             {
-                int id = r.ReadInt32(); float dx = Read(r), dz = Read(r);
-                if (Mathf.Abs(dx) < 50 && Mathf.Abs(dz) < 50) session.ResourceNodes?.Landmarks?.Regrow(id, dx, dz);
+                int id = r.ReadInt32(); var off = new Vector2(Read(r), Read(r)); var marks = session.ResourceNodes ? session.ResourceNodes.Landmarks : null;
+                if (marks && marks.TryHome(id, out var home)) off = HalfTurn.Direction(off, TurnedAt(home));
+                if (marks && Mathf.Abs(off.x) < 50 && Mathf.Abs(off.y) < 50) marks.Regrow(id, off.x, off.y);
             }
             else if (!host && from == party[0] && type == NetworkLobbyService.TimberRest)
             {
-                int piece = r.ReadInt32(); var position = ReadVector(r); var rotation = new Quaternion(Read(r), Read(r), Read(r), Read(r));
+                int piece = r.ReadInt32(); var position = ReadPoint(r, out bool turned); var rotation = HalfTurn.Rotation(new Quaternion(Read(r), Read(r), Read(r), Read(r)), turned);
                 session.ResourceNodes?.Timber.Rest(piece, position, rotation);
             }
             else if (!host && from == party[0] && type == NetworkLobbyService.ItemSpawn)
             {
-                int id = r.ReadInt32(); var stack = ReadStack(r); var at = ReadVector(r);
-                if (!stack.Empty) session.ResourceNodes?.SpawnItem(id, stack, at, Read(r));
+                int id = r.ReadInt32(); var stack = ReadStack(r); var at = ReadPoint(r, out bool turned); float yaw = HalfTurn.Yaw(Read(r), turned);
+                if (!stack.Empty) session.ResourceNodes?.SpawnItem(id, stack, at, yaw);
             }
             else if (host && type == NetworkLobbyService.ItemDrop)
             {
                 if (!peers.TryGetValue(from, out var peer) || !peer.motor || !AcceptAction(peer, r)) return;
-                var stack = ReadStack(r); var at = ReadVector(r); float yaw = Read(r);
+                var stack = ReadStack(r); var at = ReadPoint(r, out bool turned); float yaw = HalfTurn.Yaw(Read(r), turned);
                 if (!stack.Empty && session.ResourceNodes && (at - peer.position).sqrMagnitude <= 9
                     && (stack.mushroom == null || session.Scatter && session.Scatter.CanonicalizeMushroom(ref stack)))
                     session.ResourceNodes.DropStack(stack, at, yaw);
@@ -859,14 +890,14 @@ namespace Primal.Gameplay
                 if (host)
                 {
                     if (!peers.TryGetValue(from, out var peer) || !peer.motor || !AcceptAction(peer, r)) return;
-                    var at = ReadVector(r);
+                    var at = ReadPoint(r);
                     var timber = TimberData.Checked(JsonUtility.FromJson<TimberData>(r.ReadString()));
                     bool upright = r.ReadBoolean();
                     if ((at - peer.position).sqrMagnitude <= 9) field.DropLog(at, timber, upright);
                 }
                 else if (from == party[0])
                 {
-                    int id = r.ReadInt32(); var at = ReadVector(r);
+                    int id = r.ReadInt32(); var at = ReadPoint(r);
                     var timber = TimberData.Checked(JsonUtility.FromJson<TimberData>(r.ReadString()));
                     field.SpawnDroppedLog(id, at, timber, r.ReadBoolean());
                 }
@@ -892,7 +923,9 @@ namespace Primal.Gameplay
             {
                 var world = session.Food;
                 if (!world || !peers.TryGetValue(from, out var cook) || !cook.motor || !AcceptAction(cook, r)) return;
-                foreach (var back in world.Execute(JsonUtility.FromJson<FoodOp>(r.ReadString()), cook.position))
+                var op = JsonUtility.FromJson<FoodOp>(r.ReadString()); if (op == null) return;
+                var move = World.Current.Incoming(op.position); op.position = move.to; op.rotation = move.Rotation(op.rotation);
+                foreach (var back in world.Execute(op, cook.position))
                 {
                     var json = JsonUtility.ToJson(back);
                     net.Send(from, NetworkLobbyService.FoodGive, w => w.Write(json));
@@ -900,10 +933,10 @@ namespace Primal.Gameplay
             }
             else if (host && type == NetworkLobbyService.FarmUse) ReadFarmUse(from, r);
             else if (!host && from == party[0] && type == NetworkLobbyService.FarmState) session.Farm?.Apply(r);
-            else if (!host && from == party[0] && type == NetworkLobbyService.FoodState) session.Food?.Apply(JsonUtility.FromJson<FoodRecord>(r.ReadString()));
+            else if (!host && from == party[0] && type == NetworkLobbyService.FoodState) session.Food?.Apply(Arrived(JsonUtility.FromJson<FoodRecord>(r.ReadString())));
             else if (!host && from == party[0] && type == NetworkLobbyService.FoodGone) session.Food?.ApplyRemoved(r.ReadUInt32());
             else if (!host && from == party[0] && type == NetworkLobbyService.FoodGive) session.Food?.Receive(JsonUtility.FromJson<ItemStack>(r.ReadString()));
-            else if (!host && from == party[0] && type == NetworkLobbyService.BuildState) session.Buildings?.Apply(JsonUtility.FromJson<BuildingRecord>(r.ReadString()));
+            else if (!host && from == party[0] && type == NetworkLobbyService.BuildState) session.Buildings?.Apply(Arrived(JsonUtility.FromJson<BuildingRecord>(r.ReadString())));
             else if (!host && from == party[0] && type == NetworkLobbyService.BuildGone) session.Buildings?.ApplyRemoved(r.ReadUInt32());
             else if (!host && from == party[0] && type == NetworkLobbyService.BuildRefund)
             {
@@ -929,9 +962,9 @@ namespace Primal.Gameplay
             if (session.Weather) session.Weather.Write(w);
         }
 
-        void SendPiece(BuildingPiece piece) { var json = JsonUtility.ToJson(piece.state); foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.BuildState, w => w.Write(json)); }
+        void SendPiece(BuildingPiece piece) { var json = JsonUtility.ToJson(Leaving(piece.state)); foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.BuildState, w => w.Write(json)); }
         void SendGone(uint piece) { foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.BuildGone, w => w.Write(piece)); }
-        void SendFood(FoodRecord record) { if (peers.Count == 0) return; var json = JsonUtility.ToJson(record); foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.FoodState, w => w.Write(json)); }
+        void SendFood(FoodRecord record) { if (peers.Count == 0) return; var json = JsonUtility.ToJson(Leaving(record)); foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.FoodState, w => w.Write(json)); }
         void SendFoodGone(uint record) { foreach (var id in peers.Keys) net.Send(id, NetworkLobbyService.FoodGone, w => w.Write(record)); }
 
         /// <summary>A stack off the wire: unknown items come back empty, the count is held to one slot's worth.</summary>
@@ -971,6 +1004,76 @@ namespace Primal.Gameplay
             else WriteArrowRemoval(party[0],net.LocalId,shot);
         }
         void WriteArrowRemoval(string to,string shooter,uint shot)=>net.Send(to,NetworkLobbyService.ArrowRemoved,w=>{w.Write(shooter);w.Write(shot);});
+        // ------------------------------------------------------------------ positions on the wire
+        // Points go out as World.Send makes them and come back by World.Receive, with headings, directions and rotations turned with their
+        // copy: the same bytes as ever on a world with one origin, canonical places on a planet (see World).
+        static void WritePoint(BinaryWriter w, Vector3 local) => Write(w, World.Current.Send(local, out _));
+        static void WritePlace(BinaryWriter w, Vector3 local, float yaw) { Write(w, World.Current.Send(local, out bool turned)); w.Write(HalfTurn.Yaw(yaw, turned)); }
+        static Vector3 ReadPoint(BinaryReader r) => World.Current.Receive(ReadVector(r), out _);
+        static Vector3 ReadPoint(BinaryReader r, out bool turned) => World.Current.Receive(ReadVector(r), out turned);
+        /// <summary>An optional point: zero means none.</summary>
+        static void WriteSpot(BinaryWriter w, Vector3 local) { if (local == default) Write(w, default); else WritePoint(w, local); }
+        static Vector3 ReadSpot(BinaryReader r) { var v = ReadVector(r); return v == default ? default : World.Current.Receive(v, out _); }
+        static bool TurnedAt(Vector3 local) { World.Current.Send(local, out bool turned); return turned; }
+        bool TurnedAtBody(string id)
+        {
+            var body = id == "" ? bruiser : id == net.LocalId ? me : peers.TryGetValue(id, out var p) ? p.motor : null;
+            return body && TurnedAt(body.transform.position);
+        }
+        static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
+
+        /// <summary>The local point beside which a sent point is placed: the body, this player's or another's, nearest it on the ground.</summary>
+        Vector3 Anchor(Vector3 sent, PlayerMotor skip)
+        {
+            var world = World.Current; var best = me ? me.transform.position : Vector3.zero; float nearest = float.MaxValue;
+            void Try(PlayerMotor m)
+            {
+                if (!m || m == skip) return;
+                var at = m.transform.position; float apart = world.Apart(world.Send(at, out _), sent);
+                if (apart < nearest) { nearest = apart; best = at; }
+            }
+            Try(me); foreach (var p in peers.Values) Try(p.motor);
+            return best;
+        }
+
+        /// <summary>Whether a body's state is due to a player now: always with one origin or when near; on a planet, seldom when far apart.</summary>
+        bool Due(string about, PlayerMotor body, string to, PlayerMotor them)
+        {
+            if (!World.Current.Endless || !body || !them || Flat(body.transform.position - them.transform.position) < FarApart) return true;
+            var key = (about, to);
+            if (lastSent.TryGetValue(key, out var at) && Time.unscaledTime - at < FarInterval) return false;
+            lastSent[key] = Time.unscaledTime; return true;
+        }
+
+        /// <summary>A record as it is sent: a copy, its position and rotation (and any loose points) as the canonical ground lies.</summary>
+        static BuildingRecord Leaving(BuildingRecord r)
+        {
+            if (r == null || !World.Current.Endless) return r;
+            var move = World.Current.Outgoing(r.position); var copy = JsonUtility.FromJson<BuildingRecord>(JsonUtility.ToJson(r));
+            copy.position = move.to; copy.rotation = move.Rotation(r.rotation); return copy;
+        }
+        static BuildingRecord Arrived(BuildingRecord r)
+        {
+            if (r == null || !World.Current.Endless) return r;
+            var move = World.Current.Incoming(r.position); r.position = move.to; r.rotation = move.Rotation(r.rotation); return r;
+        }
+        static FoodRecord Leaving(FoodRecord r)
+        {
+            if (r == null || !World.Current.Endless) return r;
+            var move = World.Current.Outgoing(r.position); var copy = JsonUtility.FromJson<FoodRecord>(JsonUtility.ToJson(r)); Carry(copy, move); return copy;
+        }
+        static FoodRecord Arrived(FoodRecord r)
+        {
+            if (r == null || !World.Current.Endless) return r;
+            Carry(r, World.Current.Incoming(r.position)); return r;
+        }
+        static void Carry(FoodRecord r, Recopied move)
+        {
+            r.position = move.Point(r.position); r.rotation = move.Rotation(r.rotation);
+            if (r.at != null) for (int i = 0; i < r.at.Length; i++) r.at[i] = move.Point(r.at[i]);
+            if (r.turns != null) for (int i = 0; i < r.turns.Length; i++) r.turns[i] = move.Rotation(r.turns[i]);
+        }
+
         static float Read(BinaryReader r)
         {
             float f = r.ReadSingle();

@@ -80,7 +80,7 @@ namespace Primal.Gameplay
         long BerryDelay => System.TimeSpan.FromSeconds(Mathf.Max(1, regrowSeconds * .5f)).Ticks;
         public bool BushRemoved(int id) => bushes.TryGetValue(id, out var state) && state.stage < 0;
         public bool BushRemoved(int id, Vector3 position) => bushes.TryGetValue(id, out var state) && state.stage < 0 &&
-            (id < 100000000 || state.hasPosition && state.x == Mathf.RoundToInt(position.x * 1000) && state.z == Mathf.RoundToInt(position.z * 1000));
+            (id < 100000000 || World.Current.Endless || state.hasPosition && state.x == Mathf.RoundToInt(position.x * 1000) && state.z == Mathf.RoundToInt(position.z * 1000));
 
         public System.Action<Vector3, TimberData, bool> DropLogRequest;
         public event System.Action<int, Vector3, TimberData, bool> LogDropped;
@@ -450,7 +450,7 @@ namespace Primal.Gameplay
             camp = default; bool moved = env && World.Current.Recopy(env.position, out camp);
             foreach (var s in sources)
             {
-                if (s.timber) continue; // the timber yard moves its own below
+                if (s.timber || WorldScatter.Owns(s)) continue; // the timber yard moves its own below; the scatter's go with their chunks
                 Recopied m;
                 if (loose.TryGetValue(s.id, out var l)) { if (!World.Current.Recopy(s.position, out m)) continue; l.at = m.Point(l.at); l.yaw = m.Yaw(l.yaw); }
                 else if (moved) m = camp; else continue;

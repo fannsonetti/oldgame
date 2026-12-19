@@ -96,7 +96,7 @@ namespace Primal
         void CheckSubmerged()
         {
             var p=cam.transform.position;
-            submerged=Mathf.Max(WaterMap.Depth(p),Primal.Gameplay.MapPanel.SeaLevel-p.y);
+            submerged=Mathf.Max(WaterMap.Depth(p),World.Current.SeaAt(p)-p.y);
             if(submerged<=0) return;
             if(!underwaterMaterial)
             {

@@ -18,7 +18,7 @@ namespace Primal.Gameplay
     /// world grows the same land. Chunks near any player are real objects that can be gathered; farther ones around the
     /// camera are one merged low-poly mesh per material; beyond that the terrain colour carries the forest.
     /// </summary>
-    public sealed class WorldScatter : MonoBehaviour
+    public sealed partial class WorldScatter : MonoBehaviour
     {
         public const float Chunk = 64;
         const int IdBase = 100000000, ZoneIdBase = 200000000, PerChunk = 512, Grid = 13, Riverbed = Biomes.Riverbed;
@@ -53,6 +53,8 @@ namespace Primal.Gameplay
             public bool mushroomsRaised;
             public float nextMushroomRequest;
             public readonly List<ResourceField.Source> sources = new List<ResourceField.Source>();
+            // planets: the canonical chunk this one shows (see Place), whether it lies half-turned, and its canonical corner
+            public int canon = -1; public bool turned; public float cx, cz; public float[,,] splat; public int splatRes;
         }
         /// <summary>bounds: the model's extent in its own frame (the far tier's boulder and cactus sizes); farMesh: a tree's LOD3.</summary>
         sealed class Prototype { public GameObject go; public float height; public Bounds bounds; public Mesh farMesh; public Material[] farMaterials; }
@@ -118,8 +120,8 @@ namespace Primal.Gameplay
                 int x = Index(near.x, origin.x), z = Index(near.z, origin.z);
                 for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
                 {
-                    int cx = x + dx, cz = z + dz; if (cx < 0 || cz < 0 || cx >= across || cz >= across) continue;
-                    int zoneKey = cz * across + cx;
+                    int cx = x + dx, cz = z + dz; if (!OnPlanet && (cx < 0 || cz < 0 || cx >= across || cz >= across)) continue;
+                    int zoneKey = Key(cx, cz);
                     if (!cells.TryGetValue(zoneKey, out var zoneCell)) cells[zoneKey] = zoneCell = new Cell { x = cx, z = cz };
                     if (!zoneCell.near) { Raise(zoneCell); Discard(ref zoneCell.far); }
                     var found = field.Get(id); if (found != null) return found;
@@ -127,8 +129,9 @@ namespace Primal.Gameplay
                 return null;
             }
             int key = (parentId - IdBase) / PerChunk;
-            if (id < IdBase || key >= across * across) return null;
-            if (!cells.TryGetValue(key, out var cell)) cells[key] = cell = new Cell { x = key % across, z = key / across };
+            if (OnPlanet) { if (id < IdBase) return null; var found = Showing(key, near); if (found == null) return null; key = Key(found); }
+            else if (id < IdBase || key >= across * across) return null;
+            if (!cells.TryGetValue(key, out var cell)) cells[key] = cell = CellAt(key);
             if (!cell.near) { Raise(cell); Discard(ref cell.far); }
             return field.Get(id);
         }
@@ -136,6 +139,19 @@ namespace Primal.Gameplay
         public void Begin(GameplaySession owner, CampsiteEnvironment environment, ResourceField resources, Terrain world, Vector3 start)
         {
             session = owner; env = environment; field = resources; terrain = world;
+            Remember();
+            origin = terrain.transform.position;
+            across = Mathf.CeilToInt(terrain.terrainData.size.x / Chunk);
+            gameObject.AddComponent<DenseGrass>().Begin(terrain, env);
+            BuildPrototypes();
+            ReadAuthoredRegions();
+            Plan(start); // the ground around the arrival is complete before anyone sees it
+            while (work.Count > 0) Do(work.Dequeue());
+        }
+
+        /// <summary>What the save remembers of the scatter: mushroom strains, gathered plants, and spent sources.</summary>
+        void Remember()
+        {
             mushroomSeed = MushroomStrains.Seed(SaveSystem.Current?.seed ?? env.seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (SaveSystem.Current?.mushroomStrains != null)
                 foreach (var strain in SaveSystem.Current.mushroomStrains)
@@ -147,13 +163,6 @@ namespace Primal.Gameplay
                     if (s.regrow == 0) spent[s.id] = (0, float.PositiveInfinity);
                     else if (s.regrow > field.GrowthTicks) spent[s.id] = (0, field.GrowthSeconds + (s.regrow - field.GrowthTicks) / (float)System.TimeSpan.TicksPerSecond);
             field.Used += RememberPlant;
-            origin = terrain.transform.position;
-            across = Mathf.CeilToInt(terrain.terrainData.size.x / Chunk);
-            gameObject.AddComponent<DenseGrass>().Begin(terrain, env);
-            BuildPrototypes();
-            ReadAuthoredRegions();
-            Plan(start); // the ground around the arrival is complete before anyone sees it
-            while (work.Count > 0) Do(work.Dequeue());
         }
 
         void ReadAuthoredRegions()
@@ -263,8 +272,13 @@ namespace Primal.Gameplay
             return combined.ToArray();
         }
 
-        static (int x, int z, ItemId item) PlantKey(Vector3 position, ItemId item) =>
-            (Mathf.RoundToInt(position.x * 1000), Mathf.RoundToInt(position.z * 1000), item);
+        /// <summary>A gathered plant, remembered by where it grew: to the millimetre on a map; on a planet by canonical place to the decimetre,
+        /// which every machine and every origin agrees on.</summary>
+        (int x, int z, ItemId item) PlantKey(Vector3 position, ItemId item)
+        {
+            if (!OnPlanet) return (Mathf.RoundToInt(position.x * 1000), Mathf.RoundToInt(position.z * 1000), item);
+            var n = Noise(position); return (Mathf.RoundToInt(n.x * 10), Mathf.RoundToInt(n.y * 10), item);
+        }
 
         void RememberPlant(ResourceField.Source source, Vector3 from, Vector3 point)
         {
@@ -435,7 +449,7 @@ namespace Primal.Gameplay
 
         void Update()
         {
-            if (!terrain) return;
+            if (!terrain && !OnPlanet) return;
             if (work.Count == 0 && Time.unscaledTime >= nextPlan)
             {
                 nextPlan = Time.unscaledTime + .4f;
@@ -452,7 +466,7 @@ namespace Primal.Gameplay
                 {
                     if (Time.unscaledTime < cell.nextMushroomRequest) continue;
                     cell.nextMushroomRequest = Time.unscaledTime + 2;
-                    RequestMushrooms(cell.z * across + cell.x);
+                    RequestMushrooms(WireKey(cell));
                     if (++sent == 4) break;
                 }
             }
@@ -498,13 +512,13 @@ namespace Primal.Gameplay
             for (int z = z0; z <= z1; z++)
             for (int x = x0; x <= x1; x++)
             {
-                int key = z * across + x; if (cells.ContainsKey(key)) continue;
+                int key = Key(x, z); if (cells.ContainsKey(key)) continue;
                 var c = new Cell { x = x, z = z };
                 if (Distance(c, centre) < reach) cells.Add(key, c);
             }
         }
 
-        int Index(float world, float start) => Mathf.Clamp(Mathf.FloorToInt((world - start) / Chunk), 0, across - 1);
+        int Index(float world, float start) => OnPlanet ? Mathf.Clamp(Mathf.FloorToInt((world - start) / Chunk), -PlanetHalf, PlanetHalf - 1) : Mathf.Clamp(Mathf.FloorToInt((world - start) / Chunk), 0, across - 1);
 
         float Distance(Cell c, Vector3 p)
         {
@@ -525,7 +539,6 @@ namespace Primal.Gameplay
                 case 3: Discard(ref c.far); break;
                 case 4: if (!c.grass) c.grass = Grass(c); break;
                 case 5: Discard(ref c.grass); break;
-                case 6: if (c.near) RaiseMushrooms(c); break;
             }
         }
 
@@ -533,7 +546,7 @@ namespace Primal.Gameplay
         // The seed is mixed first: System.Random's first draws follow its seed almost linearly, so seeds a fixed step apart
         // (one per candidate slot) gave a sawtooth of jitter and rolls along every row, which showed as diagonal lines of scatter.
         // Baked (authored) cells keep the positions they were baked with; only procedural placement changes.
-        System.Random Rng(Cell c, int salt) => new System.Random(Mix(unchecked(env.seed * 486187739 + (c.z * across + c.x) * 16777619 + salt)));
+        System.Random Rng(Cell c, int salt) => new System.Random(Mix(unchecked(Seed * 486187739 + ChunkId(c) * 16777619 + salt)));
         static int Mix(int seed)
         {
             unchecked
@@ -545,21 +558,22 @@ namespace Primal.Gameplay
 
         float[,,] Splat(Cell c, out int resolution)
         {
+            if (OnPlanet) return PlanetSplat(c, out resolution);
             var data = terrain.terrainData; resolution = Mathf.CeilToInt(Chunk / data.size.x * data.alphamapWidth);
             int x = Mathf.Clamp(Mathf.FloorToInt(c.x * Chunk / data.size.x * data.alphamapWidth), 0, data.alphamapWidth - resolution);
             int z = Mathf.Clamp(Mathf.FloorToInt(c.z * Chunk / data.size.z * data.alphamapHeight), 0, data.alphamapHeight - resolution);
             return data.GetAlphamaps(x, z, resolution, resolution);
         }
 
-        float Height(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + origin.y;
+        float Height(float x, float z) => OnPlanet ? PlanetHeight(x, z) : terrain.SampleHeight(new Vector3(x, 0, z)) + origin.y;
 
         Item[] Grow(Cell c)
         {
-            var data = terrain.terrainData; var splat = Splat(c, out int res);
+            var data = OnPlanet ? null : terrain.terrainData; var splat = Splat(c, out int res); int chunk = ChunkId(c);
             var items = new List<Item>(); const float step = Chunk / Grid, area = step * step / 100;
             var weight = new float[13];
             // the central grassland's hand-made layout (GrasslandPlan): open land, landmark footprints, deposits, thickets...
-            var plan = GrasslandPlan.Current; float cx0 = origin.x + c.x * Chunk, cz0 = origin.z + c.z * Chunk;
+            var plan = OnPlanet ? null : GrasslandPlan.Current; float cx0 = origin.x + c.x * Chunk, cz0 = origin.z + c.z * Chunk;
             if (plan != null) plan.Overlapping(cx0, cz0, cx0 + Chunk, cz0 + Chunk, zonesHere); else zonesHere.Clear();
             for (int j = 0; j < Grid; j++)
             for (int i = 0; i < Grid; i++)
@@ -569,27 +583,27 @@ namespace Primal.Gameplay
                 // every cell draws the same numbers whether or not anything grows, so one cell never shifts the next
                 float u = (i + .1f + .8f * (float)rng.NextDouble()) / Grid, v = (j + .1f + .8f * (float)rng.NextDouble()) / Grid;
                 float roll = (float)rng.NextDouble(), pick = (float)rng.NextDouble(), size = (float)rng.NextDouble(), yaw = (float)rng.NextDouble() * 360;
-                float x = origin.x + (c.x + u) * Chunk, z = origin.z + (c.z + v) * Chunk;
-                float tx = (x - origin.x) / data.size.x, tz = (z - origin.z) / data.size.z;
-                if (tx < 0 || tx > 1 || tz < 0 || tz > 1) continue;
+                // where it stands here (x, z) and on the canonical ground (nx, nz), which every noise below reads so all machines agree
+                Spot(c, u, v, out float x, out float z, out float nx, out float nz);
+                if (!Inside(x, z)) continue;
                 float y = Height(x, z), above = y - MapPanel.SeaLevel; if (above < -.1f) continue;
                 int sx = Mathf.Min((int)(u * res), res - 1), sz = Mathf.Min((int)(v * res), res - 1);
                 // the swamp's flooded woodland: trees, reeds and roots stand in its shallow water and on its mud banks
                 float wet = splat[sz, sx, Biomes.Swamp] + splat[sz, sx, Riverbed] * (splat[sz, sx, Biomes.Swamp] > .05f ? 1 : 0); bool mud = splat[sz, sx, Riverbed] > .2f;
                 if (above < (wet > .4f ? -.1f : .45f) || mud && wet < .4f) continue;
-                float slope = data.GetSteepness(tx, tz); if (slope > 46) continue;
+                float slope = Slope(x, z); if (slope > 46) continue;
                 Mix(weight, splat, sz, sx);
                 bool meadow = plan != null && WorldRegions.At(terrain, new Vector3(x, 0, z)) == Biomes.Grassland;
                 float open = 0;
                 if ((meadow || World.Current.Generated && zonesHere.Count > 0) && Zoned(plan, x, z, out open)) continue; // a landmark stands here
                 float trees = weight[0], bushes = weight[1], rocks = weight[2];
                 // groves and glades; varied sizes come from the prototype heights and the scale roll
-                trees *= Mathf.Clamp(Mathf.PerlinNoise(x / 55 + 211, z / 55 + 97) * 3 - .6f, .1f, 1.6f);
-                bushes *= Mathf.Lerp(.4f, 1.6f, Mathf.PerlinNoise(x / 31 + 7, z / 31 + 41));
-                rocks *= Mathf.Lerp(.3f, 1.8f, Mathf.PerlinNoise(x / 47 + 91, z / 47 + 13)); // boulder fields, not an even sprinkle
+                trees *= Mathf.Clamp(Mathf.PerlinNoise(nx / 55 + 211, nz / 55 + 97) * 3 - .6f, .1f, 1.6f);
+                bushes *= Mathf.Lerp(.4f, 1.6f, Mathf.PerlinNoise(nx / 31 + 7, nz / 31 + 41));
+                rocks *= Mathf.Lerp(.3f, 1.8f, Mathf.PerlinNoise(nx / 47 + 91, nz / 47 + 13)); // boulder fields, not an even sprinkle
                 trees *= Mathf.InverseLerp(40, 30, slope) * Mathf.InverseLerp(275, 215, above);
                 // the arrival stays an open meadow: food and a few rocks close by, the first trees well out
-                float home = Mathf.Sqrt(x * x + z * z) + (Mathf.PerlinNoise(x / 23, z / 23) - .5f) * 24;
+                float home = Home(nx, nz) + (Mathf.PerlinNoise(nx / 23, nz / 23) - .5f) * 24;
                 if (home < 45) trees = 0; else if (home < 120) trees *= Mathf.InverseLerp(45, 120, home) * .8f + .2f;
                 if (home < 12) bushes = 0; else if (home < 70) bushes = Mathf.Max(bushes, .45f);
                 if (home < 16) rocks = 0;
@@ -602,18 +616,18 @@ namespace Primal.Gameplay
                     trees *= 1 - open; bushes *= 1 - .6f * open; rocks *= 1 - .8f * open; sticks *= 1 - .5f * open;
                     if (home >= 60) flint *= .6f;
                     float g = splat[sz, sx, Biomes.Grassland];
-                    flowers = g * .6f * MeadowField.Drift(x, z); // the same drifts the turf petals and meadow tint show
-                    tallGrass = g * .55f * Mathf.InverseLerp(.6f, .8f, Mathf.PerlinNoise(x / 33 + 71, z / 33 + 5)) * (1 - .6f * open);
-                    mushrooms = splat[sz, sx, Biomes.Woodland] * .35f * Mathf.PerlinNoise(x / 17 + 3, z / 17 + 9);
+                    flowers = g * .6f * MeadowField.Drift(nx, nz); // the same drifts the turf petals and meadow tint show
+                    tallGrass = g * .55f * Mathf.InverseLerp(.6f, .8f, Mathf.PerlinNoise(nx / 33 + 71, nz / 33 + 5)) * (1 - .6f * open);
+                    mushrooms = splat[sz, sx, Biomes.Woodland] * .35f * Mathf.PerlinNoise(nx / 17 + 3, nz / 17 + 9);
                     stumps = trees * .1f; logs = trees * .08f;
                     if (home < 20) flowers = tallGrass = 0;
                 }
-                float under = Mathf.Lerp(.5f, 1.5f, Mathf.PerlinNoise(x / 19 + 3, z / 19 + 77)) * (home < 20 ? 0 : 1);
+                float under = Mathf.Lerp(.5f, 1.5f, Mathf.PerlinNoise(nx / 19 + 3, nz / 19 + 77)) * (home < 20 ? 0 : 1);
                 float ferns = weight[7] * under, reeds = weight[8] * under * (1 - Mathf.InverseLerp(4, 9, above)), shrubs = weight[9] * under, cacti = weight[10];
                 float roots = wet > .4f ? .7f * wet * (1 - Mathf.InverseLerp(.6f, 1.6f, above)) : 0; // along the waterline
                 if (mud) { trees = bushes = rocks = sticks = flint = ferns = shrubs = cacti = 0; reeds = Mathf.Max(reeds, .6f); roots *= 2; }
 
-                var item = new Item { id = IdBase + (c.z * across + c.x) * PerChunk + slot, at = new Vector3(x, y, z), yaw = yaw, scale = .9f + .2f * size };
+                var item = new Item { id = IdBase + chunk * PerChunk + slot, at = new Vector3(x, y, z), yaw = Turn(c, yaw), scale = .9f + .2f * size };
                 float r = roll / area;
                 if (World.Current.Generated)
                 {
@@ -656,7 +670,7 @@ namespace Primal.Gameplay
                 // one draw either way; a modelled species is chosen by the biome underfoot
                 item.variant = Modelled(item.kind) ? (byte)EnvironmentModels.Pick(KindNames[(int)item.kind], Dominant(splat, sz, sx), item.scale, rng.Next(1000))
                     : (byte)rng.Next(prototypes[(int)item.kind].Count);
-                if (item.kind == Kind.Flower) item.variant = (byte)(MeadowField.Species(x, z) % prototypes[(int)Kind.Flower].Count); // the patch's colour, as the shaders draw it
+                if (item.kind == Kind.Flower) item.variant = (byte)(MeadowField.Species(nx, nz) % prototypes[(int)Kind.Flower].Count); // the patch's colour, as the shaders draw it
                 items.Add(item);
             }
             // Independent stream keeps deposits reproducible across every client.
@@ -665,20 +679,21 @@ namespace Primal.Gameplay
             {
                 var rock = items[n];
                 if (rock.kind != Kind.Rock || rock.scale <= .3f) continue;
-                int slot = rock.id - IdBase - (c.z * across + c.x) * PerChunk;
+                int slot = rock.id - IdBase - chunk * PerChunk;
                 var deposits = Rng(c, 2000001 + slot * 7919);
                 for (int k = 0; k < 2; k++)
                 {
                     float angle = (float)deposits.NextDouble() * Mathf.PI * 2;
                     float radius = rock.scale * 1.6f + .5f + (float)deposits.NextDouble() * .7f;
+                    angle += c.turned ? Mathf.PI : 0; // drawn on the canonical ground; this copy may lie half-turned
                     var at = rock.at + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
-                    float tx = (at.x-origin.x)/data.size.x, tz = (at.z-origin.z)/data.size.z;
-                    if (tx < 0 || tx > 1 || tz < 0 || tz > 1 || data.GetSteepness(tx,tz) > 46) continue;
+                    if (!Inside(at.x, at.z) || Slope(at.x, at.z) > 46) continue;
                     at.y = Height(at.x, at.z);
-                    int ax = Mathf.Clamp((int)((at.x-origin.x-c.x*Chunk)/Chunk*res),0,res-1);
-                    int az = Mathf.Clamp((int)((at.z-origin.z-c.z*Chunk)/Chunk*res),0,res-1);
+                    UV(c, at.x, at.z, out float du, out float dv);
+                    int ax = Mathf.Clamp((int)(du*res),0,res-1);
+                    int az = Mathf.Clamp((int)(dv*res),0,res-1);
                     if (at.y < MapPanel.SeaLevel+1.4f || splat[az,ax,Riverbed] > .2f) continue;
-                    items.Add(new Item { id = IdBase + (c.z * across + c.x) * PerChunk + Grid * Grid + slot * 2 + k, kind=Kind.Flint, at=at, scale=ResourceField.StrewnFlintScale, yaw=angle*Mathf.Rad2Deg });
+                    items.Add(new Item { id = IdBase + chunk * PerChunk + Grid * Grid + slot * 2 + k, kind=Kind.Flint, at=at, scale=ResourceField.StrewnFlintScale, yaw=angle*Mathf.Rad2Deg });
                 }
             }
             if (plan != null) foreach (int zone in zonesHere) ZoneItems(c, plan, zone, items, splat, res);
@@ -901,6 +916,7 @@ namespace Primal.Gameplay
 
         int BiomeAt(float x, float z)
         {
+            if (OnPlanet) return PlanetBiome(x, z);
             var data = terrain.terrainData;
             int ax = Mathf.Clamp((int)((x - origin.x) / data.size.x * data.alphamapWidth), 0, data.alphamapWidth - 1);
             int az = Mathf.Clamp((int)((z - origin.z) / data.size.z * data.alphamapHeight), 0, data.alphamapHeight - 1);
@@ -927,7 +943,7 @@ namespace Primal.Gameplay
                 if (water) return 3;
                 if (!Arid(here))
                 {
-                    if (WorldRegions.At(terrain, at) == Biomes.Grassland)
+                    if ((OnPlanet ? World.Current.RegionAt(at) : WorldRegions.At(terrain, at)) == Biomes.Grassland)
                     {
                         // Stable per bush, independent of scatter iteration and saved harvest state.
                         uint hash = unchecked((uint)id * 2654435761u);
@@ -944,7 +960,8 @@ namespace Primal.Gameplay
             }
             if (Arid(here) && !water) return 3;
             if (edge) return 1;
-            if (!water && (here == Biomes.Savanna || here == Biomes.Grassland && Mathf.PerlinNoise(at.x / 35, at.z / 35) > .58f)) return 2;
+            var n = Noise(at);
+            if (!water && (here == Biomes.Savanna || here == Biomes.Grassland && Mathf.PerlinNoise(n.x / 35, n.y / 35) > .58f)) return 2;
             return here == Biomes.Grassland || here == Biomes.AlpineMeadow ? 0 : -1;
         }
 
@@ -969,7 +986,7 @@ namespace Primal.Gameplay
         {
             if (c.items == null) c.items = Items(c);
             c.near = new GameObject("Chunk " + c.x + "," + c.z); c.near.transform.SetParent(transform, false);
-            int key = c.z * across + c.x;
+            if (!Claim(c)) return; // the same ground shown twice beside a fold point: its plants stand once
             for (int n = 0; n < c.items.Length; n++)
             {
                 var item = c.items[n]; int id = item.id;
@@ -1042,8 +1059,9 @@ namespace Primal.Gameplay
                 if (!strains.TryGetValue(item.id, out var strain))
                 {
                     splat ??= Splat(cell, out resolution);
-                    int x = Mathf.Clamp((int)((item.at.x - origin.x - cell.x * Chunk) / Chunk * resolution), 0, resolution - 1);
-                    int z = Mathf.Clamp((int)((item.at.z - origin.z - cell.z * Chunk) / Chunk * resolution), 0, resolution - 1);
+                    UV(cell, item.at.x, item.at.z, out float u, out float v);
+                    int x = Mathf.Clamp((int)(u * resolution), 0, resolution - 1);
+                    int z = Mathf.Clamp((int)(v * resolution), 0, resolution - 1);
                     strains[item.id] = strain = MushroomStrains.Generate(mushroomSeed, item.id, Dominant(splat, z, x));
                     if (SaveSystem.Current is SaveData save)
                     {
@@ -1059,8 +1077,11 @@ namespace Primal.Gameplay
 
         internal MushroomStrain[] MushroomCell(int key, Vector3 player)
         {
-            if (!session.HasWorldAuthority || key < 0 || key >= across * across) return null;
-            if (!cells.TryGetValue(key, out var cell)) cell = new Cell { x = key % across, z = key / across };
+            if (!session.HasWorldAuthority) return null;
+            Cell cell;
+            if (OnPlanet) { cell = Showing(key, player); if (cell == null) return null; } // a planet's cells travel by canonical chunk
+            else if (key < 0 || key >= across * across) return null;
+            else if (!cells.TryGetValue(key, out cell)) cell = new Cell { x = key % across, z = key / across };
             if (Distance(cell, player) > Mathf.Max(session.scatterInteractiveDistance, session.scatterUnloadDistance) + Chunk) return null;
             cell.items ??= Items(cell);
             ResolveMushrooms(cell);
@@ -1069,9 +1090,12 @@ namespace Primal.Gameplay
 
         internal void ApplyMushroomCell(int key, MushroomStrain[] hostStrains)
         {
-            if (session.HasWorldAuthority || hostStrains == null || !cells.TryGetValue(key, out var cell) || cell.mushrooms != null) return;
+            if (session.HasWorldAuthority || hostStrains == null) return;
+            var cell = OnPlanet ? Showing(key, null) : cells.TryGetValue(key, out var found) ? found : null;
+            if (cell == null || cell.mushrooms != null) return;
             cell.mushrooms = hostStrains;
-            if (cell.near) work.Enqueue((cell, 6));
+            // a few objects, and the chunk is already standing: queued, they waited behind every far mesh still to build
+            if (cell.near) RaiseMushrooms(cell);
         }
 
         internal bool CanonicalizeMushroom(ref ItemStack stack)
@@ -1195,6 +1219,7 @@ namespace Primal.Gameplay
             var mine = new HashSet<ResourceField.Source>(c.sources);
             field.sources.RemoveAll(mine.Contains);
             c.sources.Clear();
+            Release(c);
             Discard(ref c.near);
         }
 
@@ -1209,7 +1234,7 @@ namespace Primal.Gameplay
         GameObject FarMesh(Cell c)
         {
             var leaves = new MeshBuilder(); var rock = new MeshBuilder(); var trees = new Dictionary<Material, List<CombineInstance>>();
-            int key = c.z * across + c.x; var rng = Rng(c, 2);
+            var rng = Rng(c, 2);
             for (int n = 0; n < c.items.Length; n++)
             {
                 var item = c.items[n];
@@ -1255,14 +1280,14 @@ namespace Primal.Gameplay
                 float u=(float)rng.NextDouble(), v=(float)rng.NextDouble(), roll=(float)rng.NextDouble(), size=(float)rng.NextDouble(), yaw=(float)rng.NextDouble()*180;
                 int sx=Mathf.Min((int)(u*res),res-1), sz=Mathf.Min((int)(v*res),res-1);
                 float density=0; for(int l=0;l<Mathf.Min(splat.GetLength(2),Biomes.Count);l++) density+=splat[sz,sx,l]*Biomes.All[l].grass;
-                float x=origin.x+(c.x+u)*Chunk, z=origin.z+(c.z+v)*Chunk;
+                Spot(c, u, v, out float x, out float z, out float nx, out float nz);
                 // clumps and thin gaps rather than an even sprinkle; the mean density is unchanged
                 // the clump field is shared with the turf shader (PrimalClump), so the short grass rises into each clump
-                float patch=Mathf.SmoothStep(0,1,MeadowField.Clump(x,z)), drift=Mathf.PerlinNoise(x*.021f+7,z*.021f+63);
+                float patch=Mathf.SmoothStep(0,1,MeadowField.Clump(nx,nz)), drift=Mathf.PerlinNoise(nx*.021f+7,nz*.021f+63);
                 if(roll>=density*Chunk*Chunk/1100*Mathf.Lerp(.12f,2.1f,patch)*Mathf.Lerp(.6f,1.35f,drift)) continue;
-                if(x*x+z*z<36*36 || splat[sz,sx,Riverbed]>.15f) continue;
+                if(Home(nx,nz)<36 || splat[sz,sx,Riverbed]>.15f) continue;
                 float y=Height(x,z); if(y<MapPanel.SeaLevel+1.2f || WaterMap.Depth(new Vector3(x,y,z))>-.04f) continue;
-                if(terrain.terrainData.GetSteepness((x-origin.x)/terrain.terrainData.size.x,(z-origin.z)/terrain.terrainData.size.z)>38) continue;
+                if(Slope(x,z)>38) continue;
                 float s=(size<.28f ? Mathf.Lerp(.18f,.30f,size/.28f) : .35f+size*.45f)*env.tuftHeight*Mathf.Lerp(.75f,1.25f,patch), shade=.82f+(float)rng.NextDouble()*.24f; // narrower: wide per-tuft brightness read as speckle
                 var foot=new Color(shade,shade,shade*.9f,0);
                 var tip=new Color(shade,shade,shade*.9f,1);
@@ -1311,7 +1336,7 @@ namespace Primal.Gameplay
         /// bushes and trunks in the meadow, open on a random side so it never reads as a ring.</summary>
         void GrassSkirts(Cell c, MeshBuilder b, float[,,] splat, int res)
         {
-            if (!authoredCells.TryGetValue(c.z * across + c.x, out var authored)) return;
+            if (!authoredCells.TryGetValue(Key(c), out var authored)) return;
             var rng = Rng(c, 5); var data = terrain.terrainData;
             foreach (var item in authored)
             {

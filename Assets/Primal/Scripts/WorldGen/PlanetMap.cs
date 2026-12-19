@@ -39,7 +39,10 @@ namespace Primal.WorldGen
         static (float x, float z) Share(double x, double y, double z) { var at = shape.Locate(x, y, z); return ((float)(at.x / shape.Period), (float)(at.z / shape.Period)); }
 
         /// <summary>The whole planet between the limits, longitude 0 in the middle. Rows from the south, as textures store them.</summary>
-        public static Color32[] Mercator(WorldPlan p, PreviewMode mode, int width, int height)
+        public static Color32[] Mercator(WorldPlan p, PreviewMode mode, int width, int height) => Mercator(p, mode, width, height, out _);
+
+        /// <summary>As above, and the plan cell under every pixel (the map's own lookup, so a mask kept per cell lines up with it).</summary>
+        public static Color32[] Mercator(WorldPlan p, PreviewMode mode, int width, int height, out int[] cells)
         {
             var places = maps.GetOrAdd((long)width << 32 | (uint)height, _ =>
             {
@@ -47,11 +50,14 @@ namespace Primal.WorldGen
                 Parallel.For(0, height, y => { for (int x = 0; x < width; x++) { var d = FromMap((x + .5) / width, (y + .5) / height); made[y * width + x] = Share(d.x, d.y, d.z); } });
                 return made;
             });
-            return Draw(p, mode, places, width, height, true, y => { double z = FromMap(0, (y + .5) / height).z; return 2 * Math.PI * p.Globe / width * Math.Sqrt(1 - z * z); }, null);
+            return Draw(p, mode, places, width, height, true, y => { double z = FromMap(0, (y + .5) / height).z; return 2 * Math.PI * p.Globe / width * Math.Sqrt(1 - z * z); }, null, out cells);
         }
 
         /// <summary>The planet from outside, with a latitude and longitude in degrees facing the viewer and north up. Clear around it.</summary>
-        public static Color32[] Globe(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude)
+        public static Color32[] Globe(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude) => Globe(p, mode, size, latitude, longitude, out _);
+
+        /// <summary>As above, and the plan cell under every pixel; -1 outside the disc.</summary>
+        public static Color32[] Globe(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude, out int[] cells)
         {
             var places = new (float, float)[size * size]; var light = new float[size * size];
             double lat = latitude * Radians, lon = longitude * Radians, cl = Math.Cos(lat), sl = Math.Sin(lat), co = Math.Cos(lon), so = Math.Sin(lon);
@@ -63,12 +69,53 @@ namespace Primal.WorldGen
                     places[k] = Share(-so * gx - sl * co * gy + cl * co * d, co * gx - sl * so * gy + cl * so * d, cl * gy + sl * d); light[k] = (float)(.4 + .6 * Math.Sqrt(d));
                 }
             });
-            return Draw(p, mode, places, size, size, false, _ => 2 * p.Globe / size, light);
+            return Draw(p, mode, places, size, size, false, _ => 2 * p.Globe / size, light, out cells);
         }
 
-        static Color32[] Draw(WorldPlan p, PreviewMode mode, (float x, float z)[] places, int width, int height, bool wraps, Func<int, double> metresPerPixel, float[] light)
+        // The globe above finds each pixel's place by search, which is too slow to redraw while someone turns the planet. This one looks
+        // places up in a table of the whole sphere by longitude and latitude, made once (the surface has the same shape at every size).
+        const int TurnW = 1024, TurnH = 512;
+        static (float x, float z)[] turnTable; static readonly object turnLock = new object();
+
+        /// <summary>Makes the table behind <see cref="GlobeTurning"/>. Takes a few seconds the first time; safe on any thread and to call again.</summary>
+        public static void Warm() => Turning();
+
+        static (float x, float z)[] Turning()
         {
-            var cells = new int[places.Length]; double period = p.Surface.Period; var pixels = new Color32[places.Length];
+            lock (turnLock)
+            {
+                if (turnTable != null) return turnTable;
+                var made = new (float, float)[TurnW * TurnH];
+                Parallel.For(0, TurnH, y =>
+                {
+                    double lat = ((y + .5) / TurnH - .5) * Math.PI, c = Math.Cos(lat), s = Math.Sin(lat);
+                    for (int x = 0; x < TurnW; x++) { double lon = ((x + .5) / TurnW - .5) * 2 * Math.PI; made[y * TurnW + x] = Share(c * Math.Cos(lon), c * Math.Sin(lon), s); }
+                });
+                return turnTable = made;
+            }
+        }
+
+        /// <summary>The planet from outside as <see cref="Globe"/> draws it, quick enough to redraw as it is turned; places are those of a 1024 × 512 grid of the sphere.</summary>
+        public static Color32[] GlobeTurning(WorldPlan p, PreviewMode mode, int size, double latitude, double longitude)
+        {
+            var table = Turning(); var places = new (float, float)[size * size]; var light = new float[size * size];
+            double lat = latitude * Radians, lon = longitude * Radians, cl = Math.Cos(lat), sl = Math.Sin(lat), co = Math.Cos(lon), so = Math.Sin(lon);
+            Parallel.For(0, size, y =>
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    double gx = (x + .5) / size * 2 - 1, gy = (y + .5) / size * 2 - 1, d = 1 - gx * gx - gy * gy; int k = y * size + x; if (d <= 0) { light[k] = -1; continue; } d = Math.Sqrt(d);
+                    double dx = -so * gx - sl * co * gy + cl * co * d, dy = co * gx - sl * so * gy + cl * so * d, dz = cl * gy + sl * d;
+                    int column = Math.Min(TurnW - 1, (int)((Math.Atan2(dy, dx) / (2 * Math.PI) + .5) * TurnW)), row = Math.Min(TurnH - 1, (int)((Math.Asin(Math.Max(-1, Math.Min(1, dz))) / Math.PI + .5) * TurnH));
+                    places[k] = table[row * TurnW + column]; light[k] = (float)(.4 + .6 * Math.Sqrt(d));
+                }
+            });
+            return Draw(p, mode, places, size, size, false, _ => 2 * p.Globe / size, light, out _);
+        }
+
+        static Color32[] Draw(WorldPlan p, PreviewMode mode, (float x, float z)[] places, int width, int height, bool wraps, Func<int, double> metresPerPixel, float[] light, out int[] cellsOut)
+        {
+            var cells = cellsOut = new int[places.Length]; double period = p.Surface.Period; var pixels = new Color32[places.Length];
             Parallel.For(0, height, y => { for (int k = y * width; k < (y + 1) * width; k++) cells[k] = light != null && light[k] < 0 ? -1 : p.Index(places[k].x * period, places[k].z * period); });
             Parallel.For(0, height, y =>
             {

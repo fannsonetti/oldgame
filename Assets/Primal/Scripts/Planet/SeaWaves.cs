@@ -34,6 +34,10 @@ namespace Primal.Planet
             for (int k = 0; k < run.Length; k++) sum += Tall[k] * Mathf.Sin(Vector3.Dot(run[k], solid) - Turned(k, time)); return sum * strength;
         }
 
+        /// <summary>The same waves for the water shader: each one's direction and number with its angle now, and their heights.</summary>
+        public void Upload(Vector4[] waves, double time) { for (int k = 0; k < run.Length; k++) waves[k] = new Vector4(run[k].x, run[k].y, run[k].z, Turned(k, time)); }
+        public static Vector4 Heights => new Vector4(Tall[0], Tall[1], Tall[2], Tall[3]);
+
         // The angle is brought under one turn before it becomes a float, or waves would stutter after some hours.
         float Turned(int k, double time) { double a = pace[k] * time - first[k]; return (float)(a - Math.Floor(a / (2 * Math.PI)) * 2 * Math.PI); }
 

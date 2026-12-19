@@ -46,31 +46,36 @@ namespace Primal.Gameplay
                 {
                     int Count(int n) { n = Mathf.Clamp(n - at, 0, Page); w.Write((ushort)n); return n; }
                     w.Write(first);
-                    for (int i = 0, n = Count(so.Count); i < n; i++) { w.Write(so[at + i].x); w.Write(so[at + i].y); }
+                    for (int i = 0, n = Count(so.Count); i < n; i++) { var cell = Sent(so[at + i]); w.Write(cell.x); w.Write(cell.y); }
                     for (int i = 0, n = Count(co.Count); i < n; i++) w.Write(co[at + i]);
                     for (int i = 0, n = Count(ws.Count); i < n; i++) { w.Write(ws[at + i]); w.Write(taken.ContainsKey(ws[at + i])); }
-                    for (int i = 0, n = Count(s.Count); i < n; i++) { var r = s[at + i]; w.Write(r.x); w.Write(r.z); w.Write(r.moisture); }
+                    for (int i = 0, n = Count(s.Count); i < n; i++) { var r = s[at + i]; var cell = Sent(new Vector2Int(r.x, r.z)); w.Write(cell.x); w.Write(cell.y); w.Write(r.moisture); }
                     for (int i = 0, n = Count(c.Count); i < n; i++)
                     {
                         var r = c[at + i];
-                        w.Write(r.id); w.Write((byte)r.kind); w.Write(r.x); w.Write(r.z); w.Write(r.yaw); w.Write(r.growth); w.Write(r.thirst); w.Write(r.dead);
+                        var p = World.Current.Send(new Vector3(r.x, 0, r.z), out bool turned);
+                        w.Write(r.id); w.Write((byte)r.kind); w.Write(p.x); w.Write(p.z); w.Write(HalfTurn.Yaw(r.yaw, turned)); w.Write(r.growth); w.Write(r.thirst); w.Write(r.dead);
                     }
                 });
             }
             return pages;
         }
 
+        // soil cells travel as the cells of the canonical ground (see World.Send); the same numbers with one origin
+        static Vector2Int Sent(Vector2Int cell) => World.Current.Endless ? CellOf(World.Current.Send(CentreOf(cell.x, cell.y), out _)) : cell;
+        static Vector2Int Arrived(Vector2Int cell) => World.Current.Endless ? CellOf(World.Current.Receive(CentreOf(cell.x, cell.y), out _)) : cell;
+
         /// <summary>Guests: one page from the host.</summary>
         public void Apply(BinaryReader r)
         {
             if (Authority) return;
             if (r.ReadBoolean()) { soil.Clear(); crops.Clear(); planted.Clear(); taken.Clear(); save.soil.Clear(); save.crops.Clear(); save.wild.Clear(); }
-            for (int n = r.ReadUInt16(); n > 0; n--) soil.Remove(new Vector2Int(r.ReadInt32(), r.ReadInt32()));
+            for (int n = r.ReadUInt16(); n > 0; n--) soil.Remove(Arrived(new Vector2Int(r.ReadInt32(), r.ReadInt32())));
             for (int n = r.ReadUInt16(); n > 0; n--) if (crops.TryGetValue(r.ReadUInt32(), out var c)) Remove(c);
             for (int n = r.ReadUInt16(); n > 0; n--) { long key = r.ReadInt64(); if (r.ReadBoolean()) taken[key] = new WildTaken { key = key }; else taken.Remove(key); }
             for (int n = r.ReadUInt16(); n > 0; n--)
             {
-                var cell = new Vector2Int(r.ReadInt32(), r.ReadInt32());
+                var cell = Arrived(new Vector2Int(r.ReadInt32(), r.ReadInt32()));
                 if (!soil.TryGetValue(cell, out var s)) soil[cell] = s = new SoilRecord { x = cell.x, z = cell.y };
                 s.moisture = Mathf.Clamp01(r.ReadSingle());
             }
@@ -78,7 +83,7 @@ namespace Primal.Gameplay
             {
                 uint id = r.ReadUInt32(); bool known = crops.TryGetValue(id, out var c);
                 if (!known) c = new CropRecord { id = id };
-                c.kind = (CropKind)r.ReadByte(); c.x = r.ReadSingle(); c.z = r.ReadSingle(); c.yaw = r.ReadSingle();
+                c.kind = (CropKind)r.ReadByte(); var p = World.Current.Receive(new Vector3(r.ReadSingle(), 0, r.ReadSingle()), out bool turned); c.x = p.x; c.z = p.z; c.yaw = HalfTurn.Yaw(r.ReadSingle(), turned);
                 c.growth = r.ReadSingle(); c.thirst = r.ReadSingle(); c.dead = r.ReadBoolean();
                 if (!known && c.Def != null && Finite(c.x + c.z)) { crops[id] = c; Index(c); }
             }

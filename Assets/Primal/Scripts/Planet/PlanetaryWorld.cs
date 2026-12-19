@@ -11,6 +11,7 @@ namespace Primal.Planet
     {
         readonly PlanetWorld planet;
         public PlanetaryWorld(PlanetWorld planet) { this.planet = planet; }
+        public PlanetWorld Planet => planet;
 
         public override byte[] Regions => null;
         public override GrasslandPlan Features => null;
@@ -54,6 +55,21 @@ namespace Primal.Planet
         }
         public override void Stamp(SaveData save) => PlanetRecords.Stamp(save, this);
 
+        // ------------------------------------------------------------------ sent positions
+        public override Vector3 Send(Vector3 local, out bool turned)
+        {
+            turned = false; var frame = FrameNear(local); if (frame == null) return local;
+            var c = frame.Canonical(local, 0); turned = Half(c.yaw); return new Vector3((float)c.x, local.y, (float)c.z);
+        }
+        public override Vector3 Receive(Vector3 sent, Vector3 near, out bool turned)
+        {
+            turned = false; var frame = FrameNear(near);
+            if (frame == null || !(Mathf.Abs(sent.x) < 1e7f && Mathf.Abs(sent.z) < 1e7f)) return sent; // garbage, NaN included: left as it came, for the caller's checks
+            var to = frame.Local(new Place { x = sent.x, z = sent.z, y = sent.y }, near, out float yaw); turned = Half(yaw); return to;
+        }
+        public override float Apart(Vector3 a, Vector3 b) => planet ? (float)planet.Surface.Distance(a.x, a.z, b.x, b.z) : base.Apart(a, b);
+        static bool Half(float yaw) => yaw > 90 && yaw < 270;
+
         /// <summary>The frame of the region a point lies in, or of the nearest region's when it lies beyond them all (it came round the planet).</summary>
         PlanetFrame FrameNear(Vector3 at)
         {
@@ -72,6 +88,7 @@ namespace Primal.Planet
             p = region.Frame.Plane(at); return true;
         }
 
+        public override float SeaAt(Vector3 at) => planet ? planet.SeaAt(at) : base.SeaAt(at);
         public override bool TryWater(float x, float z, out float level, out float speed, out bool open)
         {
             level = speed = 0; open = false; var at = new Vector3(x, 0, z); var region = planet ? planet.RegionAt(at) : null; if (region == null) return false;

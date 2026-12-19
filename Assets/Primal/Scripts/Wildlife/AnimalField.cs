@@ -16,10 +16,12 @@ namespace Primal.Gameplay
         public Vector3 position, home; public float heading, wool = -1; public int tint;
         /// <summary>On a planet, where this lies (see Planet.PlanetRecords); empty elsewhere.</summary>
         public Primal.Planet.Place place;
+        /// <summary>On a planet, the canonical tile whose quota it belongs to; -1 elsewhere.</summary>
+        public int tile = -1;
         public AnimalAnatomy.RegionState[] regions;
     }
 
-    public sealed class AnimalField : MonoBehaviour
+    public sealed partial class AnimalField : MonoBehaviour
     {
         public const int CorpseIds = 100000; // source ids no gathered thing uses
         public readonly List<Animal> animals = new List<Animal>();
@@ -49,6 +51,7 @@ namespace Primal.Gameplay
             species = (kinds ?? Resources.LoadAll<AnimalSpecies>("Wildlife")).Where(s => s && s.prefab).OrderBy(s => s.networkId).ToArray();
             water = new WaterMap(owner.environment);
             field.Used += Butchered;
+            BeginPlanet();
             var save = SaveSystem.Current;
             if (save != null && !save.remote) Restore(save.animals);
         }
@@ -70,7 +73,9 @@ namespace Primal.Gameplay
                 if (a.dead) { FollowCarcass(a); continue; }
                 if (authority) Simulate(a, dt); else Mirror(a, dt);
             }
-            if (!authority || !populate) return;
+            if (!authority) return;
+            if (OnPlanet) { Tend(); return; } // per tile, near players only
+            if (!populate) return;
             foreach (var kind in species)
             {
                 if (!stock.TryGetValue(kind, out var s)) stock[kind] = s = new Stock();
@@ -329,7 +334,7 @@ namespace Primal.Gameplay
             a.anatomy.Tick(dt);
             if (a.anatomy.Dead) { Die(a, -1, default, default); return; } // bled out
             var brain = a.brain;
-            if (Nearest(at, out _, out float distance) && distance > a.species.population.leftBehind && Random.value < .1f && Settle(a.species, out var fresh, true))
+            if (!OnPlanet && Nearest(at, out _, out float distance) && distance > a.species.population.leftBehind && Random.value < .1f && Settle(a.species, out var fresh, true))
             {
                 if (a.pack != 0) Gather(a, fresh);
                 else { a.transform.position = a.home = fresh; brain.ResetEncounter(); }
@@ -718,7 +723,8 @@ namespace Primal.Gameplay
             foreach (var a in animals)
                 if (a && !a.dead)
                     list.Add(new AnimalRecord { species = a.species.displayName, id = a.id, pack = a.pack, position = a.transform.position, home = a.home,
-                        heading = a.heading, wool = a.wool, tint = a.woolTint, regions = a.anatomy.Save() });
+                        heading = a.heading, wool = a.wool, tint = a.woolTint, regions = a.anatomy.Save(), tile = a.tile });
+            if (OnPlanet) CaptureSleeping(list);
             return list;
         }
 
@@ -749,6 +755,8 @@ namespace Primal.Gameplay
             {
                 var kind = r != null ? Species(r.species) : null;
                 if (!kind || Find(r.id) || float.IsNaN(r.position.sqrMagnitude + r.home.sqrMagnitude + r.heading + r.wool)) continue;
+                nextId = Mathf.Max(nextId, r.id + 1); nextPack = Mathf.Max(nextPack, r.pack);
+                if (OnPlanet) { Store(r); continue; }
                 var a = Add(r.id, kind, r.position, r.heading);
                 a.home = r.home; a.pack = r.pack; a.anatomy.Load(r.regions);
                 if (kind.wool.Grows) { a.wool = Mathf.Clamp01(r.wool); a.woolTint = r.tint & 0xFFFFFF; a.ShowWool(); }
@@ -760,16 +768,19 @@ namespace Primal.Gameplay
 
         // ------------------------------------------------------------------ shared world
 
-        public void Write(BinaryWriter w)
+        public void Write(BinaryWriter w) => Write(w, null);
+
+        /// <summary>The animals <paramref name="shown"/> (by position; all when null), where every machine understands them (see World.Send).</summary>
+        public void Write(BinaryWriter w, System.Func<Vector3, bool> shown)
         {
-            int count = Mathf.Min(255, animals.Count(a => a)); w.Write((byte)count);
+            int count = Mathf.Min(255, animals.Count(a => a && (shown == null || shown(a.transform.position)))); w.Write((byte)count);
             foreach (var a in animals)
             {
-                if (!a || count-- <= 0) continue;
-                var p = a.transform.position; var m = a.motion;
+                if (!a || shown != null && !shown(a.transform.position) || count-- <= 0) continue;
+                var p = World.Current.Send(a.transform.position, out bool turned); var m = a.motion;
                 w.Write(a.id); w.Write(a.species.networkId); w.Write((byte)m.activity);
                 w.Write((byte)((a.dead ? 1 : 0) | (m.run ? 2 : 0) | (m.downed ? 4 : 0)));
-                w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write(a.heading); w.Write(m.speed); w.Write((byte)Mathf.RoundToInt(m.injury * 100));
+                w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write(HalfTurn.Yaw(a.heading, turned)); w.Write(m.speed); w.Write((byte)Mathf.RoundToInt(m.injury * 100));
                 // the fleece: growth (255 none) and colour
                 w.Write((byte)(a.wool < 0 ? 255 : Mathf.RoundToInt(Mathf.Clamp01(a.wool) * 250))); w.Write((byte)(a.woolTint >> 16)); w.Write((byte)(a.woolTint >> 8)); w.Write((byte)a.woolTint);
             }
@@ -789,8 +800,10 @@ namespace Primal.Gameplay
                 float check = p.sqrMagnitude + yaw + speed;
                 var type = System.Array.Find(species, s => s.networkId == kind);
                 if (!type || activity > AnimalActivity.LegBite || float.IsNaN(check) || float.IsInfinity(check)) continue;
+                var known = Find(id); // beside its own copy, if this machine has one, so that it walks on smoothly
+                p = known ? World.Current.Receive(p, known.transform.position, out bool turned) : World.Current.Receive(p, out turned); yaw = HalfTurn.Yaw(yaw, turned);
                 seen.Add(id);
-                var a = Find(id) ?? Add(id, type, p, yaw);
+                var a = known ? known : Add(id, type, p, yaw);
                 a.missing = 0;
                 a.wool = grown == 255 ? -1 : grown / 250f; a.woolTint = tint; a.ShowWool();
                 if (a.dead) continue;

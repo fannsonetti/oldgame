@@ -328,6 +328,9 @@ namespace Primal.Gameplay
         }
         static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
 
+        /// <summary>Where a landmark stands when whole.</summary>
+        public bool TryHome(int id, out Vector3 home) { home = entries.TryGetValue(id, out var e) ? e.home : default; return e != null; }
+
         /// <summary>The landmark stands again, whole, at <paramref name="dx"/>, <paramref name="dz"/> from home. Host and guests alike.</summary>
         public void Regrow(int id, float dx, float dz)
         {

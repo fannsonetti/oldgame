@@ -2,7 +2,7 @@
 
 **This is the primary roadmap.** Read it before changing planet code. Other agents work from it; keep it current when a step lands.
 
-Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Step 5 (canonical messages) is the next pending step. No commit after `35adb30` implements it in this checkout. Steps 6 to 11 are pending.
+Status: **approved on 2026-12-17, in progress.** Confirmed by commit history: steps 1 to 4 are done. Step 1 is `b5032d0`, step 2 `a5252fd`, step 3 `85024ed`, step 4 `35adb30`. The step 4 tip is on `origin/dagsi/planet-integration` and in local `main`. Steps 5 (canonical messages) and 6 (scatter per tile) are commit `48b75fc` on `dagsi/planet-messages` (from `origin/main` `ff657ea`), pushed, in PR #12. Step 7 (animals by tile) is `9158a87` on the same branch, also in PR #12. Steps 8 (final ground and water) and 9 (map on M) are implemented and checked on the same branch, also in PR #12. See section 10 for all five. Step 10 (Create World previews) is implemented in the working tree, checked in the menu, not committed. Step 11 is pending.
 
 The integration is being done by another agent on a separate computer. Its unpublished work is not in this checkout. Confirmed, experimental, planned and unverified items are labelled in sections 7 to 10. The orbital view is experimental work outside the 11 steps (section 9).
 
@@ -116,11 +116,11 @@ Scene routing is in `MenuController.SceneOf` (line 35): a planet save goes to `G
 
 Three systems are separate. Do not conflate them.
 
-1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10 covers planet previews. Does not use `PlanetMap` yet.
-2. **In-game Mercator map** (`MapPanel`, `Gameplay/MapPanel.cs`). Step 9. Does not use `PlanetMap` yet.
+1. **Create World globe preview** (`WorldPreview`, `Menu/WorldPreview.cs`). Menu only. Step 10: a Looping Planet gets the ten sliders and a preview drawn by `PlanetMap` (a globe turned by dragging, or a Mercator map; the four views Natural, Elevation, Biomes, Temperature), with land, sea and lake shares and the area in km². A bounded Procedural world keeps its flat preview. The globe uses `PlanetMap.GlobeTurning`, a lookup in a 1024 × 512 table made once, so it redraws while turned (the in-game polar pages still use `PlanetMap.Globe`).
+2. **In-game Mercator map** (`MapPanel`, `Gameplay/MapPanel.cs`). Step 9: on a planet its pages come from `PlanetMap` (`MapPanelPlanet.cs`).
 3. **Orbital rendering** (`OrbitalView`, `PlanetGlobe`, `OrbitalAltitude`). Runtime view of the planet from above. Experimental.
 
-`PlanetMap` (`WorldGen/PlanetMap.cs`) is projection and colour code. Its only caller is the editor check tool `Editor/Checks/PlanetPictures.cs`. The earlier statement that `PlanetMap` "draws the globe" for orbital view was wrong and is removed.
+`PlanetMap` (`WorldGen/PlanetMap.cs`) is projection and colour code. Its callers are the map on M and the editor check tool `Editor/Checks/PlanetPictures.cs`. The earlier statement that `PlanetMap` "draws the globe" for orbital view was wrong and is removed.
 
 **How the orbital view works (confirmed in code, not visually approved).** `OrbitalView.LateUpdate` measures height above the ground under the player, smoothed. It derives `Blend` and `Space` from `OrbitalAltitude`, and decides `GlobeShown` and `TilesShown`. `PlanetGlobe` is always a sphere; only a flat middle around the player is drawn, shrinking to nothing between `BlendStart` and `SpaceStart`. The far ground and flat sea are hidden while the globe shows, and the player camera's far plane is raised. `F9` starts a debug flight that moves the player's own body.
 
@@ -140,7 +140,7 @@ Three systems are separate. Do not conflate them.
 
 ## 10. Outstanding multiplayer migration (before retiring `PlanetPrototype`)
 
-Confirmed: shared planets still open in `PlanetPrototype` (`SceneOf` with `Together`). The following live there or depend on it, and must move into `GamePlanet` (step 5, plus the parts of steps 2 and 4 that are solo-only today):
+Before step 5, shared planets opened in `PlanetPrototype` (`SceneOf` with `Together`). The following live there or depend on it, and must move into `GamePlanet` (step 5, plus the parts of steps 2 and 4 that are solo-only today):
 
 - `PlanetSession` (shared world, `StateFile` in `PlanetPrototype.Folder`), `PlanetTogether`, `LocalLobby` hooks, `PlanetTrials`, `PlanetMenuTrial`.
 - `PlanetPrototype.Settings()` and `Begin` (the `procedural` option and the trial and host/guest options). These depend on `PlanetPrototype.Option(...)` and `Folder`.
@@ -151,6 +151,85 @@ Requirements before retirement:
 2. `OrbitalView` and `PlanetRecords.Restore` run on the shared path too (unverified whether they are needed there; check before deciding).
 3. `PlanetTrials` and `PlanetMenuTrial` are updated to the new scene and keep their checks.
 4. `PlanetPrototype.unity` is deleted only after 1 to 3 and an explicit approval. Do not rename it into `GamePlanet`.
+
+### Step 5 as implemented (2026-12-18, branch `dagsi/planet-messages`)
+
+- **Routing:** `MenuController.SceneOf` opens every planet, alone or shared, in `GamePlanet`. `PlanetPrototype` only stands in when `GamePlanet` is not built. The shared path therefore runs all of `PlanetScene` (seed build, `PlanetRecords.Restore` from the host's save copy, camp and spawn, `OrbitalView`).
+- **Sharing is the game's `SharedWorld`, not the prototype's `PlanetSession`.** This replaces requirement 1's "run `PlanetSession`". `PlanetSession`'s interest rules were carried over in simpler form.
+- **One region per machine** (user's choice). `PlanetWorld.Shared` makes every machine keep one region round its own player. `PlanetScene` registers the other players' bodies (`AddBody`/`Forget`), and the host streams ground round all of them. `PlanetWorld.KeepsRegion` makes a teleport (`Send`) in the game scene keep that region and recentre by an ordinary origin move.
+- **Wire format:** `World.Send`/`Receive` (identity on the preset map, so the bytes are unchanged), `HalfTurn`, `World.Outgoing`/`Incoming` (rigid moves for records), and `World.Beside` (a sent point is placed beside the player nearest it). On a planet, the three floats of a point are the canonical x, height and z. Float precision is a few millimetres at tens of kilometres.
+- **Converted messages:** player state (position, heading and motion directions, gather point), shots, throws, hits and their reports, animal blows, resource uses, item and log drops, item spawns, timber rests, landmark regrowth, building operations and states (`BuildOp`, `BuildingRecord`), food operations and states (`FoodOp`, `FoodRecord`, including its loose points), farm requests and pages (soil cells by canonical cell, crops by place), and the animal stream.
+- **Interest:** on a planet, players more than 780 m apart hear each other's state every 0.5 s. Each player hears only the animals within 300 m of them. The preset map is unchanged.
+- **Separate fix:** the orbital shaders (`Primal/Orbital Surface`, `Primal/Orbital Atmosphere`) are now always included in builds. Without this, any build of `GamePlanet` threw in `PlanetScene.Awake`.
+- **Validated:** `PlanetSharedTrial` (`-locallobby NAME -sharedtrial RUN -out FOLDER`, built by *PRIMAL/World/Build Shared Planet Trial*) ran five programs through the real menu into `GamePlanet`, standing on both sides of the z = Period/2 seam.
+  - Each saw the other four at their canonical places, beside them and facing the right way on the half-turned copy.
+  - The host had ground under every guest.
+  - Stones dropped by the host and by a guest on the turned side were found by place and heading. They were found again after everyone crossed the seam and after a forced origin move.
+  - Result: 65 and 4 × 52 checks, no failures. On the preset map, building operations write the same bytes as before.
+- **Not yet covered:** joining a running planet (`SendJoinState` replays history in canonical form, but this is untested); weather and mushroom messages (none carries a position); wild-plant keys in farm pages (planet farming waits for step 8).
+- **Still to do for retirement:** `PlanetMenuTrial` and `PlanetTogether` still drive the prototype. With the new routing, `PlanetMenuTrial`'s checks would now land in `GamePlanet`, so they must be moved to `PlanetSharedTrial` or rewritten (requirement 3). `PlanetSession` is unused by the game scene.
+
+### Step 6 as implemented (2026-12-18, branch `dagsi/planet-messages`)
+
+- **One `WorldScatter`, with a planet mode** (`Gameplay/WorldScatterPlanet.cs`, a partial of the same class). `GameplaySession` starts it with `BeginPlanet` when the world is a `PlanetaryWorld`. The preset map keeps its terrain path.
+- **Stable ids:** on a planet, the 64 m chunk grid is local to the player's frame. It is aligned to the region's bay, moves with origin moves, and is never rebuilt. Each local chunk finds the canonical chunk it shows (`canon = cz × Period/64 + cx`, and whether it is half-turned) from its centre. Ids, random draws, noise, the distance to the camp and the biome all come from the canonical chunk and canonical coordinates. The same plant therefore has the same id and the same canonical place on every machine, on every lap and after every origin move. The id layout (`IdBase` + chunk × 512 + slot, clusters at `ClusterIdBase`) is unchanged and fits planets up to 128 km² (about 32k chunks).
+- **Biome data:** what grows comes from the planet's own ground (`Ground.Height`/`Paint` at canonical points, a 16 × 16 weight map per chunk). Height and slope come from `World.GroundAt`. There are no authored regions and no meadow plans on a planet.
+- **Sharing:** uses travel by id as before. Mushroom strains are requested and sent by canonical chunk (`WireKey`). Gathered plants are remembered by canonical place to the decimetre. Bush removal on a planet is by id only. `ResourceField`'s origin move skips the scatter's sources, which move with their chunks.
+- **The planet's stand-in trees** (`PlanetRegion` cylinders) are off in `GamePlanet` (`PlanetWorld.StandIns = false`). The prototype keeps them.
+- **Separate fix:** strains that reach a guest for a chunk already standing now place their mushrooms at once. Before, the job waited behind every queued far mesh (about 270 jobs on a planet), so guests showed mushrooms late. This also applies on the preset map.
+- **Validated:**
+  - `PlanetSharedTrial` now also compares every machine's scattered sources within 90 m of the seam by id and canonical place. It ran with five programs: 86 sources, all present on every machine, same ids, 0 m apart, same kinds.
+  - p2, on the half-turned side, picked up a scattered stick, flint or stone, and it was gone on every machine.
+  - Result: 77 and 4 × 57 checks, no failures.
+  - On the preset map, the scatter round the spawn (878 sources and 1491 objects: ids, kinds, positions, headings, sizes) is byte-identical to the committed code.
+- **Known limitations:**
+  - Dense grass (`DenseGrass`) is not on planets yet.
+  - Beside a fold point, where the same ground shows twice, its plants stand only on the first copy raised.
+  - The far mesh and the grass use the same canonical placement, but have not been checked, on screen or across machines.
+
+### Step 7 as implemented (2026-12-18, branch `dagsi/planet-messages`)
+
+- **Planets only.** The host keeps animals per canonical 128 m tile (`Wildlife/AnimalFieldPlanet.cs`, a partial of `AnimalField`). Guests mirror the host as before. The preset map keeps its per-species counts round the players.
+- **Quotas:** each tile holds whole groups of each species. The groups are drawn from the planet's seed, the tile and the species, so they are the same on every run. The species' biome rule is taken at the tile's centre. Quotas are sized so that the tiles within 200 m of one player hold about the species' `count`.
+- **Near players only:**
+  - Every second, sleeping animals within 200 m of a player wake.
+  - Tiles whose centre is within 200 m are stocked: at once the first time, after that by the species' `respawnSeconds`. New animals appear on dry ground of their biome, beyond `spawnMin` of everyone.
+  - An animal more than 320 m from every player sleeps. Guests are sent only animals within 300 m, so they never see one vanish.
+  - The preset map's "left behind, move up" does not run on planets.
+- **Remembered (user's choice):** a sleeping animal is an `AnimalRecord` with its canonical place, wounds, fleece, pack and home tile (new `tile` field), kept under the tile it lies in. It wakes at the copy of its place nearest the player who comes. Saves hold the sleeping animals too, and the tiles stocked so far (`PlanetState.animalTiles`). A hunted-out tile therefore refills on its timer, not on reload.
+- **Seams:** animals walk in the local frame, whose ground runs on across seams.
+- **Validated:**
+  - `PlanetAnimalTrial` (alone, in `GamePlanet`), 23 checks, no failures:
+    - 50 animals round a lone player.
+    - Sent 2.1 km away, all 50 slept and others lived there. Back again, all 48 within waking reach came back within 5 cm of where they slept, with the same wounds and fleece, and nothing new was stocked over them.
+    - A herd of four sheep crossed the z = Period/2 seam without a jump (0.2 m per frame at most) and kept together. It slept, then woke exactly where it slept (0.000 m) at the copy beside a player standing on the other side.
+  - Save: 4 awake and 67 sleeping animals were captured. After a save round trip and stamping, every sleeping animal's place was within 0.1 mm, and every home tile was kept.
+  - `PlanetSharedTrial` (five programs) now also drives a herd across the seam on the host. Every guest saw all four sheep where the host had them, at most 0.17 m off. Result: 84 and 4 × 59 checks, no failures.
+  - Preset map: no animal sleeps, and each species fills to its count as before.
+- **Fixed on the way:** waking first went by the tile's centre, so an animal 148 m from a player stayed asleep because its tile's centre was 229 m away. Waking now goes by each animal's own distance.
+- **Not covered:**
+  - Reloading a planet save with sleeping animals has not been run end to end. It uses the same store as falling asleep.
+  - Animals don't move, breed or die while asleep.
+  - A pack split by the 320 m line sleeps in parts.
+
+### Step 8 as implemented
+
+- **Materials.** `PlanetScene` holds the game's own terrain, ocean, fresh water and ice materials and gives them to `PlanetWorld`. Without them (`PlanetPrototype`) the old plain ground is used and nothing freezes. Saving `GamePlanet` also wrote the `orbital` defaults into the scene, so later changes to `OrbitalAltitude.Default` must be made there too.
+- **Ground.** Each tile has five control maps (one point per 4 m, shared edges, also across the fold) and, where there is fresh water, its own 1 m water map, handed to the shared terrain material by a property block. Steep ground is cliff, shores are sand, river beds and damp banks are the preset map's.
+- **Patterns.** `_PrimalPlane` ties ground and water patterns to the planet's plane, so they stay put when the origin moves. It is zero on other worlds, which means world positions as before.
+- **Depth.** `PlanetSea` keeps a 1024 m square of ground heights on the graphics card, filled as tiles arrive. Water within 200 m of the player takes its colour and clarity from it, further water from the sea sheet's own points.
+- **Waves** are raised in the water shader from the same formula as `SeaWaves.Height`. The underwater view follows them (`World.SeaAt`).
+- **Ice.** `PlanetGround.Frozen` decides: the plan's sea ice, and rivers and lakes below temperature 52 of 255. Near the player it is a solid sheet that can be walked on; far sea ice is drawn on the sea sheet, and the orbital globe shows it.
+- **Checked** (`PlanetLookTrial`, 16 and 64 km2): shader heights match the ground to 0.01 m, also after an origin move; the player stands dry on sea and river ice; a coast, river, underwater view and ice were looked at.
+- **Cost.** Building a tile in the background takes about 33 ms, or 81 ms with fresh water (editor, not compared with the old code).
+- **Not covered:** dense grass; animals and other systems that ask `GroundAt` get the bed under ice, not the ice; frozen rivers feel 13 C because the temperature system does not read the planet's climate; frame rate was not measured.
+
+### Step 9 as implemented
+
+- Three pages from `PlanetMap` (Mercator to 80 degrees, and one above each pole), looked up in the plan's cells. The explored map is one byte per cell, kept per player. M opens it; Left/Right or Q/E turn the page.
+- **Checked** (`PlanetLookTrial`): the marker lies on the player's own land near both poles and at longitudes 0 and 180, the arrow is within 1 m of the line of sight after 70 to 220 m, all pages turn, and a 120 m walk uncovers more of the map.
+- **Checked** (`PlanetSharedTrial`, five programs): each player's map marks their own place on both sides of the seam. With `-mapkeys` the host also checks M, Left, Right, Q and E as window key messages.
+- **Not covered:** an explored map reloaded from a planet save.
 
 ## 11. Branches and implementation status
 

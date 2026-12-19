@@ -41,11 +41,16 @@ Shader "Primal/PS1 Water"
             float _DepthRange, _ShoreFade, _Texels, _Flow, _Falls, _FogScale, _Mask;
             sampler2D _PrimalGround; float4 _PrimalGroundRect, _PrimalGroundScale; // terrain heightmap, bound by WaterMap.BindGround
 
-            struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float2 flow : TEXCOORD1; float4 color : COLOR; };
+            // On a planet (Primal.Planet.PlanetSea; all zero elsewhere): the heights round the player, which wrap round, and the sea's waves.
+            sampler2D _PlanetGround; float4 _PlanetGroundPlace, _PlanetGroundScale; // place: origin xz, player xz; scale: range, lowest, texels, reach (zero = no planet)
+            float4 _PlanetWaves[4], _PlanetWaveHeights, _PrimalPlane; float _Waves;
+
+            // on a planet uv = metres of still water and ice (1), solid = a point of the globe and the waves' strength there
+            struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float2 flow : TEXCOORD1; float4 solid : TEXCOORD2; float4 color : COLOR; };
             struct v2f
             {
                 float4 pos : SV_POSITION;
-                float4 data : TEXCOORD0;   // depth, foam, speed
+                float4 data : TEXCOORD0;   // depth, foam, speed, metres of wave
                 float2 flow : TEXCOORD1;
                 float4 light : TEXCOORD2;  // rgb light, a fog
                 float4 screen : TEXCOORD3;
@@ -65,9 +70,15 @@ Shader "Primal/PS1 Water"
             {
                 v2f o;
                 float3 wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
+                float wave = 0;
+                if (_Waves > .5 && _PlanetGroundScale.w > 0)
+                {
+                    for (int k = 0; k < 4; k++) wave += _PlanetWaveHeights[k] * sin(dot(_PlanetWaves[k].xyz, v.solid.xyz) - _PlanetWaves[k].w);
+                    wave *= v.solid.w; wpos.y += wave;
+                }
                 float4 clip = PS1Snap(mul(UNITY_MATRIX_VP, float4(wpos, 1)));
                 o.pos = clip; o.world = wpos; o.uv = v.uv; o.flow = v.flow;
-                o.data = float4(v.color.r, 1 - v.color.g, v.color.b, 0);
+                o.data = float4(v.color.r, 1 - v.color.g, v.color.b, wave);
                 float3 sky = UNITY_LIGHTMODEL_AMBIENT.rgb;
                 float3 lit = lerp(sky, lerp(_PS1_AmbientGround.rgb, sky, .75), _PS1_AmbientGround.a);
                 float facing = _Falls > .5 ? .3 : saturate(_WorldSpaceLightPos0.y); // a sheet is half in its own shade
@@ -97,9 +108,11 @@ Shader "Primal/PS1 Water"
                 }
                 else
                 {
-                    float2 p = floor(i.world.xz * _Texels) + .5; // texel centres, in texels
+                    float2 place = _PrimalPlane.z == 0 ? i.world.xz : i.world.xz * _PrimalPlane.z + _PrimalPlane.xy;
+                    float2 p = floor(place * _Texels) + .5; // texel centres, in texels
                     float moving = saturate(length(i.flow) * 4) * saturate(speed * 3);
                     float2 dir = length(i.flow) > .001 ? normalize(i.flow) : float2(0, 1);
+                    if (_PrimalPlane.z < 0) dir = -dir; // the pattern lies on the plane, which is turned here
                     // the pattern is carried along the flow (two staggered phases, crossfaded), never rotated: rotating world texel
                     // coordinates by a direction that changes across a bend smears and stretches it the further it is from the origin
                     float cycle = t * .25, ph0 = frac(cycle), ph1 = frac(cycle + .5);
@@ -112,8 +125,17 @@ Shader "Primal/PS1 Water"
                     float glint = step(.74, n), shade = step(n, .24);
                     // depth from the ground under this very pixel (the terrain's own heightmap), so colour and clarity follow the bed
                     // rather than the mesh's vertices: clear at the shore, darker and less see-through as the bed falls away
-                    float2 gu = (i.world.xz - _PrimalGroundRect.xy) * _PrimalGroundRect.zw;
-                    if (_PrimalGroundRect.z > 0 && all(gu > 0) && all(gu < 1))
+                    float2 gu = (i.world.xz - _PrimalGroundRect.xy) * _PrimalGroundRect.zw; float ice = 0;
+                    if (_PlanetGroundScale.w > 0)
+                    {
+                        float bed = tex2Dlod(_PlanetGround, float4((i.world.xz - _PlanetGroundPlace.xy + .5) / _PlanetGroundScale.z, 0, 0)).r * _PlanetGroundScale.x + _PlanetGroundScale.y;
+                        float away = smoothstep(_PlanetGroundScale.w - 40, _PlanetGroundScale.w, distance(i.world.xz, _PlanetGroundPlace.zw));
+                        float metres = max(lerp(i.world.y - bed, i.uv.x + i.data.w, away), 0);
+                        depth = 1 - exp(-metres / max(_DepthRange, .01));
+                        shore = smoothstep(0, max(_ShoreFade, .01), metres);
+                        ice = step(.5, i.uv.y) * step(.5, away); // nearer, ice is a sheet of its own
+                    }
+                    else if (_PrimalGroundRect.z > 0 && all(gu > 0) && all(gu < 1))
                     {
                         float res = _PrimalGroundScale.z; gu = gu * (res - 1) / res + .5 / res;
                         float bed = tex2Dlod(_PrimalGround, float4(gu, 0, 0)).r * _PrimalGroundScale.x + _PrimalGroundScale.y;
@@ -122,6 +144,7 @@ Shader "Primal/PS1 Water"
                         shore = smoothstep(0, max(_ShoreFade, .01), metres);
                     }
                     col = lerp(_Shallow.rgb, _Color.rgb, depth);
+                    col *= 1 + .3 * i.data.w; // crests catch the light, troughs lose it
                     float near = 1 - smoothstep(25, 90, distance(i.world, _WorldSpaceCameraPos)); // far texels alias into stripes: let them settle
                     col *= 1 + (.3 * glint - .16 * shade) * near; // a share of the water's own colour: added light turns dark water tan
                     alpha = lerp(_Clarity.x, _Clarity.y, depth) * shore;
@@ -131,6 +154,7 @@ Shader "Primal/PS1 Water"
                     float isFoam = step(1 - foam * .56, froth) * step(.02, foam); // flecks in the riffles, a churn only where it was laid thick
                     col = lerp(col, _FoamColor.rgb, isFoam * (.5 + .35 * foam));
                     alpha = max(alpha, isFoam * .8);
+                    if (ice > .5) { col = float3(.57, .71, .79); alpha = 1; }
                 }
                 col *= i.light.rgb;
                 col = lerp(lerp(_PS1_FogColor.rgb, _PS1_SunFog.rgb, i.sunFog), col, i.light.a);

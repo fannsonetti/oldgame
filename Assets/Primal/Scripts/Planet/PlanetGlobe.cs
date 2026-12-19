@@ -194,6 +194,7 @@ namespace Primal.Planet
                     Color colour = world.Colour(ground.Paint(x, z, hgt, wet), salt);
                     if (hgt < 0 && double.IsNaN(wet)) colour = Color.Lerp(Color.Lerp(colour, water, .72f), new Color(.04f, .12f, .3f), Mathf.Clamp01((float)(-hgt / 60)) * .6f); // the sea over its floor
                     else if (!double.IsNaN(wet) && wet > hgt) colour = Color.Lerp(colour, water, .72f); // rivers and lakes
+                    if (world.Freezes && (hgt < 0 || wet > hgt) && ground.Frozen(x, z, wet) > 0) colour = world.IceColour;
                     b.px[j * b.tw + i] = colour;
                 }
             return b;
