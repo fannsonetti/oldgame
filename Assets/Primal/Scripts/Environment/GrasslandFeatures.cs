@@ -104,7 +104,21 @@ namespace Primal
             if (solid) go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
-        float Ground(float x, float z) => terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
+        // Planet formations are built around a local origin in canonical orientation, then turned as a whole.
+        System.Func<float, float, float> sampleGround;
+        internal Mesh Formation(string kind, float size, float yaw, int seed, System.Func<float, float, float> sample)
+        {
+            sampleGround = sample;
+            try
+            {
+                var parts = new Parts();
+                Build(new GrasslandPlan.Landmark { kind = kind, size = size, yaw = yaw }, parts, new System.Random(seed));
+                return parts.rock.ToMesh(kind);
+            }
+            finally { sampleGround = null; }
+        }
+
+        float Ground(float x, float z) => sampleGround != null ? sampleGround(x, z) : terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
         float LowGround(Vector3 c, float r)
         {
             float g = Ground(c.x, c.z);
