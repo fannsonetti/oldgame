@@ -31,6 +31,8 @@ namespace Primal.Gameplay
         public BuildingWorld Buildings { get; private set; }
         public FoodWorld Food { get; private set; }
         public FarmWorld Farm { get; private set; }
+        /// <summary>Earthworks; null in worlds whose ground cannot be worked.</summary>
+        public Groundwork Groundwork { get; private set; }
         static Difficulty Rules => Difficulty.Of(SaveSystem.Current != null ? SaveSystem.Current.difficulty : 1);
         PlayerSurvival localSurvival; Camera localCamera; float previousShadowDistance = -1, nextThumbnail;
         WorldSky sky;
@@ -86,6 +88,12 @@ namespace Primal.Gameplay
             Farm = new GameObject("Farm").AddComponent<FarmWorld>(); Farm.transform.SetParent(transform, false);
             if (mirrors) Farm.Request = op => { };
             Farm.Begin(this, World.Current.Single);
+            if (World.Current is Planet.PlanetaryWorld ground)
+            {
+                Groundwork = new GameObject("Groundwork").AddComponent<Groundwork>(); Groundwork.transform.SetParent(transform, false);
+                if (mirrors) Groundwork.Request = op => { };
+                Groundwork.Begin(this, ground.Planet);
+            }
             SaveSystem.Current?.Dress(); // however this world was entered, nobody arrives without their starting clothes
             Ready = true;
             // TEMP: bruiser spawn disabled. Re-enable by restoring this call.

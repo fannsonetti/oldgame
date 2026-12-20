@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Primal.Planet
 {
     /// <summary>Ground tiles built in the background and kept for a while. One store serves every region, so a tile is only built once.</summary>
-    public sealed class PlanetTiles
+    public sealed partial class PlanetTiles
     {
         sealed class Entry { public Task<PlanetGround.Tile> task; public int used; }
         readonly Dictionary<int, Entry> entries = new Dictionary<int, Entry>(); readonly int capacity; int clock;
@@ -39,7 +39,7 @@ namespace Primal.Planet
     /// One flat stretch of Unity space with streamed ground in it. A guest has one, around its own player. The host has one for each
     /// group of players, so players far apart each stand near an origin. The ground is never turned or moved against its players.
     /// </summary>
-    public sealed class PlanetRegion : MonoBehaviour
+    public sealed partial class PlanetRegion : MonoBehaviour
     {
         /// <summary>Metres around a player within which the ground must be solid.</summary>
         public const float Reach = 224;
@@ -126,10 +126,10 @@ namespace Primal.Planet
         internal void Close() { foreach (var p in patches.Values) p.Close(); patches.Clear(); Destroy(gameObject); }
 
         /// <summary>One tile of solid ground with its fresh water and trees.</summary>
-        public sealed class Patch
+        public sealed partial class Patch
         {
             public Vector2Int Cell; public readonly int X, Z; public readonly bool Turned; public readonly GameObject Root;
-            readonly PlanetWorld world; readonly Terrain terrain; readonly TerrainData data; readonly Material paint; readonly Texture2D colours; readonly Mesh water, ice, pack; readonly Transform packed; float lifted; readonly Texture2D[] control; readonly Texture2D level; readonly MaterialPropertyBlock dress; readonly List<GameObject> trees = new List<GameObject>(); readonly List<int> ids = new List<int>();
+            readonly PlanetWorld world; readonly Terrain terrain; readonly TerrainData data; readonly Material paint; readonly Texture2D colours; Mesh water, ice, pack; Transform packed; float lifted; readonly Texture2D[] control; Texture2D level; readonly MaterialPropertyBlock dress; readonly List<GameObject> trees = new List<GameObject>(); readonly List<int> ids = new List<int>();
 
             internal Patch(PlanetWorld world, PlanetRegion region, Vector2Int cell, int x, int z, bool turned, PlanetGround.Tile tile)
             {
@@ -169,7 +169,7 @@ namespace Primal.Planet
             internal void Dress()
             {
                 if (dress == null) return; var p = Root.transform.position;
-                dress.SetVector("_PrimalWaterRect", level ? new Vector4(p.x, p.z, 1f / Tile, 1f / Tile) : Vector4.zero); terrain.SetSplatMaterialPropertyBlock(dress);
+                dress.SetVector("_PrimalWaterRect", level ? new Vector4(p.x, p.z, 1f / Tile, 1f / Tile) : Vector4.zero); terrain.SetSplatMaterialPropertyBlock(dress); DressMines();
             }
 
             public void Show(bool drawn) { terrain.enabled = drawn; foreach (var r in Root.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = drawn; }
@@ -287,7 +287,7 @@ namespace Primal.Planet
 
             internal void Close()
             {
-                UnityEngine.Object.Destroy(Root); UnityEngine.Object.Destroy(data); UnityEngine.Object.Destroy(paint); UnityEngine.Object.Destroy(colours); if (water) UnityEngine.Object.Destroy(water); if (ice) UnityEngine.Object.Destroy(ice); if (pack) UnityEngine.Object.Destroy(pack); if (level) UnityEngine.Object.Destroy(level);
+                CloseMines(); UnityEngine.Object.Destroy(Root); UnityEngine.Object.Destroy(data); UnityEngine.Object.Destroy(paint); UnityEngine.Object.Destroy(colours); if (water) UnityEngine.Object.Destroy(water); if (ice) UnityEngine.Object.Destroy(ice); if (pack) UnityEngine.Object.Destroy(pack); if (level) UnityEngine.Object.Destroy(level);
                 if (control != null) foreach (var c in control) UnityEngine.Object.Destroy(c);
             }
         }
