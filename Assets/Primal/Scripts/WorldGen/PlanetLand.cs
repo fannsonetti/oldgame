@@ -14,7 +14,7 @@ namespace Primal.WorldGen
         // Feature streams. Append only: a new number leaves the old features where they were.
         const int Continent = 120, Broad = 121, WarpX = 122, WarpY = 123, WarpZ = 124, Strait = 125, Facing = 126, FoldSea = 127, Arc = 128, Isle = 129,
             Range = 130, RangeBelt = 131, Crag = 132, Character = 133, Hill = 134, Plateau = 135, CliffCoast = 136, Detail = 137, Valley = 138, Spur = 139,
-            Shelf = 140, Slope = 141, Floor = 142, Ridge = 143, Trench = 144, TrenchBelt = 145;
+            Shelf = 140, Slope = 141, Floor = 142, Ridge = 143, Trench = 144, TrenchBelt = 145, Bench = 146, Cut = 147;
 
         /// <summary>Cells of the smallest sea without a way to the ocean, and of the smallest island.</summary>
         const int Pond = 300, Speck = 5;
@@ -36,7 +36,7 @@ namespace Primal.WorldGen
             Heights(p, field, sea, level, cancel);
         }
 
-        static double FoldRadius(WorldPlan p) => Math.Max(270, Math.Min(800, p.Surface.Period * .09));
+        static double FoldRadius(WorldPlan p) => Math.Max(p.Settings.Habitats ? 128 : 270, Math.Min(800, p.Surface.Period * .09));
 
         // ------------------------------------------------------------------ continents
         /// <summary>The middle of the elevation field. The default sea level lies above it, so there is more sea than land.</summary>
@@ -151,6 +151,7 @@ namespace Primal.WorldGen
         static void Heights(WorldPlan p, double[] field, bool[] sea, double level, CancellationToken cancel)
         {
             int S(int k) => GenNoise.Stream(p.Seed, k);
+            int bench = S(Bench), cut = S(Cut);
             int range = S(Range), belt = S(RangeBelt), crag = S(Crag), character = S(Character), hill = S(Hill), plateau = S(Plateau), cliff = S(CliffCoast), detail = S(Detail), valley = S(Valley), spur = S(Spur);
             int shelf = S(Shelf), slope = S(Slope), floor = S(Floor), ridge = S(Ridge), trench = S(Trench), trenchBelt = S(TrenchBelt);
             double globe = p.Globe, rough = p.Settings.roughness / 100.0, mountains = p.Settings.mountains / 100.0;
@@ -196,6 +197,16 @@ namespace Primal.WorldGen
                     }
                     // The same trick gives winding, joined-up valleys that gather rivers. They fade out inside mountains.
                     h *= 1 - .55 * (1 - Smooth(.02, .3, m)) * (1 - Smooth(0, .17, Math.Abs(N(valley, 1150, 4))));
+                    // Sculpt before drainage. Wide flat shoulders alternate with narrow cuts that can carry headwaters.
+                    if (p.Settings.Habitats && d > 24)
+                    {
+                        double relief = Smooth(24, 105, d) * (.35 + rough) * (1 - Smooth(.1, .55, m));
+                        double shelfField = N(bench, 230, 2), seam = Math.Abs(N(cut, 315, 2));
+                        double table = Smooth(.11, .28, shelfField), highland = Smooth(-.16, .22, kind);
+                        double rolls = (5 + highland * 6) * N(hill, 145, 2) * (1 - table);
+                        double ravine = (1 - Smooth(.012, .14, seam)) * highland * Math.Min(21, h * .62);
+                        h += relief * (rolls + table * 16 - ravine);
+                    }
                     p.height[i] = WorldPlan.Quantise(Math.Max(.5, h));
                 }
             });

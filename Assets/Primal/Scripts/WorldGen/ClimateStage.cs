@@ -75,11 +75,28 @@ namespace Primal.WorldGen
                     if (slope > 6 || shore < 60 || h > 90 || fresh != null && water > 420) continue;
                     bool here = meadow[i] >= 0 && meadowSize[meadow[i]] >= Meadow; if (good && !here) continue;
                     double score = -slope * 6 - Math.Abs(water - 90) * .15 - Math.Max(0, 200 - shore) * .2 - h * .2 - Math.Abs(p.temperature[i] / 255.0 - .55) * 120 - Math.Abs(p.moisture[i] / 255.0 - .48) * 120;
+                    if (p.Settings.Habitats)
+                    {
+                        score -= Math.Max(0, water - 125) * .65 + Math.Max(0, 55 - water) * 1.4;
+                        // Prefer a gentle building site with a rise visible across the clearing.
+                        double rise = 0;
+                        for (int z = -6; z <= 6; z += 6)
+                            for (int x = -6; x <= 6; x += 6)
+                                rise = Math.Max(rise, p.Metres(p.Step(i, x, z)) - h);
+                        score += Math.Min(12, rise);
+                    }
                     if (here && !good) { good = true; bestScore = double.MinValue; }
                     if (score > bestScore) { bestScore = score; best = i; }
                 }
                 if (best < 0) best = Fallback(p, landmass, landSize, most);
-                p.start = best; if (good || pass == 3) { if (p.region[best] != Biomes.Grassland) p.region[best] = Biomes.Grassland; return; }
+                p.start = best;
+                if (good || pass == 3)
+                {
+                    p.region[best] = Biomes.Grassland;
+                    if (p.Settings.Habitats && (fresh == null || fresh[best] * Unit * WorldPlan.Cell > 165))
+                        StartStage.Dig(p, best);
+                    return;
+                }
                 Ease(p, best, 420 + 260 * pass); Name(p, rules, cancel);
             }
         }

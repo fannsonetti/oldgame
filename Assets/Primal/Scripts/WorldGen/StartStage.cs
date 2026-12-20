@@ -109,13 +109,13 @@ namespace Primal.WorldGen
         }
 
         /// <summary>A pond a short walk from the start, for land without a river near.</summary>
-        static void Dig(WorldPlan p, int at)
+        internal static void Dig(WorldPlan p, int at)
         {
             int best = -1; double least = 1e9;
             for (int dz = -12; dz <= 12; dz++)
                 for (int dx = -12; dx <= 12; dx++)
                 {
-                    double d = Math.Sqrt(dx * dx + dz * dz) * WorldPlan.Cell; if (d < 120 || d > 190) continue;
+                    double d = Math.Sqrt(dx * dx + dz * dz) * WorldPlan.Cell; if (d < (p.Settings.Habitats ? 80 : 120) || d > (p.Settings.Habitats ? 144 : 190)) continue;
                     int c = p.Step(at, dx, dz), low = int.MaxValue, high = 0; bool fits = true;
                     for (int z = -3; z <= 3 && fits; z++) for (int x = -3; x <= 3; x++)
                     {
@@ -125,11 +125,43 @@ namespace Primal.WorldGen
                     if (!fits || low < 5 * Metre / 2) continue;
                     double cost = (high - low) + d * .1; if (cost < least) { least = cost; best = c; }
                 }
-            if (best < 0) return;
+            if (best < 0)
+            {
+                // A narrow island may only have room for a spring between two ridges.
+                if (p.Settings.Habitats) Spring(p, at);
+                return;
+            }
             int rim = int.MaxValue; for (int z = -3; z <= 3; z++) for (int x = -3; x <= 3; x++) if (x * x + z * z <= 10) rim = Math.Min(rim, p.height[p.Step(best, x, z)]);
             short level = (short)(rim - Metre / 4);
             for (int z = -2; z <= 2; z++) for (int x = -2; x <= 2; x++)
                 if (x * x + z * z <= 2) { int j = p.Step(best, x, z); p.water[j] = level; p.height[j] = (short)Math.Max(0, level - (x == 0 && z == 0 ? 2 * Metre : 3 * Metre / 2)); }
+        }
+
+        static void Spring(WorldPlan p, int at)
+        {
+            int best = -1, rim = 0;
+            double least = double.MaxValue;
+            for (int dz = -9; dz <= 9; dz++)
+                for (int dx = -9; dx <= 9; dx++)
+                {
+                    double d = Math.Sqrt(dx * dx + dz * dz) * WorldPlan.Cell;
+                    if (d < 46 || d > 148) continue;
+                    int c = p.Step(at, dx, dz), low = int.MaxValue, high = 0;
+                    for (int z = -1; z <= 1; z++)
+                        for (int x = -1; x <= 1; x++)
+                        {
+                            int j = p.Step(c, x, z);
+                            low = Dryland(p, j) ? Math.Min(low, p.height[j]) : 0;
+                            high = Math.Max(high, p.height[j]);
+                        }
+                    if (low < Metre) continue;
+                    double cost = high - low + Math.Abs(80 - d);
+                    if (cost >= least) continue;
+                    best = c; rim = low; least = cost;
+                }
+            if (best < 0) return;
+            p.water[best] = (short)(rim - Metre / 8);
+            p.height[best] = (short)Math.Max(0, rim - 2 * Metre);
         }
 
         /// <summary>What the start still lacks, in words. Empty for a good world.</summary>
