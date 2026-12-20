@@ -92,7 +92,9 @@ namespace Primal.Planet
                 if (pair.Key == Slot || !pair.Value) continue; var raw = Raw(pair.Key, true); var theirs = Planet.Surface.Fold(raw.x, raw.z); var sent = World.Current.Send(pair.Value.transform.position, out _);
                 Check(Planet.Surface.Distance(sent.x, sent.z, theirs.x, theirs.z) < 1.5, $"After the move {Party[pair.Key]} is still where they stand");
             }
+            yield return Diggers();
             yield return Swimmer();
+            yield return Returner();
             Raise("done");
             if (me == "host")
             {
@@ -265,6 +267,39 @@ namespace Primal.Planet
         }
 
         /// <summary>The host turns the tides up and p2 dives in the nearest deep sea: every machine has the same water, and sees p2 stretched out under it.</summary>
+        string Rock() => string.Join(";", Planet.Mines.Capture().Concat(Planet.Ground.Edits.Capture()).Select(r => r.tile + ":" + r.data));
+
+        /// <summary>p2 asks the host to dig, first with empty hands and then with a pick; then the host digs. Everyone ends with the same rock missing.</summary>
+        IEnumerator Diggers()
+        {
+            foreach (var who in new[] { "p2", "host" })
+            {
+                if (me == who)
+                {
+                    var body = Planet.Local.Body; var pack = body.GetComponent<Inventory>(); string before = Rock(); int made = 0; var side = who == "p2" ? -1.3f : 1.3f;
+                    IEnumerator Ask(int blows) { for (int i = 0; i < blows; i++) { var at = Planet.Local.At + new Vector3(side, -.2f - i * .45f, 0); if (World.Current.GroundAt(at.x, at.z, out float y) && i == 0) at.y = y - .2f; string was = Rock(); Session.Groundwork.Submit(new GroundOp { work = GroundWork.Dig, position = at, tool = ItemId.AntlerPick }, Planet.Local.At, false); yield return Rest(1.6f); if (Rock() != was) made++; } }
+                    if (who == "p2") { yield return Ask(1); Check(Rock() == before, "The host refuses to dig for someone with empty hands"); }
+                    FindObjectOfType<GameplayHud>().SelectSlot(0); pack.slots[0] = new ItemStack { item = ItemId.AntlerPick, count = 1 }; pack.Touch(); yield return Rest(3); made = 0; yield return Ask(4); Check(made >= 3, $"{made} of 4 blows by {who} took rock away");
+                    if (who == "host") { string was = Rock(); var at = Planet.Local.At + new Vector3(0, 0, -2); World.Current.GroundAt(at.x, at.z, out at.y); Session.Groundwork.Submit(new GroundOp { work = GroundWork.Raise, position = at, tool = ItemId.StoneHoe }, Planet.Local.At, false); Check(Rock() != was, "The host raised some ground"); }
+                    Raise("dug", Rock());
+                }
+                yield return Until(() => File.Exists(Flag("dug", who)), 60, who + " has dug"); yield return Rest(2);
+                Check(Rock().Length > 0 && Rock() == File.ReadAllText(Flag("dug", who)), $"The same rock is missing here as where {who} dug ({Planet.Mines.Tiles} tiles)"); Raise("saw" + who); yield return Until(() => AllRaised("saw" + who), 60, "Everyone has looked at it");
+            }
+        }
+
+        /// <summary>p4 leaves for the menu and joins the running world again: what was dug meanwhile and before is dug there too.</summary>
+        IEnumerator Returner()
+        {
+            string was = Rock();
+            if (me == "p4")
+            {
+                lobby.Leave(); UnityEngine.SceneManagement.SceneManager.LoadScene(0); yield return Until(() => Menu && Menu.Current is MainMenuPage && !Menu.Busy, 40, "p4 is back at the menu"); yield return Rest(1);
+                lobby.Join(me); yield return Until(() => InWorld, 240, "p4 joins the running world again"); yield return Rest(3); Check(InWorld && Rock() == was, $"p4 finds the same ground as before ({(InWorld ? Planet.Mines.Tiles : 0)} dug tiles)"); Raise("returned");
+            }
+            yield return Until(() => File.Exists(Flag("returned", "p4")), 300, "p4 has returned"); if (me != "p4") Check(Rock() == was, "Nothing about the ground changed here for it");
+        }
+
         IEnumerator Swimmer()
         {
             if (me == "host") { Session.clock.Tide = 250; Raise("tides"); }

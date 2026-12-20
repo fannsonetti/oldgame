@@ -423,6 +423,16 @@ namespace Primal.Gameplay
                 Reshow(r.id);
             }
         }
+        /// <summary>The ground was worked: what lies on it goes with it.</summary>
+        internal void Reworked(Func<Vector3, float> by)
+        {
+            foreach (var r in records.Values)
+            {
+                if (r.station != 0 || r.animal >= 0) continue; float up = by(r.position); if (up == 0) continue;
+                r.position.y += up; if (r.at != null) for (int i = 0; i < r.at.Length; i++) r.at[i].y += up; Reshow(r.id);
+            }
+        }
+
         /// <summary>Takes a record's body away; the next update makes it again where the record says.</summary>
         void Reshow(uint id) { if (views.TryGetValue(id, out var v) && v.body) { v.body.gameObject.SetActive(false); Destroy(v.body.gameObject); } views.Remove(id); }
 

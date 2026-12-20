@@ -81,6 +81,9 @@ namespace Primal
             height = t.SampleHeight(new Vector3(x, 0, z)) + t.transform.position.y; return true;
         }
 
+        /// <summary>Height of the floor under a place, which may lie in a tunnel with more ground over it.</summary>
+        public virtual bool FloorAt(Vector3 at, out float height) => GroundAt(at.x, at.z, out height);
+
         /// <summary>True where the world has ground, sea floor included.</summary>
         public virtual bool Covers(Vector3 at)
         {

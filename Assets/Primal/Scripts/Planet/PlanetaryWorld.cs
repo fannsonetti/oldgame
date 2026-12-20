@@ -1,3 +1,4 @@
+using System;
 using Primal.WorldGen;
 using UnityEngine;
 
@@ -27,7 +28,13 @@ namespace Primal.Planet
         public override bool GroundAt(float x, float z, out float height)
         {
             height = 0; if (!Plane(x, z, out var p)) return false;
-            height = (float)(planet.Ground.Height(p.x, p.z, out _) + WorldPlan.SeaLevel); return true;
+            double ground = planet.Ground.Height(p.x, p.z, out _); if (planet.Mines.Any) ground = Math.Min(ground, planet.Mines.Ground(p.x, p.z)); // down an open shaft
+            height = (float)(ground + WorldPlan.SeaLevel); return true;
+        }
+        public override bool FloorAt(Vector3 at, out float height)
+        {
+            if (!planet.Mines.Any || !Plane(at.x, at.z, out var p)) return GroundAt(at.x, at.z, out height);
+            height = (float)(planet.Mines.Floor(p.x, at.y - WorldPlan.SeaLevel, p.z) + WorldPlan.SeaLevel); return true;
         }
         public override bool Covers(Vector3 at) => Plane(at.x, at.z, out _);
         public override int RegionAt(Vector3 at) => Plane(at.x, at.z, out var p) ? planet.Plan.region[planet.Plan.Index(p.x, p.z)] : WorldRegions.Sea;
@@ -53,7 +60,7 @@ namespace Primal.Planet
             if (Flat(to - local) < 1) return false;
             move = new Recopied { from = local, to = to, turned = Mathf.Abs(Mathf.DeltaAngle(yaw, 0)) > 90 }; return true;
         }
-        public override void Stamp(SaveData save) => PlanetRecords.Stamp(save, this);
+        public override void Stamp(SaveData save) { PlanetRecords.Stamp(save, this); if (save?.planet != null) planet.CaptureGround(save.planet); }
 
         // ------------------------------------------------------------------ sent positions
         public override Vector3 Send(Vector3 local, out bool turned)
@@ -103,7 +110,7 @@ namespace Primal.Planet
                 float tide = planet.Tides.At(p.x, p.z), own = Tides.Fresh((float)water, tide, planet.Tides.Drains(p.x, p.z, (float)water));
                 if (tide <= water) { level = own + (float)WorldPlan.SeaLevel; fresh = true; speed = stream.speed; }
             }
-            return level > ground + WorldPlan.SeaLevel;
+            return level > ground + WorldPlan.SeaLevel && !(planet.Mines.Any && planet.Mines.Roofed(p.x, at.y - WorldPlan.SeaLevel, p.z)); // rock keeps the water out of a tunnel
         }
         public override bool TryWater(float x, float z, out float level, out float speed, out bool open)
         {

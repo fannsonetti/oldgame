@@ -9,7 +9,7 @@ namespace Primal.Gameplay
     /// </summary>
     // before PlayerBuilder, which asks whether the hands are already spoken for
     [DefaultExecutionOrder(-55)]
-    public sealed class PlayerFarmer : MonoBehaviour, IOriginShift
+    public sealed partial class PlayerFarmer : MonoBehaviour, IOriginShift
     {
         /// <summary>The origin moved (see <see cref="IOriginShift"/>): positions kept from earlier frames move with the world.</summary>
         public void OriginMoved(Vector3 by) => jobAt += by;
@@ -63,6 +63,7 @@ namespace Primal.Gameplay
             bool plants = sown != null && soil != null && world.CanPlant(sown, spot, out _);
             if (plants && crop != null && (new Vector2(crop.x, crop.z) - new Vector2(ground.x, ground.z)).sqrMagnitude > .04f) crop = null; // the free spot is what is meant
 
+            if (crop == null && wild.key == 0 && Earthwork(held)) return;
             if (crop == null && wild.key == 0 && soil == null && held != ItemId.StoneHoe && !vessel) { tip.Hide(); return; }
             if (crop != null) soil = world.SoilAt(new Vector3(crop.x, 0, crop.z));
             string note = null; bool bad = false;

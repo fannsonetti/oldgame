@@ -65,6 +65,7 @@ namespace Primal.Planet
             Planet = new GameObject("Planet").AddComponent<PlanetWorld>();
             Planet.groundMaterial = groundMaterial; Planet.waterMaterial = waterMaterial; Planet.objectMaterial = objectMaterial;
             Planet.terrainMaterial = terrainMaterial; Planet.seaMaterial = seaMaterial; Planet.freshMaterial = freshMaterial; Planet.iceMaterial = iceMaterial; Planet.Open(plan);
+            if (saved) Planet.RestoreGround(save.planet); // before any of it is built
             entered = new PlanetaryWorld(Planet); World.Enter(entered);
             // with a party the game shares the world (SharedWorld); the leader decides about it
             var net = NetworkLobbyService.Instance; if (net && net.Party != null) { Planet.Shared = true; Planet.Authority = net.IsLeader; }

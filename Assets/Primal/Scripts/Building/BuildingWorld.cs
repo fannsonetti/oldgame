@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -405,7 +405,7 @@ namespace Primal.Gameplay
             if (def.IsDryingRack) dryingRacks.Add(piece);
             pieces[record.id] = piece; Physics.SyncTransforms();
             Index(piece, true);
-            piece.grounded = record.abandoned || def.groundContact && OnGround(def, record.position, piece.transform.rotation); // the land never changes under it
+            piece.grounded = record.abandoned || def.groundContact && OnGround(def, record.position, piece.transform.rotation); // asked again when the land is worked (Reworked)
             if (!fresh && record.health <= 0 && piece.Complete) record.health = def.maxHealth;
             Touch();
             return piece;
@@ -467,7 +467,23 @@ namespace Primal.Gameplay
         /// <summary>Removes a piece and anything that stood only on it, everywhere.</summary>
         void Remove(uint id)
         {
-            Forget(id);
+            Forget(id); Collapse();
+        }
+
+        /// <summary>The ground was worked near some pieces: those that stood on it are asked again whether they do, and the authority lets fall what nothing holds.</summary>
+        internal void Reworked(Func<Vector3, float, bool> near, bool authority)
+        {
+            bool changed = false;
+            foreach (var p in pieces.Values)
+            {
+                if (!p || p.state.abandoned || !p.def.groundContact || !near(p.transform.position, p.def.LocalBounds.extents.magnitude + .5f)) continue;
+                bool stands = OnGround(p.def, p.transform.position, p.transform.rotation); if (stands == p.grounded) continue; p.grounded = stands; changed = true;
+            }
+            if (!changed) return; if (authority) Collapse(); else Recompute();
+        }
+
+        void Collapse()
+        {
             var fallen = new List<uint>();
             do
             {
@@ -762,7 +778,8 @@ namespace Primal.Gameplay
             foreach (var corner in Footprint(b))
             {
                 var at = position + rotation * new Vector3(corner.x, 0, corner.y);
-                if (GroundHeight(at, 2, out float y) && y >= at.y - def.maxGap - .08f && y <= at.y + 1.5f) return true;
+                if (GroundHeight(at, 2, out float y) ? y >= at.y - def.maxGap - .08f && y <= at.y + 1.5f
+                    : World.Current.Endless && World.Current.FloorAt(at + Vector3.up, out y) && y >= at.y - def.maxGap - .08f && y <= at.y + 1.5f) return true; // a planet's ground far from every player is not there to touch
             }
             return false;
         }

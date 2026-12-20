@@ -27,7 +27,7 @@ namespace Primal
         public const byte Hello = 1, Offer = 2, Ack = 3, Go = 4, Kick = 5, State = 10, Use = 11, Used = 12, Self = 13, Clock = 14, Hit = 15, Animals = 16, AnimalHit = 17, Shot = 18, ArrowRemoved = 19,
             Build = 20, BuildState = 21, BuildGone = 22, BuildRefund = 23, ConsoleCommand = 24, TimberCut = 25, TimberRest = 26, PickupRejected = 27, LogDrop = 28, ItemSpawn = 29, Food = 30, FoodState = 31, FoodGone = 32, FoodGive = 33, ItemDrop = 34, BushUse = 35, BushState = 36,
             Sleep = 37, WorldRoster = 38, Carry = 39, Craft = 40, CraftResult = 41, CraftCancel = 42, BenchMove = 43, LandmarkRegrow = 44,
-            Teach = 45, Taught = 46, Experiment = 47, ExperimentResult = 48, ExperimentCancel = 49, Learn = 50, KnowledgeSync = 51, Dealt = 52, Threw = 53, MushroomCellRequest = 54, MushroomCellState = 55, MushroomEaten = 56, MushroomName = 57, FarmUse = 58, FarmState = 59,
+            Teach = 45, Taught = 46, Experiment = 47, ExperimentResult = 48, ExperimentCancel = 49, Learn = 50, KnowledgeSync = 51, Dealt = 52, Threw = 53, MushroomCellRequest = 54, MushroomCellState = 55, MushroomEaten = 56, MushroomName = 57, FarmUse = 58, FarmState = 59, GroundUse = 60, GroundState = 61, GroundRest = 62,
             Idle = 6; // host to guest: the party is open and has no world yet
         public const float HandoffTimeout = 20;
 
@@ -255,7 +255,7 @@ namespace Primal
             {
                 if (Message != null) Message(from, type, reader);
                 else if (type == Used || type == BuildState || type == BuildGone || type == FoodState || type == FoodGone
-                    || type == BushState || type == LogDrop || type == ItemSpawn || type == TimberCut || type == TimberRest || type == LandmarkRegrow || type == FarmState
+                    || type == BushState || type == LogDrop || type == ItemSpawn || type == TimberCut || type == TimberRest || type == LandmarkRegrow || type == FarmState || type == GroundState || type == GroundRest
                     || type == WorldRoster || type == Carry || type == Clock && !early.Exists(packet => packet.data[0] == Clock))
                     early.Add((from, ((MemoryStream)reader.BaseStream).ToArray()));
             }

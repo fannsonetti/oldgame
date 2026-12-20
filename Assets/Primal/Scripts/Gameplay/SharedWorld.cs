@@ -24,7 +24,7 @@ namespace Primal.Gameplay
             public PlayerMotor motor; public AnatomicalHealth health; public CharacterPresentation body;
             public Vector3 position; public float yaw; public byte punches; public uint sequence, action; public bool heard;
             public uint sentBed;
-            public float nextWreck;
+            public float nextWreck, nextDig;
             public uint craftCommit;
             public RemoteCraft craft;
         }
@@ -131,7 +131,7 @@ namespace Primal.Gameplay
                     var json = JsonUtility.ToJson(sent); SendAction(NetworkLobbyService.Food, w => w.Write(json));
                 };
             }
-            BindFarm();
+            BindFarm(); BindGround();
             net.Message += OnMessage;
             // the host decides who carries whom; a guest asks
             if (!host && me) me.GetComponent<PlayerCarry>().Request = target => SendAction(NetworkLobbyService.Carry, w => w.Write((sbyte)SlotOf(target)));
@@ -188,7 +188,7 @@ namespace Primal.Gameplay
                 if (session.ResourceNodes.Landmarks) session.ResourceNodes.Landmarks.Regrown = null;
             }
             if (session && session.Food) { session.Food.Changed -= SendFood; session.Food.Removed -= SendFoodGone; session.Food.Request = null; }
-            UnbindFarm();
+            UnbindFarm(); UnbindGround();
             if (session && session.Buildings) { session.Buildings.Changed -= SendPiece; session.Buildings.Removed -= SendGone; session.Buildings.Request = null; }
         }
 
@@ -266,6 +266,7 @@ namespace Primal.Gameplay
             var appearance = previous?.appearance ?? member.appearance;
             save.Remember(member.id, member.username, kind, appearance);
             save.Dress(); session.MarkDirty();
+            if (session.Groundwork) session.Groundwork.Planet.CaptureGround(save.planet ??= new Planet.PlanetState()); // the world they are handed has the ground as it is now
             party[slot] = member.id;
             if (!Spawn(slot, kind, appearance)) { party[slot] = null; return false; }
             Time.timeScale = PauseMenu.TimeScale = 1;
@@ -279,7 +280,7 @@ namespace Primal.Gameplay
             if (rest) net.Send(to, NetworkLobbyService.Clock, w => { w.Write(++clockSequence); session.clock.Write(w); w.Write(rest.Restedness); WriteWeather(w); WriteRotation(w); });
             foreach (var message in resourceHistory) net.Send(to, message.type, w => w.Write(message.data));
             foreach (var bush in changedBushes.Values) net.Send(to, NetworkLobbyService.BushState, w => WriteBush(w, bush, default));
-            SendFarm(to);
+            SendFarm(to); SendGroundRests(to);
             foreach (var player in session.Players.Values)
                 if (player && player.GetComponent<PlayerCarry>().Carrying) WriteCarry(to, player.GetComponent<PlayerCarry>());
         }
@@ -378,7 +379,8 @@ namespace Primal.Gameplay
                 w.Write(owner); Write(w, sent); w.Write(yaw);
                 w.Write(s.grounded); w.Write(s.crouching); w.Write(s.sprinting);
                 w.Write(s.speed); w.Write(s.crawlPhase); w.Write(s.groundDistance); w.Write(s.verticalSpeed); w.Write(s.jumpWindup);
-                w.Write((byte)(s.diving ? (s.swimming ? 203 : 102) + Mathf.RoundToInt(s.dive * (s.swimming ? 50 : 100)) : s.swimming ? 1 + Mathf.RoundToInt(s.dive * 100) : 0)); // 1-101 swims, 102-202 dives through the air, 203-253 goes under w.Write((sbyte)Mathf.RoundToInt(s.swimPitch));
+                w.Write((byte)(s.diving ? (s.swimming ? 203 : 102) + Mathf.RoundToInt(s.dive * (s.swimming ? 50 : 100)) : s.swimming ? 1 + Mathf.RoundToInt(s.dive * 100) : 0)); // 1-101 swims, 102-202 dives through the air, 203-253 goes under
+                w.Write((sbyte)Mathf.RoundToInt(s.swimPitch));
                 Write(w, HalfTurn.Direction(s.velocity, turned)); Write(w, HalfTurn.Direction(s.acceleration, turned)); Write(w, HalfTurn.Direction(s.moveDirection, turned));
                 Write(w, HalfTurn.Direction(s.desiredVelocity, turned)); Write(w, HalfTurn.Direction(s.groundNormal, turned));
                 w.Write(health.head); w.Write(health.torso); w.Write(health.leftArm); w.Write(health.rightArm); w.Write(health.leftLeg); w.Write(health.rightLeg); w.Write(health.sequence);
@@ -934,6 +936,9 @@ namespace Primal.Gameplay
                 }
             }
             else if (host && type == NetworkLobbyService.FarmUse) ReadFarmUse(from, r);
+            else if (host && type == NetworkLobbyService.GroundUse) ReadGroundUse(from, r);
+            else if (!host && from == party[0] && type == NetworkLobbyService.GroundState) ReadGroundState(r);
+            else if (!host && from == party[0] && type == NetworkLobbyService.GroundRest) ReadGroundRest(r);
             else if (!host && from == party[0] && type == NetworkLobbyService.FarmState) session.Farm?.Apply(r);
             else if (!host && from == party[0] && type == NetworkLobbyService.FoodState) session.Food?.Apply(Arrived(JsonUtility.FromJson<FoodRecord>(r.ReadString())));
             else if (!host && from == party[0] && type == NetworkLobbyService.FoodGone) session.Food?.ApplyRemoved(r.ReadUInt32());

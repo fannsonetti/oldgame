@@ -51,7 +51,7 @@ namespace Primal.Gameplay
             public int x, z; public Item[] items;
             public GameObject near, far, grass;
             public PlanetHabitats.Site site;
-            public Mesh formation;
+            public Mesh formation; public bool regrass, refar;
             public MushroomStrain[] mushrooms;
             public bool mushroomsRaised;
             public float nextMushroomRequest;
@@ -163,7 +163,8 @@ namespace Primal.Gameplay
                 foreach (var plant in SaveSystem.Current.gatheredPlants) gatheredPlants.Add((plant.x, plant.z, plant.item));
             if (World.Current.Generated && SaveSystem.Current?.spent != null)
                 foreach (var s in SaveSystem.Current.spent)
-                    if (s.regrow == 0) spent[s.id] = (0, float.PositiveInfinity);
+                    if (s.remaining > 0) spent[s.id] = (s.remaining, 0);
+                    else if (s.regrow == 0) spent[s.id] = (0, float.PositiveInfinity);
                     else if (s.regrow > field.GrowthTicks) spent[s.id] = (0, field.GrowthSeconds + (s.regrow - field.GrowthTicks) / (float)System.TimeSpan.TicksPerSecond);
             field.Used += RememberPlant;
         }
@@ -537,7 +538,7 @@ namespace Primal.Gameplay
         void Do((Cell cell, int job) w)
         {
             var c = w.cell;
-            if (c.items == null && (w.job == 0 || w.job == 2)) c.items = Items(c);
+            if (c.items == null && (w.job == 0 || w.job == 2)) c.items = Grown(c);
             switch (w.job)
             {
                 case 0: if (!c.near) Raise(c); break;
@@ -546,6 +547,7 @@ namespace Primal.Gameplay
                 case 3: Discard(ref c.far); break;
                 case 4: if (!c.grass) c.grass = Grass(c); break;
                 case 5: Discard(ref c.grass); break;
+                case 6: case 7: Remake(c, w.job == 6); break; // the ground under it was worked
             }
         }
 
@@ -584,7 +586,7 @@ namespace Primal.Gameplay
             if (site.kind == null) return;
             if (!formations) formations = gameObject.AddComponent<GrasslandFeatures>();
             Spot(c, (site.x - c.cx) / Chunk, (site.z - c.cz) / Chunk, out float x, out float z, out _, out _);
-            float Ground(float dx, float dz) => (float)planet.Ground.Height(site.x + dx, site.z + dz, out _);
+            float Ground(float dx, float dz) => (float)planet.Ground.Generated(site.x + dx, site.z + dz, out _, out _);
             float y = Ground(0, 0);
             var mesh = formations.Formation(site.kind, site.size, site.yaw, site.seed, (dx, dz) => Ground(dx, dz) - y);
             var go = new GameObject(site.kind, typeof(MeshFilter), typeof(MeshRenderer));
@@ -1063,7 +1065,7 @@ namespace Primal.Gameplay
         // ------------------------------------------------------------------ near: real, gatherable objects
         void Raise(Cell c)
         {
-            if (c.items == null) c.items = Items(c);
+            if (c.items == null) c.items = Grown(c);
             c.near = new GameObject("Chunk " + c.x + "," + c.z); c.near.transform.SetParent(transform, false);
             if (!Claim(c)) return; // the same ground shown twice beside a fold point: its plants stand once
             Formation(c, c.near, true);
@@ -1268,16 +1270,20 @@ namespace Primal.Gameplay
         /// <summary>For the save of a generated world: everything taken from it, and when what grows back does.</summary>
         public List<SpentSource> CaptureSpent()
         {
-            var present = new HashSet<ResourceField.Source>(field.sources); var now = new Dictionary<int, float>();
-            foreach (var s in spent) if (s.Value.remaining <= 0) now[s.Key] = s.Value.regrowAt;
+            var present = new HashSet<ResourceField.Source>(field.sources); var now = new Dictionary<int, float>(); var part = new Dictionary<int, int>();
+            foreach (var s in spent) if (s.Value.remaining <= 0) now[s.Key] = s.Value.regrowAt; else part[s.Key] = s.Value.remaining;
             foreach (var c in cells.Values)
                 foreach (var s in c.sources)
+                    {
                     if (s.IsBush) continue;
-                    else if (!present.Contains(s)) now[s.id] = float.PositiveInfinity;
+                    now.Remove(s.id); part.Remove(s.id);
+                    if (!present.Contains(s)) now[s.id] = float.PositiveInfinity;
                     else if (s.remaining <= 0) now[s.id] = s.regrowAt;
-                    else now.Remove(s.id);
+                    else if (s.remaining < s.yield) part[s.id] = s.remaining;
+                }
             foreach (int id in field.Timber.NaturalGone) now[id] = float.PositiveInfinity;
-            var list = new List<SpentSource>(now.Count);
+            var list = new List<SpentSource>(now.Count + part.Count);
+            foreach (var s in part) if (!now.ContainsKey(s.Key)) list.Add(new SpentSource { id = s.Key, regrow = 1, remaining = s.Value }); // an older build reads regrow 1 as grown back
             foreach (var s in now)
                 list.Add(new SpentSource { id = s.Key, regrow = float.IsPositiveInfinity(s.Value) ? 0 : field.GrowthTicks + (long)((s.Value - field.GrowthSeconds) * System.TimeSpan.TicksPerSecond) });
             return list;
@@ -1385,7 +1391,7 @@ namespace Primal.Gameplay
                 if(roll>=density*Chunk*Chunk/1100*Mathf.Lerp(.12f,2.1f,patch)*Mathf.Lerp(.6f,1.35f,drift)) continue;
                 if(Home(nx,nz)<(habitats != null ? 5 : 36) || splat[sz,sx,Riverbed]>.15f) continue;
                 float y=Height(x,z); if(y<MapPanel.SeaLevel+1.2f || WaterMap.Depth(new Vector3(x,y,z))>-.04f) continue;
-                if(Slope(x,z)>38) continue;
+                if(Slope(x,z)>38 || Mathf.Abs(Moved(new Vector3(x,y,z)))>TurfGone) continue;
                 float s=(size<.28f ? Mathf.Lerp(.18f,.30f,size/.28f) : .35f+size*.45f)*env.tuftHeight*Mathf.Lerp(.75f,1.25f,patch), shade=.82f+(float)rng.NextDouble()*.24f; // narrower: wide per-tuft brightness read as speckle
                 var foot=new Color(shade,shade,shade*.9f,0);
                 var tip=new Color(shade,shade,shade*.9f,1);
@@ -1424,7 +1430,7 @@ namespace Primal.Gameplay
             if (GameSettings.Data.drawDistance <= 0) return;
             if (!flowerDistant) flowerDistant = Resources.Load<Material>("FlowerDistant");
             if (!flowerDistant) return;
-            if (c.items == null) c.items = Items(c);
+            if (c.items == null) c.items = Grown(c);
             var b = new MeshBuilder();
             foreach (var item in c.items)
             {
@@ -1466,7 +1472,7 @@ namespace Primal.Gameplay
                     if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
                     int sx = Mathf.Min((int)(u * res), res - 1), sz = Mathf.Min((int)(v * res), res - 1);
                     if (splat[sz, sx, Biomes.Grassland] + splat[sz, sx, Biomes.Woodland] < .5f || splat[sz, sx, Riverbed] > .15f) continue;
-                    float y = Height(x, z); if (y < MapPanel.SeaLevel + 1.2f || WaterMap.Depth(new Vector3(x, y, z)) > -.04f) continue;
+                    float y = Height(x, z); if (y < MapPanel.SeaLevel + 1.2f || WaterMap.Depth(new Vector3(x, y, z)) > -.04f || Mathf.Abs(Moved(new Vector3(x, y, z))) > TurfGone) continue;
                     if (data.GetSteepness((x - origin.x) / data.size.x, (z - origin.z) / data.size.z) > 38) continue;
                     float s = (.4f + .45f * size) * env.tuftHeight, shade = .78f + (float)rng.NextDouble() * .35f;
                     var foot = new Color(shade, shade, shade * .9f, 0); var tip = new Color(shade, shade, shade * .9f, 1);
