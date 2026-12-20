@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Survivors · Appearance</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#151817;color:#f3eee2;font:14px system-ui;display:grid;grid-template-columns:1fr 400px;height:100dvh}
+main{position:relative;overflow:hidden;min-height:0;background:radial-gradient(ellipse at 50% 42%,#535c59,#323a39 65%,#232827)}#stage{width:100%;height:100%;touch-action:none;cursor:grab;display:block}#stage:active{cursor:grabbing}
+nav,footer{position:absolute;left:20px;right:20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}nav{top:20px}footer{bottom:20px}
+button,select,input{font:inherit;color:inherit;accent-color:#dfb475}button,select,input[type=number]{background:#252a28;border:1px solid #424842;border-radius:6px;padding:8px 12px}button,select{cursor:pointer}button:hover,select:hover{border-color:#dfb475}:focus-visible{outline:2px solid #e6be83;outline-offset:2px}
+button.active{background:#e6be83;border-color:#e6be83;color:#201b14;font-weight:600}.right{margin-left:auto}
+aside{display:flex;flex-direction:column;min-height:0;border-left:1px solid #464940}#top{padding:16px 20px 12px;border-bottom:1px solid #353b37}#panel{flex:1;overflow:auto;padding:14px 20px 24px;min-height:0}#buttons{display:flex;gap:8px;padding:12px 20px;border-top:1px solid #353b37}#buttons button{flex:1;padding:8px 6px}
+h1{font-size:22px;letter-spacing:-.5px;margin:0 0 10px}h2{font-size:14px;font-weight:600;color:#e6be83;margin:18px 0 8px}h2:first-child{margin-top:0}select{width:100%}
+label{display:block;margin:9px 0}label span{display:flex;align-items:center;justify-content:space-between}input[type=number]{width:76px;padding:3px 6px;text-align:right;font:14px monospace;color:#f6d29a}input[type=range]{width:100%;cursor:pointer;margin:5px 0 0;height:14px}
+details{border-top:1px solid #353b37;padding:14px 0;margin-top:16px}summary{cursor:pointer;font-weight:600;color:#e6be83}p{color:#b7bdb7;font-size:12px;line-height:1.5;margin:8px 0}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}#tabs button{padding:7px 2px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tile{padding:4px;display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:0}.tile canvas{max-width:100%;margin:auto;image-rendering:pixelated;border-radius:3px;display:block}.tile b{font:12px/1.2 system-ui;min-height:20px;overflow-wrap:anywhere;display:grid;place-items:center;text-align:center}.tile.active b{font-weight:600}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.swatches button{width:32px;height:32px;padding:0;border-radius:6px;font-size:11px}.swatches button.active{outline:2px solid #e6be83;outline-offset:2px}.swatches button.auto{width:auto;padding:0 10px}h2 small{font-size:12px;font-weight:400;color:#b7bdb7;margin-left:8px}
+#meter{flex-basis:100%;margin:0 -20px 6px;display:flex;text-shadow:0 1px 3px #000;color:#f4e5ce;font:13px monospace;pointer-events:none;text-align:center}#meter span{flex:1}#help{position:absolute;top:68px;left:23px;color:#ced3ce;font-size:12px;pointer-events:none}
+@media(max-width:1000px){body{grid-template-columns:1fr 330px}nav,footer{left:8px;right:8px;gap:4px}nav{top:8px}footer{bottom:8px}nav button,footer button{padding:6px 8px;font-size:12px}#top,#panel,#buttons{padding-left:12px;padding-right:12px}#help{display:none}#tabs button{font-size:12px}}
+@media(max-width:710px){body{grid-template-columns:1fr;grid-template-rows:46dvh 54dvh}aside{border:0}#top{padding-top:8px;padding-bottom:8px}h1{display:none}#meter{font-size:10px;margin:0 -8px 2px}#tabs{margin-top:6px}#buttons{padding-top:6px;padding-bottom:6px}}
+</style>
+<main>
+<canvas id="stage" aria-label="Survivor preview"></canvas>
+<nav><button data-f="0">Male</button><button data-f="1">Female</button><button data-f="2">Both</button><button class="right" id="compare">Compare original</button><button id="ages">Compare ages</button></nav>
+<div id="help">Drag to rotate · Scroll to zoom · Shift-drag to pan</div>
+<footer><div id="meter"></div><button id="face">Face</button><button data-angle="0">Front</button><button data-angle="40">¾</button><button data-angle="90">Side</button><button data-angle="180">Back</button><select id="expression" aria-label="Expression preview" style="width:auto;margin-left:8px"><option value="">Neutral</option><option value="live">Blink and talk</option><option value="half">Half blink</option><option value="closed">Eyes closed</option><option value="open">Mouth open</option><option value="wide">Mouth wide</option><option value="smile">Smile</option></select><button class="right" id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit view</button></footer>
+</main>
+<aside>
+<div id="top"><h1>Survivor appearance</h1>
+<select id="looks" aria-label="Appearance preset"><option value="">Custom appearance</option><option value="own">Originals, male and female</option><option value="0">Original male</option><option value="1">Original female</option></select>
+<div id="age"></div><div id="tabs" role="group" aria-label="Category"></div></div>
+<div id="panel"></div>
+<div id="buttons"><button id="random">Randomise</button><button id="reset">Reset all</button><button id="save">Save settings</button></div>
+</aside>
+<script>/*CODE*/</script>
+<script>
+const {min,max}=Math,C=Compositor,E=Engine,D=/*DATA*/,{lib,models,meshes}=D,$=id=>document.getElementById(id),img={};
+const BODIES=['Original','Tor','Lark'],names=D.names,REF=D.samples[0].concat(Array(24).fill(0));
+const original=s=>{const k='original-'+'mf'[s];return{body:'Original',skin:s?'warm':'weathered',eyes:k,brows:k,nose:k,mouth:k,hair:k,beard:s?'':'original-m',details:[],colours:{},offsets:{}}};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let v=REF.slice(),look=[original(0),original(1)],sex=2,compare=false,ages=false,faceView=false,yaw=.26,pitch=.04,zoom=1,panX=0,panY=0,expression={},tab='Body',pending=false;
+const active=()=>look[sex===1?1:0],edit=fn=>{(sex===2?look:[look[sex]]).forEach(fn);refresh()};
+const FR={};FR.M=C.makeFrame('M',models.OriginalM.parts.Body);FR.F=C.makeFrame('F',models.OriginalF.parts.Body);FR.M.maps={F:C.remap(FR.F,FR.M)};FR.F.maps={M:C.remap(FR.M,FR.F)};
+
+/* ---------- character assembly ---------- */
+const cache=new Map();
+const keep=(key,fn)=>{let r=cache.get(key);if(r)cache.delete(key);else r=fn();cache.set(key,r);if(cache.size>60)cache.delete(cache.keys().next().value);return r};
+const SEX='MF',config=(l,age,ex)=>Object.assign({},l,{age,expression:ex||{}});
+const atlas=(s,c)=>keep(s+JSON.stringify(c),()=>({w:128,h:64,data:C.compose(FR[SEX[s]],lib,c)}));
+function meshOf(s,c){const r=[];for(const[cat,id]of[['hair',c.hair],['beards',c.beard]]){const it=lib[cat].find(i=>i.id===id),h=it&&it.mesh&&meshes[it.mesh]&&meshes[it.mesh][SEX[s]];if(h)r.push(h)}return r}
+function character(s,l,v,ex){
+ const m=models[l.body+SEX[s]],c=config(l,v[5],ex),head=atlas(s,c),P=E.pose(m,v,SEX[s]),list=[];
+ for(const n in m.parts){const part=m.parts[n];list.push({part,pts:E.skin(part,v,P),tex:t=>t==='head'?head:n!=='Body'?img[t]:keep([l.body,s,t,v[5],l.skin,l.hair,l.beard,JSON.stringify(l.colours)].join(),()=>({w:128,h:128,data:C.tintBody(img[t].data,c,(m.neck??=C.neckHair(part,m.names,img))[t],lib,{model:m,part,sex:SEX[s],tex:t})}))})}
+ for(const h of meshOf(s,c))list.push({part:h,pts:E.skin(h,v,P),tex:()=>head});
+ const b=list[0].pts,H=m.names.indexOf('Head');let lo=9,up=-9,y0=9,y1=-9,top=0;m.parts.Body.weights.forEach((w,i)=>{const z=b[i*3+2];top=max(top,z);if(w[0]===H&&w[1]>.9){lo=min(lo,z);up=max(up,z);y0=min(y0,b[i*3+1]);y1=max(y1,b[i*3+1])}});
+ return{list,top,headZ:(lo+up)/2,headY:(y0+y1)/2}}
+
+/* ---------- stage ---------- */
+const canvas=$('stage'),ctx=canvas.getContext('2d');
+function cast(){
+ const who=sex===2?0:sex,T=['Male','Female'];
+ if(compare)return[[who,original(who),REF,'Original'],[who,look[who],v,'Current']];
+ if(ages)return[20,v[5],90].map((a,i)=>[who,look[who],v.map((x,j)=>j===5?a:x),i===1?'Current':'']);
+ return(sex===2?[0,1]:[sex]).map(s=>[s,look[s],v,T[s]])}
+function draw(){
+ pending=false;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const d=min(devicePixelRatio,1.65,1550/max(w,h)),W=canvas.width=Math.round(w*d),H=canvas.height=Math.round(h*d),frame=ctx.createImageData(W,H),z=new Float32Array(W*H).fill(-Infinity),all=cast(),cell=W/all.length,S=min((H-min(202*d,H*.36))/2.16,cell/2.15)*zoom;
+ $('meter').replaceChildren(...all.map(([s,l,val,title],i)=>{const c=character(s,l,val,expression);
+  E.draw(frame.data,z,W,H,c.list,{cx:cell*(i+.5)+panX*d,cy:H*.5+panY*d,S:S,yaw,pitch,center:faceView?c.headZ:1.03,centerY:faceView?c.headY:0,x0:i*cell,x1:(i+1)*cell});
+  const e=document.createElement('span');e.textContent=`${title?title+' · ':''}${Math.round(val[5])} years · ${c.top.toFixed(2)} m`;return e}));
+ ctx.putImageData(frame,0,0)}
+const update=()=>{if(!pending){pending=true;requestAnimationFrame(draw)}};
+
+/* ---------- panel ---------- */
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+let syncs=[],ageSync,thumbs=[],thumbTimer,thumbRun=0;
+function slider(label,lo,hi,step,get,set,reset){
+ const n=el('input',{type:'number'}),s=el('input',{type:'range'});for(const a of[n,s]){a.min=lo;a.max=hi;a.step=step;a.setAttribute('aria-label',label)}
+ const put=x=>{x=+x;if(!Number.isFinite(x))x=get();set(min(hi,max(lo,x)));refresh()};
+ s.oninput=()=>put(s.value);n.onchange=()=>put(n.value===''?get():n.value);n.onkeydown=e=>{if(e.key==='Enter')n.blur()};s.ondblclick=()=>put(reset);
+ const sync=()=>{s.value=get();n.value=+(+get()).toFixed(2)};sync();
+ return[el('label',{},el('span',{},label,n),s),sync]}
+const add=(p,[node,sync])=>{p.append(node);syncs.push(sync)};
+const bodySlider=i=>slider(names[i],i>5?-1:0,i>5?1:100,i>5?.01:1,()=>v[i],x=>v[i]=x,REF[i]);
+const hex=c=>'#'+c.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+function palette(p,title,kind){
+ const chosen=el('small'),row=el('div',{className:'swatches'}),list=lib.palettes[kind],base=list[0].rgb,now=()=>active().colours[kind]||base;p.append(el('h2',{},title,chosen),row);
+ const bs=list.map(c=>{const{name,rgb}=c,b=el('button',{title:name,onclick:()=>edit(l=>{if(rgb&&rgb!==base)l.colours[kind]=rgb;else delete l.colours[kind]})});b.setAttribute('aria-label',title+', '+name);if(rgb)b.style.background=hex(rgb);else{b.className='auto';b.textContent=name}row.append(b);return[b,c]});
+ syncs.push(()=>{const k=''+now();chosen.textContent='';for(const[b,c]of bs){const on=''+c.rgb===k;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);if(on)chosen.textContent=c.name}})}
+/* tiles: pixel previews of one part alone. Face parts sit on a flat plate, hair and beards on a blank grey head.
+   SHOW: [front chart crop x, y, width, height, screen pixels per texel]; widths match the head's odd or even centre */
+const PLATE=[96,101,96],BLANK=[150,150,140],w2=(f,n)=>[f.cx-(n>>1),n-(f.odd?0:1)],SHOW={
+ eyes:f=>[w2(f,15),f.eye-3,7,7],brows:f=>[w2(f,17),f.brow-3,7,6],noses:f=>[w2(f,9),f.nose-5,8,9],mouths:f=>[w2(f,11),f.mouth-3,7,9],skins:f=>[w2(f,13),f.eye-3,10,8],details:()=>[[0,23],0,24,4]};
+const ALONE=Object.assign({},lib,{skins:[{id:'flat',grain:0,form:0}],aging:[]});
+function thumb(cv,cat,slot,id){
+ const s=sex===1?1:0,k=SEX[s],f=FR[k],l=active(),g=cv.getContext('2d'),real=cat==='skins',solid=cat==='hair'||cat==='beards';
+ const c={age:v[5],skin:real?id:'flat',colours:Object.assign({lip:C.palette(config(l,v[5])).lip},l.colours,real?{}:{skin:solid||cat==='noses'||cat==='details'?BLANK:PLATE})};if(!real)c[slot]=slot==='details'?(id?[id]:[]):id;
+ const data=C.compose(f,real?Object.assign({},lib,{aging:[]}):ALONE,c);
+ if(!solid){const[[x,w],y,h,px]=SHOW[cat](f);cv.width=w;cv.height=h;cv.style.width=w*px+'px';if(cat!=='details')cv.style.background=hex(C.palette(c).skin);g.putImageData(new ImageData(data,128,64),-x,-y);return}
+ const W=cv.width=cv.height=52,o=g.createImageData(W,W),m=models['Original'+k],P=E.pose(m,REF,k),b=m.parts.Body,tex=()=>({w:128,h:64,data}),list=[{part:{tris:{head:b.tris.head}},pts:E.skin(b,REF,P),tex}],beard=cat==='beards';cv.style.width=W*2+'px';cv.style.background='#39403d';
+ for(const h of meshOf(s,c))list.push({part:h,pts:E.skin(h,REF,P),tex});
+ const tall=c.hair&&/Modelled/.test(lib.hair.find(h=>h.id===c.hair).group);
+ E.draw(o.data,new Float32Array(W*W).fill(-Infinity),W,W,list,{cx:W/2,cy:W/2,S:W/(beard?.5:tall?.64:.42)*(s?1.15:1),yaw:beard?.45:.75,pitch:.05,center:(s?1.46:1.6)-(beard?.055:tall?.015:-.02),centerY:0,x0:0,x1:W});g.putImageData(o,0,0)}
+function paintThumbs(delay=160){clearTimeout(thumbTimer);const run=++thumbRun;thumbTimer=setTimeout(()=>{const q=thumbs.slice();(function next(){if(run!==thumbRun)return;const t=performance.now();while(q.length&&performance.now()-t<14)thumb(...q.shift());if(q.length)setTimeout(next)})()},delay)}
+function tiles(p,cat,slot,none){
+ const items=lib[cat],groups=[...new Set(items.map(i=>i.group))];
+ groups.forEach((g,gi)=>{p.append(el('h2',{textContent:g||'Style'}));const grid=el('div',{className:'grid'});p.append(grid);
+  for(const it of[...(none&&!gi?[{id:'',name:none}]:[]),...items.filter(i=>i.group===g)]){const cv=el('canvas',{width:1,height:1}),b=el('button',{className:'tile'},cv,el('b',{textContent:it.name}));cv.setAttribute('aria-hidden','true');
+   b.onclick=()=>edit(slot==='details'?(l=>{const on=active().details.includes(it.id);if(!it.id)l.details=[];else if(b.dataset.on==='1')l.details=l.details.filter(d=>d!==it.id);else if(!l.details.includes(it.id))l.details.push(it.id)}):(l=>l[slot]=it.id));
+   grid.append(b);thumbs.push([cv,cat,slot,it.id]);
+   syncs.push(()=>{const on=slot==='details'?(it.id?active().details.includes(it.id):!active().details.length):(active()[slot]||'')===it.id;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);b.dataset.on=on?'1':'0'})}})}
+const TABS={
+ Body(p){p.append(el('h2',{textContent:'Base body'}));const b=el('select',{onchange:()=>edit(l=>l.body=b.value)},...BODIES.map(x=>new Option(x,x)));b.setAttribute('aria-label','Base body');p.append(b,el('h2',{textContent:'Build'}));syncs.push(()=>b.value=active().body);
+  const m=el('select',{onchange:()=>{v=D.samples[+m.value].slice(0,5).concat(v[5],REF.slice(6));refresh()}},...D.titles.map((t,i)=>new Option(t,i)),new Option('Custom','custom'));m.setAttribute('aria-label','Build preset');m.lastChild.disabled=true;p.append(m);
+  syncs.push(()=>{const k=D.samples.findIndex(a=>a.slice(0,5).every((x,j)=>v[j]===x));m.value=k<0||v.slice(6).some(Boolean)?'custom':k});
+  for(let i=0;i<5;i++)add(p,bodySlider(i));const f=el('details',{},el('summary',{textContent:'Fine controls · 24'}));for(let i=6;i<30;i++)add(f,bodySlider(i));f.append(el('button',{textContent:'Zero fine controls',onclick:()=>{v.fill(0,6);refresh()}}));p.append(f,el('p',{textContent:'Height scales vertically only. Both survivors share these body values. Double-click a slider to reset it.'}))},
+ Skin(p){palette(p,'Skin tone','skin');tiles(p,'skins','skin')},
+ Eyes(p){palette(p,'Iris colour','iris');palette(p,'Sclera colour','sclera');tiles(p,'eyes','eyes')},
+ Brows(p){palette(p,'Hair colour','hair');tiles(p,'brows','brows','None')},
+ Nose(p){tiles(p,'noses','nose')},
+ Mouth(p){palette(p,'Lip colour','lip');tiles(p,'mouths','mouth')},
+ Hair(p){palette(p,'Hair colour','hair');p.append(el('p',{textContent:'One pigment for hair, brows and beard. It greys with age.'}));tiles(p,'hair','hair','Bald')},
+ Beard(p){palette(p,'Hair colour','hair');tiles(p,'beards','beard','Clean shaven')},
+ Details(p){palette(p,'Paint colour','paint');p.append(el('p',{textContent:'Choose any number.'}));tiles(p,'details','details')}};
+for(const t in TABS)$('tabs').append(el('button',{textContent:t,onclick:()=>open(t)}));
+function open(t){tab=t;syncs=[];thumbs=[];for(const b of $('tabs').children){b.classList.toggle('active',b.textContent===t);b.setAttribute('aria-pressed',b.textContent===t)}const p=$('panel');p.replaceChildren();p.scrollTop=0;TABS[t](p);refresh();paintThumbs(0)}
+{const[n,s]=slider('Age',20,90,1,()=>v[5],x=>v[5]=x,34);$('age').append(n);ageSync=s}
+function refresh(){ageSync();syncs.forEach(f=>f());const k=[0,1].filter(i=>(sex===2?[look[0],look[1]]:[look[sex]]).every(l=>JSON.stringify(l)===JSON.stringify(original(i))));$('looks').value=k.length?k[0]:(sex===2?[0,1]:[sex]).every(s=>JSON.stringify(look[s])===JSON.stringify(original(s)))?'own':'';if(thumbs.length)paintThumbs();update()}
+
+/* ---------- commands ---------- */
+$('looks').onchange=e=>{if(e.target.value==='')return;const x=e.target.value;look.forEach((l,s)=>{if(sex===2||s===sex)Object.assign(l,original(x==='own'?s:+x))});refresh()};
+$('reset').onclick=()=>{v=REF.slice();look=[original(0),original(1)];refresh()};
+$('random').onclick=()=>{const pick=a=>a[Math.random()*a.length|0],tone=k=>pick(lib.palettes[k]).rgb;[0,1].forEach(s=>{if(sex!==2&&s!==sex)return;const l=look[s];
+ for(const[slot,cat]of[['skin','skins'],['eyes','eyes'],['brows','brows'],['nose','noses'],['mouth','mouths'],['hair','hair']])l[slot]=pick(lib[cat]).id;
+ l.beard=!s&&Math.random()<.7?pick(lib.beards).id:'';l.details=Math.random()<.5?[pick(lib.details).id]:[];l.colours={skin:tone('skin'),hair:pick(lib.palettes.hair.slice(0,8)).rgb,iris:tone('iris'),sclera:pick(lib.palettes.sclera.slice(0,3)).rgb};l.offsets={}});refresh()};
+$('save').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:1,base:['male','female','both'][sex],age:v[5],body:Object.fromEntries(names.map((n,i)=>[(i<6?'Primary ':'Fine ')+n,v[i]])),male:look[0],female:look[1]},null,2)],{type:'application/json'}));el('a',{download:'Survivor.json',href:url}).click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+function mode(f,c=false,a=false){const changed=f!==sex;sex=f;compare=c;ages=a;document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('active',+b.dataset.f===f));$('compare').classList.toggle('active',c);$('ages').classList.toggle('active',a);if(changed)refresh();update()}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>mode(+b.dataset.f,compare&&b.dataset.f!=='2',ages&&b.dataset.f!=='2'));
+$('compare').onclick=()=>mode(sex===2?0:sex,!compare);$('ages').onclick=()=>mode(sex===2?0:sex,false,!ages);
+function face(on){faceView=on;$('face').classList.toggle('active',on);panX=panY=0;zoom=on?5:1;update()}
+$('face').onclick=()=>{yaw=pitch=0;face(!faceView)};$('fit').onclick=()=>{yaw=pitch=0;face(false)};
+document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{yaw=b.dataset.angle*Math.PI/180;pitch=0;update()});
+const magnify=f=>{zoom=min(9,max(.2,zoom*f));update()};$('plus').onclick=()=>magnify(1.2);$('minus').onclick=()=>magnify(1/1.2);
+let live;$('expression').onchange=e=>{const x=e.target.value;clearInterval(live);expression=x==='half'||x==='closed'?{blink:x}:x&&x!=='live'?{mouth:x}:{};
+ if(x==='live'){let n=0;live=setInterval(()=>{n++;const b=n%28,m=n%40<26?['','open','wide','open','','open','','wide'][n%8]:'';expression={};if(b<3)expression.blink=b===1?'closed':'half';if(m)expression.mouth=m;update()},110)}update()};
+let drag;canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
+canvas.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];drag=[e.clientX,e.clientY];if(e.shiftKey){panX+=x;panY+=y}else{yaw+=x*.01;pitch=min(1.4,max(-1.4,pitch+y*.006))}update()};
+canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0012))},{passive:false});new ResizeObserver(update).observe(canvas);
+Promise.all(Object.entries(D.tex).map(([k,src])=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const a=document.createElement('canvas');a.width=im.width;a.height=im.height;const c=a.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0);const d={w:im.width,h:im.height,data:c.getImageData(0,0,im.width,im.height).data};for(const n in D.texNames)if(D.texNames[n]===k)img[n]=d;ok()};im.onerror=no;im.src='data:image/png;base64,'+src}))).then(()=>{mode(2);open('Body')});
+</script>

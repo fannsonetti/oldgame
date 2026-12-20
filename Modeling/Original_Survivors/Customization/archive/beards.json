@@ -1,0 +1,378 @@
+{
+ "category": "beards",
+ "items": [
+  {
+   "id": "stubble",
+   "name": "Stubble",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "pattern": "fuzz",
+    "alpha": 0.55,
+    "density": 0.8,
+    "jag": 0.3
+   },
+   "rejected": {
+    "reason": "3 of 3 judges voted to reject"
+   }
+  },
+  {
+   "id": "thin-moustache",
+   "name": "Pencil moustache",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.34
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.4
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "rejected": {
+    "reason": "3 of 3 judges voted to reject"
+   }
+  },
+  {
+   "id": "soul-patch",
+   "name": "Soul patch",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.09
+      ],
+      "th": [
+       0,
+       30
+      ],
+      "bottom": [
+       [
+        0,
+        0.35
+       ]
+      ],
+      "top": [
+       [
+        0,
+        0.82
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "rejected": {
+    "reason": "3 of 3 judges voted to reject"
+   }
+  },
+  {
+   "id": "forked",
+   "name": "Forked beard",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   },
+   "mesh": "beard-forked",
+   "rejected": {
+    "reason": "2 of 3 judges voted to reject"
+   }
+  },
+  {
+   "id": "patchy",
+   "name": "Patchy",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "density": 0.55,
+    "jag": 0.5
+   },
+   "rejected": {
+    "reason": "Replaced in the 2026-12-20 expansion"
+   }
+  },
+  {
+   "id": "moustache",
+   "name": "Moustache",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "rejected": {
+    "reason": "Replaced in the 2026-12-20 expansion"
+   }
+  },
+  {
+   "id": "extended-goatee",
+   "name": "Extended goatee",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       50,
+       76
+      ],
+      "top": [
+       [
+        50,
+        0.8
+       ],
+       [
+        76,
+        0.8
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "layers": [
+    {
+     "anchor": "nose",
+     "y": 1,
+     "odd": [
+      "....HHHHHHHHH....",
+      "....HHHHHHHHH....",
+      "....H.......H....",
+      "....H...H...H....",
+      "HHHHHHHHHHHHHHHHH",
+      "HHHHHHHHHHHHHHHHH",
+      "..HHHHHHHHHHHHH..",
+      ".....HHHHHHH....."
+     ],
+     "even": [
+      "."
+     ]
+    },
+    {
+     "anchor": "nose",
+     "y": 1,
+     "even": [
+      ".HHHHHHHH.",
+      ".H......H.",
+      ".H.HHHH.H.",
+      "HHHHHHHHHH",
+      "HHHHHHHHHH"
+     ],
+     "odd": [
+      "."
+     ]
+    }
+   ],
+   "rejected": {
+    "reason": "removed by user 2026-12-20"
+   }
+  }
+ ]
+}

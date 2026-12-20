@@ -1,0 +1,1090 @@
+{
+ "category": "beards",
+ "items": [
+  {
+   "id": "original-m",
+   "name": "Original male",
+   "group": "Painted",
+   "cover": {
+    "map": "beard-M"
+   },
+   "nape": true
+  },
+  {
+   "id": "shadow",
+   "name": "Shadow",
+   "group": "Painted",
+   "cover": [
+    {
+     "areas": [
+      {
+       "th": [
+        0,
+        86
+       ],
+       "top": [
+        [
+         0,
+         1.15
+        ],
+        [
+         26,
+         1.2
+        ],
+        [
+         42,
+         1.35
+        ],
+        [
+         58,
+         1.75
+        ],
+        [
+         74,
+         2.4
+        ],
+        [
+         86,
+         2.6
+        ]
+       ]
+      },
+      {
+       "nx": [
+        0,
+        0.36
+       ],
+       "th": [
+        0,
+        48
+       ],
+       "bottom": [
+        [
+         0,
+         1.1
+        ]
+       ],
+       "top": [
+        [
+         0,
+         1.86
+        ]
+       ]
+      }
+     ],
+     "pattern": "fuzz",
+     "alpha": 0.3,
+     "jag": 0.3
+    },
+    {
+     "areas": [
+      {
+       "th": [
+        0,
+        86
+       ],
+       "top": [
+        [
+         0,
+         1.15
+        ],
+        [
+         26,
+         1.2
+        ],
+        [
+         42,
+         1.35
+        ],
+        [
+         58,
+         1.75
+        ],
+        [
+         74,
+         2.4
+        ],
+        [
+         86,
+         2.6
+        ]
+       ]
+      },
+      {
+       "nx": [
+        0,
+        0.36
+       ],
+       "th": [
+        0,
+        48
+       ],
+       "bottom": [
+        [
+         0,
+         1.1
+        ]
+       ],
+       "top": [
+        [
+         0,
+         1.86
+        ]
+       ]
+      }
+     ],
+     "pattern": "fuzz",
+     "alpha": 0.3,
+     "density": 0.5,
+     "jag": 0.3,
+     "seed": 5
+    }
+   ]
+  },
+  {
+   "id": "short",
+   "name": "Short beard",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   }
+  },
+  {
+   "id": "chops",
+   "name": "Side whiskers",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       46,
+       86
+      ],
+      "top": [
+       [
+        46,
+        1.5
+       ],
+       [
+        58,
+        1.9
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ],
+      "bottom": [
+       [
+        46,
+        0.5
+       ],
+       [
+        86,
+        -9
+       ]
+      ]
+     }
+    ],
+    "jag": 0.15
+   }
+  },
+  {
+   "id": "walrus",
+   "name": "Walrus moustache",
+   "group": "Painted",
+   "layers": [
+    {
+     "anchor": "nose",
+     "y": 1,
+     "odd": [
+      ".HHHHHHHHHHH.",
+      "HHHHHHHHHHHHH",
+      "HHHH.....HHHH",
+      "HH.........HH",
+      "H...........H"
+     ],
+     "even": [
+      "."
+     ]
+    },
+    {
+     "anchor": "nose",
+     "y": 1,
+     "even": [
+      ".HHHHHHHHHH.",
+      "HHHH....HHHH",
+      "HH........HH",
+      "H..........H"
+     ],
+     "odd": [
+      "."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "goatee",
+   "name": "Goatee",
+   "group": "Painted",
+   "layers": [
+    {
+     "anchor": "nose",
+     "y": 4,
+     "odd": [
+      "HHHHH",
+      "HHHHH",
+      "HHHHH",
+      ".HHH.",
+      "..H.."
+     ],
+     "even": [
+      "."
+     ]
+    },
+    {
+     "anchor": "nose",
+     "y": 4,
+     "even": [
+      "HHHH",
+      ".HH."
+     ],
+     "odd": [
+      "."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "friendly-chops",
+   "name": "Whiskers and moustache",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       42,
+       86
+      ],
+      "top": [
+       [
+        42,
+        1.75
+       ],
+       [
+        58,
+        1.9
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ],
+      "bottom": [
+       [
+        42,
+        0.85
+       ],
+       [
+        58,
+        0.3
+       ],
+       [
+        86,
+        -9
+       ]
+      ]
+     },
+     {
+      "th": [
+       0,
+       50
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ],
+       [
+        50,
+        1.8
+       ]
+      ],
+      "bottom": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.15
+       ],
+       [
+        50,
+        0.8
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   }
+  },
+  {
+   "id": "jawline",
+   "name": "Jawline",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        0.32
+       ],
+       [
+        36,
+        0.36
+       ],
+       [
+        50,
+        0.5
+       ],
+       [
+        60,
+        0.95
+       ],
+       [
+        68,
+        1.7
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   }
+  },
+  {
+   "id": "toothbrush",
+   "name": "Toothbrush moustache",
+   "group": "Painted",
+   "layers": [
+    {
+     "anchor": "nose",
+     "y": 1,
+     "odd": [
+      "HHH",
+      "HHH"
+     ],
+     "even": [
+      "."
+     ]
+    },
+    {
+     "anchor": "nose",
+     "y": 1,
+     "even": [
+      "HHHH"
+     ],
+     "odd": [
+      "."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "anchor",
+   "name": "Anchor",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       50
+      ],
+      "top": [
+       [
+        0,
+        0.3
+       ],
+       [
+        50,
+        0.2
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.13
+      ],
+      "top": [
+       [
+        0,
+        0.85
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "layers": [
+    {
+     "anchor": "mouth",
+     "y": -2,
+     "odd": [
+      ".HHHHHHH.",
+      "HH.....HH"
+     ],
+     "even": [
+      "."
+     ]
+    },
+    {
+     "anchor": "mouth",
+     "y": -1,
+     "odd": [
+      "."
+     ],
+     "even": [
+      "HHHHHHHH",
+      "H......H"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "circle",
+   "name": "Circle beard",
+   "group": "Painted",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0.24,
+       0.38
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "top": [
+       [
+        0,
+        1.5
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.3
+      ],
+      "th": [
+       0,
+       40
+      ],
+      "top": [
+       [
+        0,
+        0.72
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   }
+  },
+  {
+   "id": "full",
+   "name": "Full beard",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   },
+   "mesh": "beard-full"
+  },
+  {
+   "id": "long",
+   "name": "Long beard",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   },
+   "mesh": "beard-long"
+  },
+  {
+   "id": "braided",
+   "name": "Braided beard",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.36
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   },
+   "mesh": "beard-braided"
+  },
+  {
+   "id": "pointed",
+   "name": "Pointed goatee",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.3
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.2
+      ],
+      "th": [
+       0,
+       40
+      ],
+      "top": [
+       [
+        0,
+        0.8
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0.2,
+       0.32
+      ],
+      "th": [
+       0,
+       42
+      ],
+      "top": [
+       [
+        0,
+        0.5
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "mesh": "beard-pointed"
+  },
+  {
+   "id": "bushy",
+   "name": "Wild beard",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        1.15
+       ],
+       [
+        26,
+        1.2
+       ],
+       [
+        42,
+        1.35
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.6
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0,
+       0.42
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0.5
+   },
+   "mesh": "beard-bushy"
+  },
+  {
+   "id": "mutton-chops",
+   "name": "Mutton chops",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       32,
+       86
+      ],
+      "nx": [
+       0.36,
+       9
+      ],
+      "top": [
+       [
+        32,
+        1.2
+       ],
+       [
+        42,
+        1.6
+       ],
+       [
+        58,
+        2.2
+       ],
+       [
+        74,
+        2.7
+       ],
+       [
+        86,
+        3
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   },
+   "mesh": "beard-mutton-chops"
+  },
+  {
+   "id": "dutch",
+   "name": "Dutch beard",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "th": [
+       0,
+       86
+      ],
+      "top": [
+       [
+        0,
+        0.85
+       ],
+       [
+        26,
+        0.9
+       ],
+       [
+        42,
+        1.3
+       ],
+       [
+        58,
+        1.75
+       ],
+       [
+        74,
+        2.4
+       ],
+       [
+        86,
+        2.8
+       ]
+      ]
+     }
+    ],
+    "jag": 0.12
+   },
+   "mesh": "beard-dutch"
+  },
+  {
+   "id": "handlebar",
+   "name": "Handlebar moustache",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.4
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "mesh": "moustache-handlebar"
+  },
+  {
+   "id": "drooping",
+   "name": "Drooping moustache",
+   "group": "Modelled",
+   "cover": {
+    "areas": [
+     {
+      "nx": [
+       0,
+       0.4
+      ],
+      "th": [
+       0,
+       48
+      ],
+      "bottom": [
+       [
+        0,
+        1.1
+       ]
+      ],
+      "top": [
+       [
+        0,
+        1.86
+       ]
+      ]
+     },
+     {
+      "nx": [
+       0.34,
+       0.5
+      ],
+      "th": [
+       0,
+       50
+      ],
+      "top": [
+       [
+        0,
+        1.5
+       ]
+      ]
+     }
+    ],
+    "jag": 0
+   },
+   "mesh": "moustache-drooping"
+  }
+ ]
+}

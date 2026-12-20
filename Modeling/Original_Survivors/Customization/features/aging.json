@@ -1,0 +1,15 @@
+{"category":"aging","items":[
+ {"id":"eye-bags","age":[38,66],"strength":0.85,"layers":[{"anchor":"eye","rows":["DE"],"y":1}]},
+ {"id":"smile-folds","age":[40,68],"strength":0.9,"layers":[{"anchor":"nose","rows":[".E","E."],"y":0,"q":{"M":3,"F":3}}]},
+ {"id":"crows-feet","age":[44,70],"strength":0.8,"layers":[{"anchor":"eye","rows":["E",".","E"],"y":-1,"q":{"M":6,"F":5}}]},
+ {"id":"forehead-1","age":[42,66],"strength":0.75,"layers":[{"anchor":"brow","even":["EE.EEE"],"odd":["EEE.EEE"],"y":-2}]},
+ {"id":"forehead-2","age":[54,78],"strength":0.7,"layers":[{"anchor":"brow","even":["DDDDDDDD"],"odd":[".DDDDDDDDD."],"y":-3}]},
+ {"id":"frown-lines","age":[50,74],"strength":0.8,"layers":[{"anchor":"brow","even":["EE"],"odd":["E.E"],"y":0}]},
+ {"id":"cheek-hollow","age":[56,84],"strength":0.8,"layers":[{"anchor":"nose","rows":["DD","DE",".D"],"y":-1,"q":{"M":5,"F":4}}]},
+ {"id":"mouth-lines","age":[58,82],"strength":0.85,"layers":[{"anchor":"mouth","rows":["E","E"],"y":0,"q":{"M":4,"F":3}}]},
+ {"id":"lip-creases","age":[66,88],"strength":0.6,"layers":[{"anchor":"mouth","even":["D..D"],"odd":["D.D.D"],"y":-1}]},
+ {"id":"lower-bags","age":[64,88],"strength":0.7,"layers":[{"anchor":"eye","rows":["EE."],"y":2,"q":{"M":3,"F":2}}]},
+ {"id":"chin-folds","age":[62,86],"strength":0.7,"layers":[{"anchor":"mouth","even":["D..D"],"odd":["D...D"],"y":2}]},
+ {"id":"thin-skin","age":[60,90],"strength":0.6,"spots":0.07,"seed":8},
+ {"id":"age-spots","age":[52,80],"strength":0.75,"spots":0.035,"seed":3}
+]}

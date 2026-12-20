@@ -1,0 +1,13 @@
+{"category":"brows","items":[
+ {"id":"flat","name":"Flat","y":0,"rows":["HHH"],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"short","name":"Short","y":0,"rows":["HH"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"thin","name":"Thin","y":0,"rows":["hhhh"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"high-arch","name":"High arch","y":-1,"rows":["HHH.","...H"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"angry","name":"Angry","y":-1,"rows":["HH..","..HH"],"q":{"M":2,"F":1},"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"worried","name":"Worried","y":-1,"rows":["..HH","HH.."],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"bushy","name":"Bushy","y":-1,"rows":["j.Hj","HHHH"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"sparse","name":"Sparse","y":0,"rows":["H.Hh"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"tapered","name":"Tapered","y":0,"rows":[".hHH"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"split","name":"Slit","y":0,"rows":["H.HH"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"dots","name":"Dots","y":0,"rows":["H"],"rejected":{"reason":"3 of 3 judges voted to reject"}}
+]}

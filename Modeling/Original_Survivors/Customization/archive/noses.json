@@ -1,0 +1,19 @@
+{"category":"noses","items":[
+ {"id":"small-shadow","name":"Small shadow","y":-2,"even":["....","D..D",".EE."],"odd":[".....",".D.D.","..E.."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"long-straight","name":"Long straight","y":-3,"even":[".BB.","DBBD","DBBD",".FF."],"odd":["..B..",".DBD.",".DBD.",".F.F."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"broad-flat","name":"Broad flat","y":-1,"even":["..BB..","DEGGED"],"odd":["...B...","DEGGGED"],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"narrow-bridge","name":"Narrow bridge","y":-2,"even":[".AA.",".BB.","EFFE"],"odd":["..A..","..B..",".EFE."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"hooked","name":"Hooked","y":-2,"even":[".BB.","DBB.","EFFE"],"odd":["..B..",".DB..","DEFFE"],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"crooked","name":"Crooked","y":-2,"even":[".BB.","B...","FBBF"],"odd":["..B..",".B...",".FBF."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"upturned","name":"Upturned","y":-2,"even":["....",".BB.","FBBF"],"odd":[".....","..B..","FBABF"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"bulbous","name":"Bulbous tip","y":-2,"even":[".BB.","BAAB","DFFD"],"odd":["..B..",".BAB.","DFGFD"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"wide-bridge","name":"Wide bridge","y":-2,"even":["BAAB","BAAB","FG.F"],"odd":[".BAB.",".BAB.","FG.GF"],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"side-lit","name":"Side lit","y":-2,"even":[".BAD","BADE","BFFE"],"odd":[".BA.D","..BDE","BA.FE"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"shadow-left","name":"Shadow left","y":-2,"even":["DB..","EB..","EGG."],"odd":[".DB..","DEB..","EG.G."],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"shadow-right","name":"Shadow right","y":-2,"even":["..BD","..BE",".GGE"],"odd":["..BD.","..BED",".G.GE"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"minimal","name":"Minimal nostrils","y":-1,"even":["....",".GG."],"odd":[".....",".G.G."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"brow-bridge","name":"Strong brow bridge","y":-3,"even":[".BB.","DBBD",".BB.",".FF."],"odd":[".DBD.","..B..","..B..",".F.F."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"aquiline","name":"Aquiline","y":-3,"even":[".BB.",".BBD","BBDE","F.F."],"odd":["..B..","..BD.","..BDE",".F.F."],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"flat","name":"Flat","y":-1,"even":["DEGE"],"odd":["DEGGE"],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"soft","name":"Soft","y":-2,"even":["....",".BD.","DFFD"],"odd":[".....","..BD.",".DFD."],"rejected":{"reason":"3 of 3 judges voted to reject"}}
+]}

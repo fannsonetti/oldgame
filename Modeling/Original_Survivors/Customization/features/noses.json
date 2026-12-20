@@ -1,0 +1,11 @@
+{"category":"noses","items":[
+ {"id":"original-m","name":"Original male","y":-4,"even":["adda","drrd","gssg","kwwk","qxxq"],"odd":[".abc.","adeda","fgekf","lkekn","oqbqf"],"tokens":{"a":["skin",0.7143,0.7391,0.7333],"b":["skin",1.2857,1.2609,1.2667],"c":["skin",0.7714,0.8261,0.8667],"d":["skin",1,1,1],"e":["skin",1.3429,1.3478,1.4],"f":["skin",0.8286,0.8261,0.8667],"g":["skin",1.1143,1.1739,1.1333],"k":["skin",1.1143,1.087,1.1333],"l":["skin",0.8857,0.913,1],"n":["skin",0.8857,0.913,0.8667],"o":["skin",0.8857,0.8261,0.8667],"q":["skin",0.4857,0.4783,0.4667],"r":["skin",1.1714,1.1739,1.2],"s":["skin",1.2286,1.2609,1.2667],"w":["skin",1.2286,1.2174,1.2667],"x":["skin",0.8857,0.8696,0.8667]}},
+ {"id":"original-f","name":"Original female","y":-2,"even":["abda","adbe","fggf"],"odd":["abcda","adcbe","fgggf"],"tokens":{"a":["skin",1.0571,1.087,1.1333],"b":["skin",1.2286,1.2609,1.2667],"c":["skin",1.2286,1.2174,1.2667],"d":["skin",1.2286,1.1739,1.2667],"e":["skin",1.0571,1,1],"f":["skin",0.6,0.5652,0.6],"g":["skin",1,1,1]}},
+ {"id":"button","name":"Button","y":-2,"even":["....",".BB.",".FF."],"odd":[".....","..B..",".F.F."]},
+ {"id":"broad","name":"Broad","y":-2,"even":["......",".DBBD.","FG..GF"],"odd":[".......",".DBABD.","FG...GF"]},
+ {"id":"snub","name":"Snub","y":-1,"even":[".AA.","FBBF"],"odd":["..A..","FBBBF"]},
+ {"id":"hawk","name":"Hawk","y":-3,"even":[".BB.",".BDE","DBEE","FGGF"],"odd":["..B..","..BE.",".DBEE","..FGF"]},
+ {"id":"shaded-sides","name":"Long shaded sides","y":-3,"even":[".BB.","DBBD","EBBE","F..F"],"odd":["..B..","DDBDD","EDBDE","F.B.F"]},
+ {"id":"broken","name":"Broken","y":-3,"even":[".AB.","AB.E","DAE.","FGGF"],"odd":["..A..",".AB.E",".DAE.","FG.GF"]},
+ {"id":"bulb","name":"Round tip","y":-2,"even":[".BB.","DAAD","EFFE"],"odd":["..B..","DBABD","EFGFE"]}
+]}

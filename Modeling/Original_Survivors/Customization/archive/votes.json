@@ -1,0 +1,3433 @@
+{
+ "eyes": {
+  "original-m": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: small tan sclera patch each side of dark pupil, sober and natural"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: small pale sclera dots flanking dark pupils under brow"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: small iris pixels with thin sclera flanks under dark lid"
+    }
+   }
+  },
+  "original-f": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: slightly lower pupil with tan sclera under lid, calm gaze"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: slightly larger two-pixel eye, pale left, dark right"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: slightly lower, softer iris with muted sclera"
+    }
+   }
+  },
+  "gaze-inward-2x2": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "tall two-pixel dark pupil beside tan sclera; alert, slightly owlish but readable"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "tall pale sclera strip with dark pupil column, alert wide-awake look"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "gaze-outward-2x2",
+     "why": "tall two-pixel dark pupils with tan flanks read as startled stare"
+    }
+   }
+  },
+  "gaze-outward-2x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "gaze-inward-2x2",
+     "why": "same tall pupil as 3, one pixel taller; hard to tell apart"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "gaze-inward-2x2",
+     "why": "same tall sclera and pupil column as 3, a pixel wider"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "gaze-inward-2x2",
+     "why": "even taller slit-like pupils, goat-like; barely differs from 3"
+    }
+   }
+  },
+  "iris-only-2x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "big flat black squares, no sclera or iris visible; doll-like dead stare"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "big black square pupils with no sclera, blank doll stare"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "big-highlight-3x3",
+     "why": "big black squares fill the socket, no sclera, dead doll stare"
+    }
+   }
+  },
+  "lash-line-2x2": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "black heavy upper lid over half-hidden pupil, sclera below; sleepy, weary look"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "black heavy upper lid over pale lower sclera, hooded sullen look"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "near-black heavy upper lid over small iris, brooding hooded look"
+    }
+   }
+  },
+  "sleepy-lid-2x2": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "angry-slant-2x2",
+     "why": "small pupil sitting low under brow, tiny sclera dots; plain, near 9 and 10"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "small low-set eye, sclera left of dark pupil, tired and wary"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "small pupils set low with sclera above, tired sleepy gaze"
+    }
+   }
+  },
+  "heavy-bags-2x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "sad-slant-2x2",
+     "why": "narrow thin slit with sclera nubs; only slightly smaller than original 2"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "sleepy-lid-2x2",
+     "why": "tiny dot eyes, slimmer copy of 7, nearly lost on female"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "tiny pupil pair with thin sclera, almost the original 2"
+    }
+   }
+  },
+  "angry-slant-2x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "sad-slant-2x2",
+     "why": "tiny pupil with small light patch, almost identical to original eye size"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "sleepy-lid-2x2",
+     "why": "small black pupil with pale pixel at side, again like 7"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "pupil pushed to one side, sclera only on one flank, looks off-axis"
+    }
+   }
+  },
+  "sad-slant-2x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "small pupil, thin light patch; reads as original 2 at normal size"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "two-pixel eye almost identical to original 2, slightly narrower"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "very small iris dots in narrow slit, close to originals"
+    }
+   }
+  },
+  "pupil-dot-2x2": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "tall black pupil on wide tan sclera; staring, intense, still human"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "pupil-centred-3x3",
+     "why": "long black vertical pupil bars to bottom, reads reptilian"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "tall black pupil with wide pale sclera each side, alert pinprick gaze"
+    }
+   }
+  },
+  "beady-2x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "grey-brown muddy rectangle around tiny pupil; looks like dirty smudge, not an eye"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "muddy grey-green patch washes out eye, pupils tiny and faded"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "muddy olive-grey box around eyes, washed out, reads as bruised patch"
+    }
+   }
+  },
+  "round-wide-3x3": {
+   "result": "archived",
+   "keep_votes": 2,
+   "note": "Pixel-identical to Staring under the original brows",
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "wide open: large pale sclera box, iris at top; clear startled/alert look"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "wide round pale sclera with pupil at top, open staring eye"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "downcast-3x3",
+     "why": "large pale sclera square with top pupil, bug-eyed on the female"
+    }
+   }
+  },
+  "big-highlight-3x3": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "solid black sockets, blue/green slab on female; hollow, mask-like, unnatural"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "big black slabs under brow, coloured blocks on female, mask-like"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "iris-only-2x2",
+     "why": "huge black sockets with blue/green blocks, ghoulish and unreadable"
+    }
+   }
+  },
+  "hooded-3x3": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "round-wide-3x3",
+     "why": "wide sclera like 13 with slightly lower iris; hard to distinguish"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "round-wide-3x3",
+     "why": "wide pale sclera with pupil on top, same as 13"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "downcast-3x3",
+     "why": "wide pale sclera like 13, pupils top; near twin of 17"
+    }
+   }
+  },
+  "bagged-lid-3x3": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "heavy-bags-2x2",
+     "why": "thin squint, tiny pupil with sclera ends; weak at distance, like 8"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "sleepy-lid-2x2",
+     "why": "small narrow eye with sclera strip, 7 repeated lower"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "staring-3x3",
+     "why": "thin pale slit with two dots, weaker twin of 20"
+    }
+   }
+  },
+  "downcast-3x3": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "round-wide-3x3",
+     "why": "wide sclera with iris, essentially 13 with a lid pixel row"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "round-wide-3x3",
+     "why": "wide sclera box with pupil at top, hard to tell from 13"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "moderately wide pale sclera, round pupil under lid, calm open eyes"
+    }
+   }
+  },
+  "pupil-centred-3x3": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "gaze-inward-2x2",
+     "why": "black vertical slit pupils on tan; reads reptilian or cat-like"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "pupil-dot-2x2",
+     "why": "vertical slit-like black pupil in pale box, cat-eye oddity"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "pupil-dot-2x2",
+     "why": "thin black vertical slits with sclera, reptilian on both sexes"
+    }
+   }
+  },
+  "gentle-3x3": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "sclera pixels spill under the pupil like eye bags; tired, weathered"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "droopy eye, pale tail below pupil gives eyebags, weary older face"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "pupils with pale pixel pouch beneath, weary bagged eyes"
+    }
+   }
+  },
+  "staring-3x3": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "wide almond sclera with half-lowered lid and pupil; calm, heavy-lidded, good on both sexes"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "round-wide-3x3",
+     "why": "flat wide sclera box under lid, 13 with heavier lid"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "wide flat sclera band, pupil at lid line, heavy-lidded and level"
+    }
+   }
+  },
+  "wide-flat-3x2": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "narrow pair of dark pixels with sclera, close to original 1"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "pair of small dots like original 1, no new shape"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "narrow pupils in thin slit, same read as original 1"
+    }
+   }
+  },
+  "pinprick-3x2": {
+   "result": "kept",
+   "keep_votes": 0,
+   "note": "kept: the user asked for this rework. Judged with its top row hidden by the brow; moved down and redrawn after the vote",
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "thin lidded eye, tan sclera ends; near original 2"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "narrow pale and dark pixels same as original 2"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "tiny iris and blue accent only, nearly identical to original 2"
+    }
+   }
+  }
+ },
+ "noses": {
+  "original-m": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: bright thin bridge highlight, two dark nostril dots"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: lit vertical bridge ridge with two dark nostril dots"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: bright thin bridge strip with two nostril dots"
+    }
+   }
+  },
+  "original-f": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: soft nostril dots, no bridge highlight"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: flat, bridge shading only, two nostril pixels"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: soft shaded nose, small nostril pair, no bridge highlight"
+    }
+   }
+  },
+  "button": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "two small separated nostril pixels, no bridge; barely differs from 2"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "short flat nose, two spaced nostril dots, no ridge, button look"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "two small nostril dots, no bridge: small snub nose"
+    }
+   }
+  },
+  "small-shadow": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "one faint dark pixel, nose practically invisible from the front"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "almost nothing visible, only faint shading"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "almost invisible, a faint smudge only"
+    }
+   }
+  },
+  "long-straight": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "long bridge highlight and single dark tip; close to original 1"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "dimmer copy of 1's lit ridge, same dots"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "bright bridge line like original 1, nostrils faint"
+    }
+   }
+  },
+  "broad": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "wide flat nose: light tip pixels over broad dark nostrils; clearly broader"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "broad nose, lit tip patch flanked by wide nostril dots"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "wide set nostril blocks with lit tip, broad nose"
+    }
+   }
+  },
+  "broad-flat": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "short wide dark bar nostrils, no bridge; flat low-bridged nose, readable"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "flat",
+     "why": "small dark dash tip with no bridge, same as 23"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "hooked",
+     "why": "low flat dark bar, reads as a smear under the eyes"
+    }
+   }
+  },
+  "narrow-bridge": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "shaded-sides",
+     "why": "faint thin ridge only, no nostrils; vanishes on front view"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "thin faint line only, invisible at normal size"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "only a faint short bridge hint, invisible at game distance"
+    }
+   }
+  },
+  "hooked": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "broad-flat",
+     "why": "soft dark pad with side ridge, blurry; weaker than 7"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "broad-flat",
+     "why": "flat dark smudge at tip, ridge shading faint like 7"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "wide dark nostril bar with side wings, flat broad nose, a bit pig-like on 3/4 female"
+    }
+   }
+  },
+  "crooked": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "tiny close nostril pair, looks like 2 with a gap"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "button",
+     "why": "two tiny nostril dots, near twin of 3"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "button",
+     "why": "two tiny dots close together, same as 3"
+    }
+   }
+  },
+  "broken": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "single dark nostril dot in 3/4 view looks like a stray mole"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "thin straight bridge ending in small dark pointed tip"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "hawk",
+     "why": "single dark nostril spot with light bridge, lopsided in 3/4"
+    }
+   }
+  },
+  "upturned": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "snub",
+     "why": "pale tip pixels with nostrils, mushier version of 21"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "broad",
+     "why": "lit round tip with nostril dots, less defined 6"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "broad",
+     "why": "lit tip with nostrils, close to 6 but smaller"
+    }
+   }
+  },
+  "bulbous": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "faint bridge with dim dark pad; reads like original 2"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "broken",
+     "why": "soft lit bridge and small tip, blurry copy of 11"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "smudge of lighter pixels, no clear shape"
+    }
+   }
+  },
+  "wide-bridge": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "two wide dark nostril blocks plus soft bridge; clear, sturdy nose"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "wide faint ridge with two nostrils, 1 again"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "shadow-left",
+     "why": "two nostrils plus bar, busy but same as 16"
+    }
+   }
+  },
+  "side-lit": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "scattered light and dark pixels around nose; looks like noise, not shape"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "smeared highlight blob across bridge, messy on female"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "large light blotch on the bridge side, patchy"
+    }
+   }
+  },
+  "shadow-left": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "wide-bridge",
+     "why": "dark nostril bar low on the face, like a narrower 14"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "sharp dark nostril pair with strong tip shadow, narrow nose"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "hawk",
+     "why": "dark bridge strip with nostril pair, slightly upturned; overlaps 22"
+    }
+   }
+  },
+  "shadow-right": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "wide-bridge",
+     "why": "tight dark nostril pair with faint bridge; same as 14 scaled down"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "shadow-left",
+     "why": "dark tip and nostrils like 16, softer"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "hooked",
+     "why": "dark nostril bar below tip, flat, like 9"
+    }
+   }
+  },
+  "minimal": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "button",
+     "why": "small dark nostril dots with faint bridge; no new shape"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "button",
+     "why": "tiny dots and short dark tip, as 3"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "tiny dots barely visible"
+    }
+   }
+  },
+  "brow-bridge": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "long-straight",
+     "why": "bridge highlight plus single tip pixel; same as 5 and 1"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "broken",
+     "why": "bridge line plus dark tip, 11 with weaker bridge"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "hawk",
+     "why": "shaded bridge side and nostrils, soft twin of 22"
+    }
+   }
+  },
+  "aquiline": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "almost no visible detail beyond a dim bridge"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "shadow-left",
+     "why": "narrow bridge with nostril pair, blends into 16"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "hawk",
+     "why": "nostril pair with mottled cheek, no clear nose shape"
+    }
+   }
+  },
+  "snub": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "round pale tip pixels above nostrils; button or bulbous nose, reads well"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "bulbous lit tip with side nostril dots, round button nose"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "light round button tip with dark nostrils below, small upturned nose"
+    }
+   }
+  },
+  "hawk": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "long dark shadow down the bridge to dark base; long, prominent nose"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "long straight dark bridge ending in a dark tip, long nose"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "long dark shaded bridge down to nostrils, strong straight nose"
+    }
+   }
+  },
+  "flat": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "broad-flat",
+     "why": "dim dark bar at nose base, fainter copy of 7"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "broad-flat",
+     "why": "single dark horizontal dash under bridge, flat look"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "broad-flat",
+     "why": "flat dark nostril pair, dull"
+    }
+   }
+  },
+  "shaded-sides": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "long bright straight ridge with no nostril marks; narrow, straight nose"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "long lit bridge ridge as in original 1, tip faint"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "narrow bright bridge line, no nostril, refined thin nose"
+    }
+   }
+  },
+  "soft": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "one tiny dot; nose almost absent"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "narrow-bridge",
+     "why": "single faint dot, nose barely there"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "one tiny dot, nearly invisible"
+    }
+   }
+  }
+ },
+ "mouths": {
+  "original-m": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: pale soft closed lips, neutral"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: soft thin closed lips, muted rose"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: neutral soft pale-pink lip bar"
+    }
+   }
+  },
+  "original-f": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: darker red lip line, firm closed mouth"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: darker wider lips with defined line"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: dark red thicker lip bar"
+    }
+   }
+  },
+  "thin-line": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "short dark flat line; looks like original 2 in a different tint"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "hard flat dark slit, stern closed mouth"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "short dark flat line, stern closed mouth"
+    }
+   }
+  },
+  "short-line": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "tiny pursed two-block mouth, small and tight; distinct from wide lips"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "narrow-slit",
+     "why": "tiny pursed dark pair of pixels, odd from the side"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "narrow-slit",
+     "why": "two pixel pursed dots, looks like tiny pout, odd"
+    }
+   }
+  },
+  "wide-line": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "wide thin flat line; stern, grim set mouth wider than the originals"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "thin-line",
+     "why": "wider flat grim line, 3 stretched"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "thin-line",
+     "why": "wide thin line, a longer 3"
+    }
+   }
+  },
+  "full-lips": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "downturned lips with dark open gap; sagging, looks like a moan"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "open-relaxed",
+     "why": "pouty downturned lips with dark gap, slightly clumsy"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "open-relaxed",
+     "why": "small open mouth with pink lip frame, startled"
+    }
+   }
+  },
+  "heart-bow": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "tiny split-lip pixels, noisy; reads like a cleft or smudge"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "split notched lips, looks like a cleft, noisy pixels"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "two bumps with dark pixels, reads as lopsided cupid-bow smear"
+    }
+   }
+  },
+  "smile": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "soft upturned curve; gentle smile, believable on both sexes"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "small upturned curve, gentle smile"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "light curved upturn at corners, gentle smile"
+    }
+   }
+  },
+  "slight-smile": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "dark pad box under nose reads as pig snout"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "boxed ring around dark centre, pig-snout mouth"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "scarred-lip",
+     "why": "boxy bracket shape with block under, pig-snout on male and female"
+    }
+   }
+  },
+  "frown": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "subtle downturned corners; weary or sullen frown"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "small downturned frown with pixel corners, glum"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "light V of pixels turned down, subtle frown"
+    }
+   }
+  },
+  "smirk": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "lopsided",
+     "why": "faint slanted smirk, weaker version of 25"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "short slanted line rising at one side, wry smirk"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "line sloping up at the right end, lopsided smirk"
+    }
+   }
+  },
+  "grim": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "dark square-cornered n shape; blocky, cartoonish and angry"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "frown",
+     "why": "blocky square frown, cartoon sad mouth"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "downturned-folds",
+     "why": "heavy square arch frown, cartoon grimace"
+    }
+   }
+  },
+  "pursed-small": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "small black O hole; reads as whistling or shock, odd on a neutral face"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "narrow-slit",
+     "why": "small round dark O, shocked and comic"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "narrow-slit",
+     "why": "small round dark O, surprised"
+    }
+   }
+  },
+  "underbite": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "overbite-teeth",
+     "why": "two pale teeth pixels under lip; same idea as 15 but smaller"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "overbite-teeth",
+     "why": "single pale tooth block below lip, cartoon bucktooth"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "pale lower teeth bar under lip, bared teeth"
+    }
+   }
+  },
+  "overbite-teeth": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "wide pale tooth bar between lips; clear toothy grimace, readable"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "toothy-grin",
+     "why": "wide pale teeth bar, grin with no lips"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "underbite",
+     "why": "wide pale tooth bar, same as 14 but blockier"
+    }
+   }
+  },
+  "gap-tooth": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "two front teeth with dark gap; rough, gap-toothed survivor"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "missing-tooth",
+     "why": "two teeth with dark gap, near-twin of 17"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "two teeth with dark gap between, believable gap-toothed mouth"
+    }
+   }
+  },
+  "missing-tooth": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "gap-tooth",
+     "why": "one tooth plus dark hole; looks like a missing tooth glitch"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "one tooth and dark gap, missing tooth, weathered"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "gap-tooth",
+     "why": "single tooth plus dark gap, near 16"
+    }
+   }
+  },
+  "toothy-grin": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "overbite-teeth",
+     "why": "open mouth with big tooth block, shouting; stretches long on 3/4 view"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "overbite-teeth",
+     "why": "tall pale teeth block, buck-toothed grin like 15"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "underbite",
+     "why": "big pale buck-tooth block, comic"
+    }
+   }
+  },
+  "open-relaxed": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "open dark mouth between lips; agape, clear but acceptable as the one open choice"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "lips parted around a dark slot, mid-speech or shout"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "open mouth with dark interior framed by lips, shouting/gaping"
+    }
+   }
+  },
+  "stern-shadow": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "small faint lips, nearly the same as original 1"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "thin-line",
+     "why": "faint short grey-pink line, weaker version of 3"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "thin-line",
+     "why": "small pale-pink bar, almost original 1"
+    }
+   }
+  },
+  "pout": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "wide-line",
+     "why": "flat dark wide bar, a thicker 5"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "medium dark lips on lit chin, same as original 2"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "thin-line",
+     "why": "dark flat bar with lower lip, near twin of 3"
+    }
+   }
+  },
+  "chapped": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "cross-hatched dark blocks; looks chapped or glitched pixels"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "checkered dark pixels, looks corrupted or stitched"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "scarred-lip",
+     "why": "dark checker of mixed blocks, looks like a broken pixel cluster"
+    }
+   }
+  },
+  "scarred-lip": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "two separate dark blocks; mouth reads as two holes"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "two dark blocks side by side, snout or missing mouth"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "chapped",
+     "why": "two dark blocks side by side, snout-like"
+    }
+   }
+  },
+  "downturned-folds": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "frown",
+     "why": "long downturned line, a longer 10"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "frown",
+     "why": "thin inverted U frown, 10 drawn weaker"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "frown",
+     "why": "dim thin frown, same as 10"
+    }
+   }
+  },
+  "lopsided": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "lopsided stepped line sloping down; crooked smirk, human asymmetry"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "smirk",
+     "why": "stepped diagonal line, sneer like 11 but jagged"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "diagonal dark line stepping down, scarred twisted sneer"
+    }
+   }
+  },
+  "narrow-slit": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "pursed-small",
+     "why": "tiny dark dot; mouth almost missing, like 13"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "pursed-small",
+     "why": "tiny dark dot, small O like 13"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "pursed-small",
+     "why": "single small dark dot, tiny O"
+    }
+   }
+  },
+  "broad-flat": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "full pink upper lip over darker lower lip; fuller mouth, natural on both sexes"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "wide full two-tone lips, upper lit and lower dark"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "wide full upper and lower lip in dark red, full-lipped"
+    }
+   }
+  }
+ },
+ "brows": {
+  "original-m": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: continuous heavy flat dark band over both eyes"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: long thick near-continuous dark bar over both eyes"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: long straight dark brow touching lid"
+    }
+   }
+  },
+  "original-f": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: shorter separate brows with gap above nose"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: shorter brows with a gap over the nose"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: medium arched brow with gap above eye"
+    }
+   }
+  },
+  "flat": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "raised",
+     "why": "short thin stroke set high; same as 13"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-f",
+     "why": "short thin pale brows low on face, near lost on female"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "short light brows with gap to nose, soft high brow"
+    }
+   }
+  },
+  "short": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "very faint thin lines, brows nearly gone"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "flat",
+     "why": "fainter version of 3, almost invisible"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "flat",
+     "why": "tiny faint marks, almost invisible"
+    }
+   }
+  },
+  "thin": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "wide",
+     "why": "short thick inward-sloping brows; close to 6 but stubbier"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "fierce",
+     "why": "short dark angled dashes, angry like 11"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "fierce",
+     "why": "short angled dark bars, weaker version of 11"
+    }
+   }
+  },
+  "wide": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "medium-thick brows sloping slightly inward; focused, stern"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "long thin separate straight brows, calm and light"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "long thin level brow, near original 1"
+    }
+   }
+  },
+  "heavy": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "thick blocky dark brows, extra heavy; strong brow ridge"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "thick heavy blocky brows wide apart, strong brow ridge"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "very thick black block brows, heavy and dominant"
+    }
+   }
+  },
+  "arched": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "broken dashes and diagonal ticks; looks like scribbles"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "stray hair pixels around eye, spidery, looks like lashes"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "broken dashes and speckles, read as noise"
+    }
+   }
+  },
+  "high-arch": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "wide",
+     "why": "thin inward-sloping lines; thinner 6"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "angry",
+     "why": "thin sharp angled brows over eye, as 10"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "short angled thin strokes, no clear identity"
+    }
+   }
+  },
+  "angry": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "high-arch",
+     "why": "thin slightly angled brows, same as 9"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "high-arch",
+     "why": "thin angled brows with small ticks, twin of 9"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "thin",
+     "why": "angled thin strokes, near 5"
+    }
+   }
+  },
+  "fierce": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "thick V brows angled down to nose; clearly angry or severe"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "thick brows slanting down toward the nose, fierce look"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "thick brows slanting down to nose, stern V frown"
+    }
+   }
+  },
+  "worried": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "thin arched brows made of stepped dashes; light, soft, gentler arch"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "raised",
+     "why": "thin arch with broken dashes, ragged"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "sparse zigzag pixels, scruffy and messy on female"
+    }
+   }
+  },
+  "raised": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "short",
+     "why": "thin short level strokes, light and plain"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "thin clean arched brows, soft; reads well on female"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "thin neat arched brows, light and clear"
+    }
+   }
+  },
+  "bushy": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "thick brows with stray tick pixels; looks messy, like lashes"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "spiky tufts around brows, heavy mascara look"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "thick spiky lashy mess above eyes"
+    }
+   }
+  },
+  "sparse": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "dotted dark clumps around eyes; noisy, no brow shape"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "dotted dashed row, brows broken into specks"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "dots",
+     "why": "dotted pixels, reads as dirt not brow"
+    }
+   }
+  },
+  "tapered": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "wide",
+     "why": "thin brows slanted low; fainter 6"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "thin",
+     "why": "short angled sad dashes, like 5"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "high-arch",
+     "why": "thin angled strokes, nothing new"
+    }
+   }
+  },
+  "split": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "sparse",
+     "why": "scattered faint dots, no brow shape"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "sparse",
+     "why": "faint scattered dots, no brow shape"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "dots",
+     "why": "dotted pixel line, faint and odd"
+    }
+   }
+  },
+  "unibrow": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "dead straight joined bar floating above eyes; artificial, like original 1"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "perfectly straight single bar, ruler-line unibrow"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "single bold bar joined across the nose, unibrow"
+    }
+   }
+  },
+  "dots": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "short",
+     "why": "tiny dim dots; brows near invisible"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "split",
+     "why": "a few faint dots, almost nothing"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "sparse",
+     "why": "scattered dots above eyes, no brow shape"
+    }
+   }
+  },
+  "raised-one": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "asymmetric: one raised arch, one lower slanted brow; quizzical, human"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "left brow flat, right slanted, mismatched pair looks like error"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "outer end slanted upward, thin brow, quizzical; reads ok on both sexes"
+    }
+   }
+  }
+ },
+ "skins": {
+  "weathered": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: warm mid brown with lighter forehead"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: warm tan with subtle mottling"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: warm mid-brown clean skin with soft shading"
+    }
+   }
+  },
+  "warm": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original: slightly darker brown with soft facets"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original: smoother, slightly cooler and lighter"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original: slightly lighter mid tone, smooth"
+    }
+   }
+  },
+  "even": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "weathered",
+     "why": "smooth warm brown, differs from 1 only in flatter shading"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "weathered",
+     "why": "tan close to 1, slightly flatter surface"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "paler warm tan, clearly lighter than 2, clean"
+    }
+   }
+  },
+  "smooth": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "defined",
+     "why": "smooth lighter tan like 6, nearly same tone"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "weathered",
+     "why": "smooth tan, slightly less warm, near 1 and 2"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "warm",
+     "why": "almost identical to original 2 at close range"
+    }
+   }
+  },
+  "coarse": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "mottled noisy grain; weathered rough skin, clearly different texture"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "coarse mottled pixel grain gives rough weathered skin"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "grainy noisy speckle texture, looks dirty/pox-marked"
+    }
+   }
+  },
+  "defined": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "cleaner lighter warm tan with smooth forehead; lightest tone in the set"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "warm",
+     "why": "smooth skin in the tone of 2"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "palest clean tone with soft shading, distinct end of range"
+    }
+   }
+  }
+ },
+ "details": {
+  "freckles": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "scattered light and dark freckle pixels across cheeks; subtle, natural"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "fine dark freckle specks scattered over nose and cheeks"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "scattered dark freckles across cheeks and nose, weathered"
+    }
+   }
+  },
+  "freckles-light": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "no visible change from base face"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "nothing visible on the face"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "nothing visible on any face"
+    }
+   }
+  },
+  "sunburn": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "orange-red sunburn flush on cheeks, nose and brow; weathered"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "reddish sunburn blotches across brow, nose and cheeks"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "red sunburn bands across brow and cheeks, reads sunburned"
+    }
+   }
+  },
+  "pockmarks": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "freckles-light",
+     "why": "barely any visible shading change"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "no visible change from base skin"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "no visible change on any face"
+    }
+   }
+  },
+  "dirt": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "dense dark speckle over whole face; grimy, pitted, harsh but distinct"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "dense dark speckle over whole face, reads as dirt or disease"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "heavy dark blotches cover whole face, looks like grime or disease"
+    }
+   }
+  },
+  "mole": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "two or three stray dark pixels by mouth; looks like dirt glitch"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "two or three dark pixels at mouth corner, tiny and odd"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "small dark scab marks near mouth corner, minor wound"
+    }
+   }
+  },
+  "beauty-mark": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "faint dark dots under eyes, weaker freckles"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "a few dark dots under one eye, weak 1"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "faint pale dots under eye, hardly visible"
+    }
+   }
+  },
+  "cheekbones": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "pale horizontal streaks on cheeks; reads as odd highlights"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "faint pale horizontal streaks on cheeks, barely visible"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "faint lighter horizontal streaks, barely seen"
+    }
+   }
+  },
+  "hollow-cheeks": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "very faint dots, hardly visible"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "very faint dots near mouth, hardly seen"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "a few faint dots on cheeks only"
+    }
+   }
+  },
+  "dimples": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "hollow-cheeks",
+     "why": "almost invisible speckle"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "faint dots near cheek, lost at game size"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "freckles",
+     "why": "faint darker dots near mouth, invisible at distance"
+    }
+   }
+  },
+  "chin-cleft": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "freckles-light",
+     "why": "no visible mark on the face"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "no visible mark"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "no visible change"
+    }
+   }
+  },
+  "tired-eyes": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "freckles-light",
+     "why": "only a faint shadow under eyes"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "no visible mark, slightly darker under eyes at most"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "no visible change on faces"
+    }
+   }
+  },
+  "scar-brow": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "scar-eye",
+     "why": "tiny orange nick above brow; too small, like 14"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "small orange nick cut through one brow, subtle cut"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "scar-eye",
+     "why": "two orange pixels at brow end, too tiny"
+    }
+   }
+  },
+  "scar-eye": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "orange-red vertical cut through brow and beside eye; recent wound"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "vertical orange slash through brow and down past eye, claw scar"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "orange-red vertical streak beside eye and brow, fresh cut look"
+    }
+   }
+  },
+  "scar-cheek": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "dark red diagonal slash scar across cheek; believable old scar"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "jagged red diagonal scar across cheek, readable at distance"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "diagonal red scar line across the cheek"
+    }
+   }
+  },
+  "scar-nose": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "thin red line across nose bridge looks like a drawn bar"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "thin red horizontal bar across nose, looks like a drawn line"
+    },
+    "C": {
+     "vote": "reject",
+     "why": "red bar over nose bridge, reads as painted stripe, odd on female"
+    }
+   }
+  },
+  "claw-marks": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "paint-dots",
+     "why": "red W zigzag under one eye; messy paint, like 24"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "red zigzag paint under one eye and cheek"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "paint-dots",
+     "why": "tiny zigzag cheek pattern, faint and cluttered"
+    }
+   }
+  },
+  "paint-band": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "red band across both eyes; bold mask-like war paint, clear on both sexes"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "red band across both eyes like a raider mask"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "clear red band across both eyes, bold war paint"
+    }
+   }
+  },
+  "paint-cheeks": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "two red horizontal stripes each cheek; classic tribal paint"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "two red bars on each cheek, clear tribal stripes"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "paired red horizontal bars on each cheek"
+    }
+   }
+  },
+  "paint-tears": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "vertical red lines below eyes; tear-streak paint, distinctive"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "red vertical lines down from each eye, tear stripes"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "vertical red lines running down from eyes like tear tracks"
+    }
+   }
+  },
+  "paint-chin": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "red stripes on chin below mouth; distinct but low on face"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "three short red stripes on chin, hidden by beard"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "three short red vertical ticks on chin, ritual mark"
+    }
+   }
+  },
+  "paint-forehead": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "red patch and slash on forehead; clear ritual mark"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "red block with trail on forehead, ritual mark"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "red patch on forehead, reads as mark between brows"
+    }
+   }
+  },
+  "paint-half": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "flat red polygon over half face; hard-edged, looks pasted on"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "flat red slab over half the face, bold but readable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "flat solid red block over half the face, bold war paint"
+    }
+   }
+  },
+  "paint-dots": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "dotted red rows on both cheeks; subtle dashed paint, different from stripes"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "claw-marks",
+     "why": "thin dotted red rows on cheeks, weaker than 19"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "dotted red rows under eyes, subtle paint"
+    }
+   }
+  }
+ },
+ "hair": {
+  "original-m": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original reference"
+    }
+   }
+  },
+  "original-f-short": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original reference"
+    }
+   }
+  },
+  "stubble": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "buzz",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "shaved close cap"
+    }
+   }
+  },
+  "buzz": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "widows-peak",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "stubble",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "stubble",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "cropped": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "straight-fringe",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "straight-fringe": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "bowl fringe"
+    }
+   }
+  },
+  "ragged-fringe": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "straight-fringe",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "shaggy",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "widows-peak": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "straight-fringe",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "receding": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "receding hairline"
+    }
+   }
+  },
+  "tonsure": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "receding",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "centre-part": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "side-part",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "centre part short"
+    }
+   }
+  },
+  "side-part": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "centre-part",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "centre-part",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "high-fade": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "undercut",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "centre-part",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "undercut": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "high-fade",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "straight-fringe",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "mohawk-flat": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "stubble",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "stubble",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "stubble",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "shaved-side": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "cropped",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "straight-fringe",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "cornrows": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "weak, faint, odd or artefacted"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "stubble",
+     "why": "striped lines artefact"
+    }
+   }
+  },
+  "tight-curls": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "weak, faint, odd or artefacted"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "afro",
+     "why": "checker artefact"
+    }
+   }
+  },
+  "patchy": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "reject",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "afro",
+     "why": "noisy speckle"
+    }
+   }
+  },
+  "original-f": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original reference"
+    }
+   }
+  },
+  "long-straight": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "long straight"
+    }
+   }
+  },
+  "bob": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "chin bob"
+    }
+   }
+  },
+  "ponytail": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "side ponytail"
+    }
+   }
+  },
+  "topknot": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "top bun"
+    }
+   }
+  },
+  "low-bun": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "low bun"
+    }
+   }
+  },
+  "back-braid": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "side braid"
+    }
+   }
+  },
+  "twin-braids": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "twin braids"
+    }
+   }
+  },
+  "mohawk": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "mohawk"
+    }
+   }
+  },
+  "shaggy": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "ragged shaggy"
+    }
+   }
+  },
+  "swept-back": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "swept spiky fringe"
+    }
+   }
+  },
+  "afro": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "short curly mop"
+    }
+   }
+  },
+  "locs": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "long wavy curls"
+    }
+   }
+  }
+ },
+ "beards": {
+  "original-m": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "original reference"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "original reference"
+    }
+   }
+  },
+  "shadow": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "why": "weak, faint, odd or artefacted"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "original reference"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "nearly invisible"
+    }
+   }
+  },
+  "stubble": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "patchy",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "patchy",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "faint stubble"
+    }
+   }
+  },
+  "short": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "short full beard"
+    }
+   }
+  },
+  "patchy": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "original-m",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "moustache": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "walrus",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "small moustache"
+    }
+   }
+  },
+  "thin-moustache": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "soul-patch",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "walrus",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "moustache",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "walrus": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "moustache",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "drooping",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "goatee": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "circle",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "circle",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "circle",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "circle": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "goatee"
+    }
+   }
+  },
+  "soul-patch": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "thin-moustache",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "walrus",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "circle",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "jawline": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "short",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "short",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "short",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "chops": {
+   "result": "kept",
+   "keep_votes": 2,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "patchy",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "sideburns"
+    }
+   }
+  },
+  "friendly-chops": {
+   "result": "archived",
+   "keep_votes": 0,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "moustache",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "reject",
+     "same_as": "walrus",
+     "why": "faint, odd, artefacted or twin of better variant"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "moustache",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "full": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "thick chinstrap"
+    }
+   }
+  },
+  "long": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "long pointed beard"
+    }
+   }
+  },
+  "braided": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "braided beard"
+    }
+   }
+  },
+  "forked": {
+   "result": "archived",
+   "keep_votes": 1,
+   "judges": {
+    "A": {
+     "vote": "reject",
+     "same_as": "long",
+     "why": "near twin of another, weaker"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "reject",
+     "same_as": "long",
+     "why": "weak, faint or redundant"
+    }
+   }
+  },
+  "pointed": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "pointed goatee"
+    }
+   }
+  },
+  "bushy": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "big fringed beard"
+    }
+   }
+  },
+  "drooping": {
+   "result": "kept",
+   "keep_votes": 3,
+   "judges": {
+    "A": {
+     "vote": "keep",
+     "why": "clean, readable, distinct on all views"
+    },
+    "B": {
+     "vote": "keep",
+     "why": "clear, readable, distinct, believable"
+    },
+    "C": {
+     "vote": "keep",
+     "why": "handlebar moustache"
+    }
+   }
+  }
+ }
+}

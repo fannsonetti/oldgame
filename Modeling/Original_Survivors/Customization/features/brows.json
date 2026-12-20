@@ -1,0 +1,11 @@
+{"category":"brows","items":[
+ {"id":"original-m","name":"Original male","y":0,"q":{"M":0,"F":1},"rows":["hHHjjHh"]},
+ {"id":"original-f","name":"Original female","y":0,"q":1,"rows":["hHhH"]},
+ {"id":"wide","name":"Wide","y":0,"rows":["HHHHH"],"q":{"M":2,"F":1}},
+ {"id":"heavy","name":"Heavy","y":-1,"rows":["HHHH","hHHH"]},
+ {"id":"fierce","name":"Fierce","y":-1,"rows":["HH..","jHHH"],"q":{"M":2,"F":1}},
+ {"id":"raised","name":"Raised","y":-1,"rows":["HHH"]},
+ {"id":"raised-one","name":"One raised","y":0,"layers":[{"side":"L","anchor":"brow","y":-1,"rows":["HHHH"]},{"side":"R","anchor":"brow","y":0,"rows":["HHHH"]}]},
+ {"id":"arched","name":"Arched","y":-1,"rows":[".HHH","HH.."]},
+ {"id":"unibrow","name":"Unibrow","y":0,"q":0,"rows":["hHHHH"]}
+]}

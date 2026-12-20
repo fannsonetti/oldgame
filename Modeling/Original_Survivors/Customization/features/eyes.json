@@ -1,0 +1,17 @@
+{"category":"eyes","items":[
+ {"id":"original-m","name":"Original male","size":"2x1","y":0,"rows":["IW"],"states":{"half":{"y":0,"rows":["EE"]},"closed":{"y":0,"rows":["GG"]}}},
+ {"id":"original-f","name":"Original female","size":"3x1","y":0,"rows":["adI"],"states":{"half":{"y":0,"rows":["EEE"]},"closed":{"y":0,"rows":["GGG"]}},"tokens":{"a":["skin",0.5429,0.5652,0.4667],"d":["sclera",1,1,1]}},
+ {"id":"gaze-inward-2x2","name":"Gaze inward","size":"2x2","y":0,"rows":["WI","WI"],"states":{"half":{"y":0,"rows":["EE","WI"]},"closed":{"y":0,"rows":["DD","GG"]}}},
+ {"id":"lash-line-2x2","name":"Lash line","size":"2x2","y":0,"rows":["PP","WI"],"states":{"half":{"y":0,"rows":["EE","WI"]},"closed":{"y":0,"rows":["DD","GG"]}}},
+ {"id":"sleepy-lid-2x2","name":"Sleepy lid","size":"2x2","y":0,"rows":["EE","WI"],"states":{"half":{"y":0,"rows":["EE","WI"]},"closed":{"y":0,"rows":["DD","GG"]}}},
+ {"id":"pupil-dot-2x2","name":"Pupil dot","size":"2x2","y":0,"rows":["WI","WP"],"states":{"half":{"y":0,"rows":["EE","WP"]},"closed":{"y":0,"rows":["DD","GG"]}}},
+ {"id":"gentle-3x3","name":"Gentle","size":"3x3","y":-1,"rows":["PPP","WIW",".W."],"states":{"half":{"y":-1,"rows":["EEE","EEE",".W."]},"closed":{"y":-1,"rows":["DDD","DDD",".G."]}}},
+ {"id":"staring-3x3","name":"Staring","size":"3x3","y":-1,"rows":["PPP","WIW","WWW"],"states":{"half":{"y":-1,"rows":["EEE","EEE","WWW"]},"closed":{"y":-1,"rows":["DDD","DDD","GGG"]}}},
+ {"id":"pinprick-3x2","name":"Pinprick","size":"3x2","y":0,"rows":["WWW","WIW"],"states":{"half":{"y":0,"rows":["EEE","WIW"]},"closed":{"y":0,"rows":["DDD","GGG"]}}},
+ {"id":"angry-slant-3x2","name":"Angry slant","size":"3x2","y":0,"rows":["PP.","WIP"],"states":{"half":{"y":0,"rows":["EE.","WIE"]},"closed":{"y":0,"rows":["G..","DGG"]}}},
+ {"id":"sad-slant-3x2","name":"Sad slant","size":"3x2","y":0,"rows":[".PP","PIW"],"states":{"half":{"y":0,"rows":[".EE","EIW"]},"closed":{"y":0,"rows":["..G","GGD"]}}},
+ {"id":"big-iris-2x2","name":"Big iris","size":"2x2","y":0,"rows":["WI","II"],"states":{"half":{"y":0,"rows":["EE","II"]},"closed":{"y":0,"rows":["DD","GG"]}}},
+ {"id":"tired-3x2","name":"Tired","size":"3x2","y":0,"rows":["WIW","DFD"],"states":{"half":{"y":0,"rows":["EEE","DFD"]},"closed":{"y":0,"rows":["DDD","DFD"]}}},
+ {"id":"glance-3x2","name":"Side glance","size":"3x2","y":0,"rows":["PPP","IWW"],"states":{"half":{"y":0,"rows":["EEE","IWW"]},"closed":{"y":0,"rows":["DDD","GGG"]}}},
+ {"id":"tall-2x3","name":"Tall","size":"2x3","y":-1,"rows":["PP","WI","WW"],"states":{"half":{"y":-1,"rows":["EE","EE","WW"]},"closed":{"y":-1,"rows":["DD","DD","GG"]}}}
+]}

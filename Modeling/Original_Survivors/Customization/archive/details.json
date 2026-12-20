@@ -1,0 +1,12 @@
+{"category":"details","items":[
+ {"id":"freckles-light","name":"Light freckles","group":"Skin","scatter":{"h":[1.9,2.9],"th":40,"amount":0.16,"seed":32,"token":"D"},"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"mole","name":"Mole","group":"Skin","layers":[{"anchor":"mouth","rows":["G"],"side":"R","y":-1,"q":3}],"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"beauty-mark","name":"Beauty mark","group":"Skin","layers":[{"anchor":"eye","rows":["G"],"side":"L","y":2,"q":4}],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"cheekbones","name":"Cheekbones","group":"Face shape","layers":[{"anchor":"eye","rows":["BB.",".DD"],"y":2,"q":{"M":4,"F":3}}],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"hollow-cheeks","name":"Hollow cheeks","group":"Face shape","layers":[{"anchor":"nose","rows":["D.","DE","D."],"y":0,"q":{"M":5,"F":4}}],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"dimples","name":"Dimples","group":"Face shape","layers":[{"anchor":"mouth","rows":["E"],"y":-1,"q":{"M":4,"F":3}}],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"chin-cleft","name":"Chin cleft","group":"Face shape","layers":[{"anchor":"chin","even":["EE"],"odd":["E"],"y":-2}],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"tired-eyes","name":"Tired eyes","group":"Face shape","layers":[{"anchor":"eye","rows":["EE"],"y":1}],"rejected":{"reason":"3 of 3 judges voted to reject"}},
+ {"id":"scar-brow","over":true,"name":"Brow scar","group":"Scars","layers":[{"anchor":"brow","rows":[".s","s."],"side":"L","y":-1}],"tokens":{"s":["skin",1.22,1.02,0.98]},"rejected":{"reason":"2 of 3 judges voted to reject"}},
+ {"id":"paint-dots","name":"Dots","group":"Paint","layers":[{"anchor":"eye","rows":["X.X.X"],"y":2,"q":{"M":3,"F":2}}],"rejected":{"reason":"Replaced in the 2026-12-20 expansion"}}
+]}

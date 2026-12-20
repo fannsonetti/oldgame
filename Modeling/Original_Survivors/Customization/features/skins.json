@@ -1,0 +1,8 @@
+{"category":"skins","items":[
+ {"id":"weathered","name":"Weathered (original male)","map":"skin-M","surface":"checker","form":1.15},
+ {"id":"warm","name":"Warm (original female)","map":"skin-F","surface":"warm","form":0.85,"flush":0.7},
+ {"id":"smooth","name":"Smooth","surface":"soft","form":0.6,"flush":0.8},
+ {"id":"coarse","name":"Coarse","surface":"creased","form":0.9},
+ {"id":"defined","name":"Defined","surface":"planes","form":2.1,"steps":0.07,"flush":0.2},
+ {"id":"mottled","name":"Mottled","surface":"patches","form":0.75}
+]}

@@ -1,0 +1,7 @@
+/* node tools/build_anatomy.js  Writes data/anatomy.json: landmarks per body, and the tone of each head map at the neck (front, side, back) so the body can meet it. */
+const fs=require('fs'),R=__dirname+'/..',C=require('../compositor.js').Compositor,L=require('../lib.js'),models=JSON.parse(fs.readFileSync(R+'/data/models.json')),lib=L.load(),fr=L.frames(C,models);
+/* nipple [x, z] and navel z, read from the marks painted on the approved male bodies; women use the same places on their own frame.
+   They guide the shading only: belly texels of Original F and Tor F are also used on the calf or the back, so no woman gets a navel dot */
+const bodies={OriginalM:{nipple:[.103,1.262],navel:1.03},TorM:{nipple:[.108,1.262],navel:1.02},LarkM:{nipple:[.100,1.262],navel:1.03},OriginalF:{nipple:[.075,1.14],navel:.925},TorF:{nipple:[.075,1.14],navel:.925},LarkF:{nipple:[.075,1.14],navel:.925}},neck={};
+for(const s of lib.skins.filter(s=>s.map)){neck[s.id]={};for(const k of'MF'){const f=fr[k],map=lib.maps[s.map],g=[[0,55],[55,125],[125,181]].map(([a,b])=>{const q=[0,0,0,0];f.tx.forEach((t,i)=>{if(t.bleed||t.h>.75||t.th<a||t.th>=b||t.c==='top')return;const c=map.data[map.frame===k?i:f.maps[map.frame][i]];if(c){c.forEach((v,j)=>q[j]+=v);q[3]++}});return q.slice(0,3).map(v=>+(v/q[3]).toFixed(3))});neck[s.id][k]=g}}
+fs.writeFileSync(R+'/data/anatomy.json',JSON.stringify({bodies,neck},null,1));console.log(JSON.stringify(neck));
