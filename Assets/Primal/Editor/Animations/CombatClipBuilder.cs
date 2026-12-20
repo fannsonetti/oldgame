@@ -20,8 +20,8 @@ namespace Primal.EditorTools
         const string Root = "Assets/Primal/Resources/Animations/Combat";
         static readonly string[] Bodies = { "Male_Body_Avg", "Male_Body_Lean", "Male_Body_Stocky", "Female_Body_Avg", "Female_Body_Lean", "Female_Body_Broad" };
 
-        /// <summary>The exports: Combat_* holds everything on land, Swim_* the strokes (Modeling/Animations/clips_swim.py).</summary>
-        static readonly string[] Sets = { "Combat", "Swim" };
+        /// <summary>The exports: Combat_* holds everything on land, Swim_* the strokes and Dive_* the dive from land (both Modeling/Animations/clips_swim.py).</summary>
+        static readonly string[] Sets = { "Combat", "Swim", "Dive" };
 
         [MenuItem("PRIMAL/Animation/Build Combat Clips")]
         public static void Build()

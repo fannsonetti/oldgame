@@ -378,7 +378,7 @@ namespace Primal.Gameplay
                 w.Write(owner); Write(w, sent); w.Write(yaw);
                 w.Write(s.grounded); w.Write(s.crouching); w.Write(s.sprinting);
                 w.Write(s.speed); w.Write(s.crawlPhase); w.Write(s.groundDistance); w.Write(s.verticalSpeed); w.Write(s.jumpWindup);
-                w.Write((byte)(s.swimming ? 1 + Mathf.RoundToInt(s.dive * 100) : 0)); w.Write((sbyte)Mathf.RoundToInt(s.swimPitch));
+                w.Write((byte)(s.diving ? (s.swimming ? 203 : 102) + Mathf.RoundToInt(s.dive * (s.swimming ? 50 : 100)) : s.swimming ? 1 + Mathf.RoundToInt(s.dive * 100) : 0)); // 1-101 swims, 102-202 dives through the air, 203-253 goes under w.Write((sbyte)Mathf.RoundToInt(s.swimPitch));
                 Write(w, HalfTurn.Direction(s.velocity, turned)); Write(w, HalfTurn.Direction(s.acceleration, turned)); Write(w, HalfTurn.Direction(s.moveDirection, turned));
                 Write(w, HalfTurn.Direction(s.desiredVelocity, turned)); Write(w, HalfTurn.Direction(s.groundNormal, turned));
                 w.Write(health.head); w.Write(health.torso); w.Write(health.leftArm); w.Write(health.rightArm); w.Write(health.leftLeg); w.Write(health.rightLeg); w.Write(health.sequence);
@@ -421,7 +421,7 @@ namespace Primal.Gameplay
             var sentAt = ReadVector(r); var position = World.Current.Receive(sentAt, Anchor(sentAt, peer.motor), out bool turned); float yaw = HalfTurn.Yaw(Read(r), turned);
             var s = new MotorState { grounded = r.ReadBoolean(), crouching = r.ReadBoolean(), sprinting = r.ReadBoolean() };
             s.speed = Read(r); s.crawlPhase = Read(r); s.groundDistance = Read(r); s.verticalSpeed = Read(r); s.jumpWindup = Read(r);
-            int swim = r.ReadByte(); s.swimming = swim > 0; s.dive = Mathf.Clamp01((swim - 1) / 100f); s.swimPitch = Mathf.Clamp(r.ReadSByte(), -90, 90);
+            int swim = r.ReadByte(); s.diving = swim > 101; s.swimming = swim > 0 && swim < 102 || swim > 202; s.dive = Mathf.Clamp01(swim > 202 ? (swim - 203) / 50f : swim > 101 ? (swim - 102) / 100f : (swim - 1) / 100f); s.swimPitch = Mathf.Clamp(r.ReadSByte(), -90, 90);
             s.velocity = HalfTurn.Direction(ReadVector(r), turned); s.acceleration = HalfTurn.Direction(ReadVector(r), turned); s.moveDirection = HalfTurn.Direction(ReadVector(r), turned);
             s.desiredVelocity = HalfTurn.Direction(ReadVector(r), turned); s.groundNormal = HalfTurn.Direction(ReadVector(r), turned);
             var health = new AnatomicalHealth.Snapshot { head = r.ReadSingle(), torso = r.ReadSingle(), leftArm = r.ReadSingle(), rightArm = r.ReadSingle(), leftLeg = r.ReadSingle(), rightLeg = r.ReadSingle(), sequence = r.ReadUInt32() };

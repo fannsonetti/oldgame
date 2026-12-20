@@ -29,7 +29,7 @@ namespace Primal.Gameplay
             S("summon", "[animal] [x y z] [count]"), S("thirst", "[0-100]"), S("tp", "[x] [z]"),
             S("freecam", "fly the camera, again to return"), S("gamemode", "[creative|survival]"), S("settime", "[hour 0-24 or HH:mm]"),
             S("settimescale", "[0.05-10]"), S("tide", "[0-300] percent of the usual tide"), S("setmovespeed", "[number]"), S("setjumpforce", "[number]"),
-            S("fly", "toggle flying"), S("flyspeed", "[0-500]"),
+            S("fly", "toggle flying"), S("flyspeed", "[0-500]"), S("showdive", "toggle what the jump button sees of the water ahead"),
             S("revealmap", "[biome]"), S("research", "[all|reset|engram|discovery]"),
             S("weather", "[set kind secs|next|pause|auto|cover|thickness|rain|wind|quality]"),
             S("setweather", "[kind] [local] [secs] | auto | info"),
@@ -471,6 +471,10 @@ namespace Primal.Gameplay
                     if (!target.TryGetComponent(out PlayerMotor flier)) return $"{name} cannot fly.";
                     flier.flying = !flier.flying; flier.flyVelocity = Vector3.zero;
                     return $"{name}: {(flier.flying ? "flying" : "walking")}.";
+                case "showdive":
+                    if (!target.GetComponent<PlayerMotor>()) return $"{name} cannot dive.";
+                    var shown = target.GetComponent<DiveDebug>(); if (shown) UnityEngine.Object.Destroy(shown); else target.gameObject.AddComponent<DiveDebug>();
+                    return $"{name}: dive view {(shown ? "off" : "on")}.";
                 case "flyspeed":
                     if (!target.TryGetComponent(out PlayerMotor flyer)) return $"{name} cannot fly.";
                     flyer.flySpeed = order.amount;

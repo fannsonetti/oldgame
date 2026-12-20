@@ -32,6 +32,7 @@ namespace Primal.Gameplay
             leaping = Mathf.Max(0, leaping - dt);
             float size = BodySize; var at = transform.position; bool low = Mode == LocomotionMode.Crawling || Mode == LocomotionMode.Immobilized;
             bool water = World.Current.SurfaceAt(at, out float level, out _, out _); float deep = water ? level - at.y : -100, from = (low ? LowFrom : SwimFrom) * size;
+            if (Swimming && Dive > .05f && deep < from && water) deep = Mathf.Min(from, Bed(new Vector3(at.x, level, at.z), from)); // stretched out near the surface it has not stood up: the water under it counts
             if (leaping > 0 && velocity.y > 0 || deep < (Swimming ? from - (SwimFrom - WadeFrom) * size : from)) { Leave(dt); return false; }
             if (!Swimming) { Swimming = true; diving = false; windup = -1; velocity.y = Mathf.Max(velocity.y, -9); }
 
@@ -98,6 +99,6 @@ namespace Primal.Gameplay
             leaping = .6f; Leave(0); return true;
         }
 
-        void Dry() { Swimming = diving = false; Dive = SwimPitch = leaping = 0; }
+        void Dry() { Swimming = diving = Diving = leapIntent = false; Dive = SwimPitch = leaping = 0; }
     }
 }
