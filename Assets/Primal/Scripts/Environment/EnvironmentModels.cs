@@ -20,17 +20,31 @@ namespace Primal
             "Sandstone_A", "Sandstone_B", "Limestone_A", "Limestone_B", "Basalt_A", "Basalt_B" };
         public static readonly string[] Cactus = { "Saguaro_A", "Saguaro_B", "Saguaro_C", "Saguaro_D", "BarrelCactus_A", "BarrelCactus_B", "PricklyPear_A", "PricklyPear_B", "OrganPipe_A" };
 
+        // the sea floor of overworld planets: Resources/NewWorldArt, see MarineTexture
+        public static readonly string[] Kelp = { "Kelp_Short", "Kelp_Medium", "Kelp_Tall", "Kelp_Giant" };
+        public static readonly string[] Seagrass = { "Seagrass_ShortSparse", "Seagrass_ShortDense", "Seagrass_TallNarrow", "Seagrass_TallBroad" };
+        public static readonly string[] Seaweed = { "Seaweed_Bladderwrack", "Seaweed_Ribbon", "Seaweed_Branching", "RedAlgae_Branching", "RedAlgae_Leafy", "RedAlgae_Bushy" };
+        public static readonly string[] Coral = { "Coral_Boulder", "Coral_Brain", "Coral_Compact", "Coral_Domes", "Coral_Spreading", "Coral_Staghorn", "Plate_Chalice", "Plate_Table", "Plate_Tiers", "Fan_Colony", "Fan_Spire", "Fan_Wide" };
+        public static readonly string[] Sponge = { "Sponge_Antler", "Sponge_Barrel", "Sponge_Crust", "Sponge_Tubes" };
+        public static readonly string[] Anemone = { "Anemone_Cushion", "Anemone_Stream", "Anemone_Tuft" };
+
         /// <summary>Model names for a scatter kind (the Kind enum's name), or null where the kind has no modelled replacement.</summary>
         public static string[] Slots(string kind)
         {
             switch (kind)
             {
                 case "Pine": return Pine; case "Broadleaf": return Broadleaf; case "Tall": return Tall; case "Acacia": return Acacia; case "Dead": return Dead;
-                case "Stump": return Stump; case "Rock": return Rock; case "Cactus": return Cactus; default: return null;
+                case "Stump": return Stump; case "Rock": return Rock; case "Cactus": return Cactus;
+                case "Kelp": return Kelp; case "Seagrass": return Seagrass; case "Seaweed": return Seaweed; case "Coral": return Coral; case "Sponge": return Sponge; case "Anemone": return Anemone; default: return null;
             }
         }
 
         public static GameObject Load(string model) => Resources.Load<GameObject>("Vegetation/Environment/Prefabs/" + model);
+
+        /// <summary>Folder and atlas of a sea floor model, which come as bare meshes.</summary>
+        static bool Frond(string model) => model.StartsWith("Kelp") || model.StartsWith("Sea") || model.StartsWith("Red");
+        public static GameObject LoadMarine(string model) => Resources.Load<GameObject>("NewWorldArt/" + (Frond(model) ? "Marine" : "Reef") + "/FBX/" + model);
+        public static string MarineTexture(string model) => Frond(model) ? "NewWorldArt/Marine/Marine_Fronds" : model.StartsWith("Anemone") ? "NewWorldArt/Reef/Reef_Polyps" : model.StartsWith("Fan") ? "NewWorldArt/Reef/Reef_Fans" : "NewWorldArt/Reef/Reef_Colonies";
 
         // slot ranges of the tables above
         const int Spruce = 0, Scots = 3, Mountain = 6, Oak = 0, Birch = 3, Willow = 6, Palm = 8, Cypress = 0, Emergent = 2, Baobab = 3, Charred = 3,
