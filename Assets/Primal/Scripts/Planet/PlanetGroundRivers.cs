@@ -102,7 +102,7 @@ namespace Primal.Planet
         {
             var f = surface.Fold(x, z); x = f.x; z = f.z; water = double.NaN; stream = default;
             double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5, fx = Math.Floor(gx), fz = Math.Floor(gz); int ix = (int)fx, iz = (int)fz; double u = gx - fx, v = gz - fz;
-            double smooth = 0, exact = 0, calm = 0, shore = double.NaN;
+            double smooth = 0, exact = 0, calm = 0, lake = 0, shore = double.NaN;
             for (int j = -1; j <= 2; j++)
             {
                 double wz = Spline(j - v);
@@ -110,7 +110,7 @@ namespace Primal.Planet
                 {
                     int k = Plan.At(ix + i, iz + j); double h = banks[k]; smooth += h * wz * Spline(i - u); if ((near[k] & 1) == 0) continue;
                     bool inner = (i & ~1) == 0 && (j & ~1) == 0; if (inner) calm += (i == 0 ? 1 - u : u) * (j == 0 ? 1 - v : v);
-                    if (Plan.IsSea(k) || !Plan.IsLake(k)) continue; if (inner) water = Plan.water[k] / (double)WorldPlan.Steps; else shore = Plan.water[k] / (double)WorldPlan.Steps;
+                    if (Plan.IsSea(k) || !Plan.IsLake(k)) continue; if (inner) { water = Plan.water[k] / (double)WorldPlan.Steps; lake += (i == 0 ? 1 - u : u) * (j == 0 ? 1 - v : v); } else shore = Plan.water[k] / (double)WorldPlan.Steps;
                 }
             }
             if (calm > 0) for (int c = 0; c < 4; c++) exact += banks[Plan.At(ix + (c & 1), iz + (c >> 1))] * ((c & 1) == 0 ? 1 - u : u) * ((c >> 1) == 0 ? 1 - v : v);
@@ -120,6 +120,7 @@ namespace Primal.Planet
                 var d = surface.Direction(x, z); double px = d.x * globe, py = d.y * globe, pz = d.z * globe, high = Math.Min(1, height / 120);
                 height += (1 - calm) * Detail(x, z, height, px, py, pz, high);
             }
+            if (lake > 0) { var d = surface.Direction(x, z); double s = globe / 13; height += 2 * lake * (1 - lake) * GenNoise.Gradient(pools, d.x * s, d.y * s, d.z * s); } // a ragged shore, still inside its banks
             int cx = (int)Math.Floor(x / WorldPlan.Cell), cz = (int)Math.Floor(z / WorldPlan.Cell);
             if ((near[Plan.At(cx, cz)] & 2) != 0) height = Carve(x, z, cx, cz, height, ref water, ref stream);
             // Beyond its own squares a lake only lends its level to the shore. Ground that falls away behind the shore is dry.
@@ -161,13 +162,13 @@ namespace Primal.Planet
             if (best < 0)
             {
                 var g = surface.Direction(x, z); double s = globe / Math.Max(12, 4 * wide), bed = top - .04 - deep * (1 + .35 * GenNoise.Gradient(pools, g.x * s, g.y * s, g.z * s)); // pools and riffles
-                double floor = drowned ? height > bed ? bed : height + (bed - height) * (1 - under) : bed; if (drowned && !(double.IsNaN(water) && height > -.8)) return floor; water = top; // over the first of the sea's bed the two waters overlap
+                double floor = drowned ? height > bed ? bed : height + (bed - height) * (1 - under) : bed; if (drowned && !(double.IsNaN(water) && (height > -1.6 || top > .5))) return floor; water = top; // over the first of the sea's bed the two waters overlap
                 stream = run; return floor;
             }
             // The outer bank of a bend stands steep, the inner one is a low bar. Wide slow rivers build a levee.
             double rise = top - .04 + (.16 + .2 * spray / sum) * Math.Min(2, best) + Math.Min(.4, Math.Max(0, wide - 8) * .03) * GridTools.Smooth(1, 5, best) * (1 - GridTools.Smooth(6, Bank, best)), q1 = best / Bank, quick = q1 * (2 - q1), slow = q1 * q1 * (3 - 2 * q1), k2 = GridTools.Smooth(Aware + 1, Bank, best);
             double to = height > rise ? rise + (height - rise) * (quick + (slow - quick) * Math.Max(0, Math.Min(1, .35 - lean))) : rise + (height - rise) * k2;
-            if (best < Aware && (!drowned || double.IsNaN(water) && height > -.8)) { water = top; stream = run; }
+            if (best < Aware && (!drowned || double.IsNaN(water) && (height > -1.6 || top > .5))) { water = top; stream = run; }
             return drowned && to > height ? height + (to - height) * (1 - under) : to;
         }
     }

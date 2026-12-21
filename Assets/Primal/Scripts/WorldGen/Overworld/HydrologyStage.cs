@@ -242,8 +242,9 @@ namespace Primal.WorldGen
                 {
                     int i = order[k], d = p.down[i]; if (p.river[i] == 0) continue; int e = i, n = 0; while (n < 4 && Land(e) && !p.IsLake(e)) { e = p.down[e]; n++; }
                     double grade = (bed[i] - (Land(e) ? bed[e] : 0)) / (double)(n * Cell * Metre), fall = grade < .03 ? 0 : (1.2 + 3.6 * (.5 + .5 * Noise(seed, i, 120, 1))) * Smooth(.02, .09, grade);
-                    int below = Land(d) ? bed[d] : Mouth; if (!Land(d)) fall = 3; else if (p.IsLake(d)) fall = 1000; // a stream comes to a lake at the lake's own level
+                    int below = Land(d) ? bed[d] : Mouth; if (!Land(d)) fall = 4; else if (p.IsLake(d)) fall = 1000; // a stream comes to a lake at the lake's own level
                     if (bed[i] - below < fall * Metre) bed[i] = Math.Max(floor[i], below);
+                    bed[i] = Math.Max(floor[i], Math.Min(bed[i], below + (Land(d) ? 12 : 5) * Metre)); // higher falls wear back into a gorge of several
                     p.water[i] = (short)bed[i];
                 }
             }
