@@ -51,6 +51,7 @@ namespace Primal.Planet
                     }
                 if (river) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) near[plan.Step(i, dx, dz)] |= 2;
             }
+            if (plan.Settings.Overworld) Trace();
         }
 
         // ------------------------------------------------------------------ one place
@@ -70,6 +71,7 @@ namespace Primal.Planet
         /// <summary>The ground as the world's seed made it, before anyone dug in it.</summary>
         public double Generated(double x, double z, out double water, out Stream stream)
         {
+            if (banks != null) return Overworld(x, z, out water, out stream);
             var f = surface.Fold(x, z); x = f.x; z = f.z; water = double.NaN; stream = default;
             double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5, fx = Math.Floor(gx), fz = Math.Floor(gz); int ix = (int)fx, iz = (int)fz; double u = gx - fx, v = gz - fz;
             double smooth = 0, exact = 0, calm = 0;
@@ -177,6 +179,7 @@ namespace Primal.Planet
                 for (int i = i0; i <= i1; i++)
                 {
                     double h = Height(x0 + i, z0 + j, out double water, out var stream); t.Heights[j * Samples + i] = (float)h;
+                    if (banks != null) t.Wet |= h < water; // a creek may pass between the 4 m samples
                     if (!double.IsNaN(water) && i < PlanetSurface.Tile && j < PlanetSurface.Tile) (t.Level ??= new Color32[PlanetSurface.Tile * PlanetSurface.Tile])[j * PlanetSurface.Tile + i] = Texel(water + WorldPlan.SeaLevel, stream.speed, h < water);
                     if (i % 4 == 0 && j % 4 == 0)
                     {
@@ -231,6 +234,16 @@ namespace Primal.Planet
             /// <summary>The terrain shader's control maps, one point per 4 m with both edges included, four biomes to a map.</summary>
             public readonly Color32[][] Control = NewControl();
             static Color32[][] NewControl() { var c = new Color32[Biomes.ControlMaps][]; for (int k = 0; k < c.Length; k++) c[k] = new Color32[WaterSamples * WaterSamples]; return c; }
+
+            /// <summary>Whether water shows anywhere in one 4 m square of the water's lattice, by the metre: a narrow creek may pass between its corners. Counted from the other end on a turned copy.</summary>
+            public bool Open(int i, int j, bool turned = false)
+            {
+                if (turned) { i = WaterSamples - 2 - i; j = WaterSamples - 2 - j; }
+                int k = j * WaterSamples + i; float a = Water[k], b = Water[k + 1], c = Water[k + WaterSamples], d = Water[k + WaterSamples + 1]; if (float.IsNaN(a + b + c + d)) return false;
+                for (int z = 0; z <= 4; z++)
+                    for (int x = 0; x <= 4; x++) { float near = a + (b - a) * x / 4, far = c + (d - c) * x / 4; if (Heights[(j * 4 + z) * Samples + i * 4 + x] < near + (far - near) * z / 4) return true; }
+                return false;
+            }
 
             /// <summary>Heights as Unity wants them, 0..1 over <see cref="Range"/>, turned half round for a turned copy.</summary>
             public float[,] Placed(bool turned)
