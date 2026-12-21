@@ -34,6 +34,7 @@ namespace Primal.WorldGen
         /// <summary>One cell's colour, without relief.</summary>
         internal static Color Colour(WorldPlan p, int i, PreviewMode mode)
         {
+            if (p.Settings.Overworld) { if (mode == PreviewMode.Natural) return Palette.Cell(p, i); if (mode == PreviewMode.Biomes) return Palette.Legend(p, i); }
             if (p.IsSea(i))
             {
                 if (p.ice != null && p.ice[i] != 0 && mode != PreviewMode.Elevation && mode != PreviewMode.Temperature) return Ice;
