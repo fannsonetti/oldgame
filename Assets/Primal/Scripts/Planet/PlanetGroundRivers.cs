@@ -83,6 +83,22 @@ namespace Primal.Planet
             }
         }
 
+        /// <summary>Sea cliffs take the fine relief of the land. Only low shores, and any whose smoothed ground would move the coast, follow the plan exactly.</summary>
+        void Cliffs()
+        {
+            var p = Plan; for (int i = 0; i < p.Cells; i++)
+            {
+                if ((near[i] & 1) == 0) continue; bool sea = p.IsSea(i), low = false; double smooth = 0;
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int j = p.Step(i, dx, dz); smooth += banks[j] * (dx == 0 ? 4 : 1) * (dz == 0 ? 4 : 1); if (p.IsSea(j)) continue;
+                        low |= p.IsLake(j) || p.river[j] != 0 || p.height[j] < 4 * WorldPlan.Steps;
+                    }
+                smooth /= 36.0 * WorldPlan.Steps; if (!low && (sea ? smooth < -1 : smooth > 2)) near[i] &= 0xFE;
+            }
+        }
+
         bool Lake(int i, (int x, int z) step) { if (step == default) return false; int j = Plan.Step(i, step.x, step.z); return !Plan.IsSea(j) && Plan.IsLake(j); }
         static Reach Straight(double ax, double az, double bx, double bz, double wide0, double wide1, double level0, double level1) => Curve(ax, az, (ax + bx) / 2, (az + bz) / 2, bx, bz, wide0, wide1, level0, level1);
 

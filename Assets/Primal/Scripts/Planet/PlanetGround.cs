@@ -46,12 +46,12 @@ namespace Primal.Planet
                 for (int dz = -1; dz <= 1; dz++)
                     for (int dx = -1; dx <= 1; dx++)
                     {
-                        int j = plan.Step(i, dx, dz); if (plan.IsSea(j) != sea || plan.IsLake(j)) near[i] |= 1;
+                        int j = plan.Step(i, dx, dz); if (plan.IsSea(j) ? !sea : sea || plan.IsLake(j)) near[i] |= 1;
                         if (river && j == plan.down[i] && j != i) way[i] = (byte)((dz + 1) * 3 + dx + 1);
                     }
                 if (river) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) near[plan.Step(i, dx, dz)] |= 2;
             }
-            if (plan.Settings.Overworld) Trace();
+            if (plan.Settings.Overworld) { Trace(); Cliffs(); }
         }
 
         // ------------------------------------------------------------------ one place

@@ -116,7 +116,7 @@ namespace Primal.WorldGen
 
             public void Banks() { least = Least(); for (int i = 0; i < cells; i++) if (Land(i) && p.water[i] == Dry) ground[i] = Math.Max(ground[i], least[i]); }
 
-            /// <summary>Wears down the walls that cutting left to slopes that rock can hold, about 50 degrees. Cliffs that were there before stay, and banks stay above their water.</summary>
+            /// <summary>Wears down the walls that cutting left to slopes that rock can hold, about 50 degrees. Escarpments may stand steeper, and banks stay above their water.</summary>
             public void Slump()
             {
                 const int step = 19 * Metre, across = 26 * Metre; var open = new Queue<int>(); for (int i = 0; i < cells; i++) if (Land(i) && ground[i] < p.height[i]) open.Enqueue(i);
@@ -126,7 +126,7 @@ namespace Primal.WorldGen
                     for (int dz = -1; dz <= 1; dz++)
                         for (int dx = -1; dx <= 1; dx++)
                         {
-                            int j = p.Step(i, dx, dz); if (!Land(j) || p.water[j] != Dry) continue; int most = Math.Max(least[j], ground[i] + (dx != 0 && dz != 0 ? across : step)); if (ground[j] <= most) continue;
+                            int j = p.Step(i, dx, dz); if (!Land(j) || p.water[j] != Dry) continue; int most = Math.Max(least[j], ground[i] + (dx != 0 && dz != 0 ? across : step) * (p.landform[j] == (byte)Landform.Escarpment ? 3 : 1)); if (ground[j] <= most) continue;
                             ground[j] = most; open.Enqueue(j);
                         }
                 }
