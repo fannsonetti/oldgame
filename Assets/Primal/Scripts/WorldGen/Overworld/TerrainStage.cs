@@ -49,7 +49,7 @@ namespace Primal.WorldGen
                         double N(int s, double wave, int layers) => GenNoise.Fbm(s, x / wave, y / wave, z / wave, layers);
                         if (p.lift[i] < 0) { h[i] = SeaFloor(N, d); continue; }
                         double worn = 1 - .45 * Smooth(.75, .93, Math.Abs(p.dirZ[i])); // old ice has ground the poles down
-                        double inland = Smooth(10, 190, d), heart = Smooth(0, 30, p.lift[i]), kind = N(country, wide, 2) + .12 * mountains * heart, calm = Smooth(.12, -.08, kind), high = Smooth(-.02, .28, kind);
+                        double inland = Smooth(10, 190, d), heart = Smooth(0, 52, p.lift[i]), kind = N(country, wide, 2) + .06 + .14 * mountains * heart, calm = Smooth(.12, -.08, kind), high = Smooth(-.02, .28, kind);
 
                         // Ranges follow long lines inside belts. Along the line the crest rises to summits and sinks to passes.
                         double m = 0, line = 1;
@@ -65,16 +65,16 @@ namespace Primal.WorldGen
                         double bedded = Math.Max(Smooth(-.12, -.02, kind), Smooth(.04, .16, m)) * (1 - basalt) * (1 - granite), sand = bedded * Smooth(-.03, .03, layer), lime = bedded - sand, loose = 1 - basalt - granite - bedded;
                         p.rock[i] = (byte)(basalt > .5 ? Rock.Basalt : granite > .5 ? Rock.Granite : loose > Math.Max(sand, lime) ? Rock.Sediment : sand >= lime ? Rock.Sandstone : Rock.Limestone);
 
-                        double v = .6 + 13 * (1 - 1 / (1 + d / 260)) + 16 * heart * inland;
+                        double v = .6 + 12 * (1 - 1 / (1 + d / 260)) + 13 * heart * inland;
                         // Knolls and dips to hide behind, less in the plains.
-                        double lump = N(knoll, 105, 2); v += inland * (relief * (1 - .75 * calm) * 7 + 26 * m) * lump;
+                        double lump = N(knoll, 105, 2); v += inland * (relief * (1 - .55 * calm) * 8 + 26 * m) * lump;
                         // Tables: irregular outlines, sheer in some places and a walkable ramp in others.
                         double gentle = Smooth(.06, .26, N(ramp, 260, 2)), firm = Math.Max(basalt, Math.Max(sand, .8 * lime)), edge = N(table, wide * .55, 4) + .1 * firm;
                         double top = Smooth(.09 - .15 * gentle, .12 + .13 * gentle, edge) * (.25 + .75 * firm) * (1 - calm * .75) * (1 - .8 * granite);
                         v += inland * stand * worn * top * (30 + 34 * N(tall, 600, 2));
                         // Hills of a few hundred metres, and long low ridge lines with saddles in them.
                         double roll = N(hill, 250, 2), back = Math.Max(0, 1 - Math.Abs(N(crest, 430, 3)) / .2);
-                        v += inland * relief * (1 - .8 * top) * ((3 + 19 * high * (1 - .4 * bedded)) * (roll + .25) + 30 * high * back * back * Clamp01(.5 + 1.6 * N(crest + 7, 330, 2)));
+                        v += inland * relief * (1 - .8 * top) * ((3 + 22 * high * (1 - .4 * bedded)) * (roll + .25) + 34 * high * back * back * Clamp01(.5 + 1.6 * N(crest + 7, 330, 2)));
                         // Scarps: a long gentle back that breaks off along a line.
                         double tilt = N(scarp, wide * .75, 4) + .02, face = .03 + .16 * gentle;
                         double cuesta = tilt < 0 ? Smooth(-.42, 0, tilt) : Smooth(face, 0, tilt);

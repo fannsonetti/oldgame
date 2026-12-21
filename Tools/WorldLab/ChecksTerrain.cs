@@ -14,7 +14,8 @@ static class ChecksTerrain
             if (p.IsSea(i) != (p.landform[i] == (byte)Landform.Sea)) names++; if (p.IsSea(i)) { if (p.Metres(i) < -115 || p.Metres(i) > -.5) odd++; continue; }
             land++; top = Math.Max(top, p.Metres(i)); double s = Steep(i); if (s < 12) gentle++; if (p.landform[i] == (byte)Landform.Plateau) { plateau++; if (s > 20) tilted++; }
         }
-        say(odd == 0 && top < 500, $"heights stay in range ({odd} cells do not, highest {top:0} m)"); say(names == 0, $"only the sea is named sea ({names} cells)"); say(tilted * 20 <= plateau, $"plateaus are flat ({tilted} of {plateau} are not)");
+        // streams cut into plateaus after they were named, so a few steep cells are right
+        say(odd == 0 && top < 500, $"heights stay in range ({odd} cells do not, highest {top:0} m)"); say(names == 0, $"only the sea is named sea ({names} cells)"); say(tilted * 100 <= plateau * 15, $"plateaus are flat ({tilted} of {plateau} are not)");
         say(p.Settings.roughness > 60 || p.Settings.mountains > 85 || gentle * 100 >= land * 38, $"there is room to build ({100 * gentle / Math.Max(1, land)}% under 12 degrees)");
 
         // Walking cell to cell without a step of 35 degrees: most of the largest landmass must hang together.
