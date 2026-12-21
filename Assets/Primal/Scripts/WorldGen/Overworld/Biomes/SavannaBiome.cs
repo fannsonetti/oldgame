@@ -8,7 +8,7 @@ namespace Primal.WorldGen
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Savanna", paints = new[] { (byte)Biomes.Savanna },
-            tempMin = .67, wetMin = .23, wetMax = .54, steepest = 28, weight = 1, wander = .09,
+            tempMin = .67, wetMin = .29, wetMax = .54, steepest = 28, weight = 1, wander = .09,
 
             closed = .55, clearing = .74, grove = 95, corridor = .8, moistEnough = .26, tooDry = .12,
 

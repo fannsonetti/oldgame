@@ -8,12 +8,12 @@ namespace Primal.WorldGen
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Alpine", paints = new[] { (byte)Biomes.AlpineMeadow, (byte)Biomes.MountainRock, (byte)Biomes.Limestone },
-            tempMin = .1, tempMax = .44, lowest = 88, weight = 1.03, wander = .1,
-            suits = c => (c.landform == Landform.Ridge || c.landform == Landform.Mountain ? .06 : 0) + (c.metres > 170 ? .15 : 0) - (c.landform == Landform.Valley ? .08 : 0),
+            tempMin = .1, tempMax = .44, lowest = 62, weight = 1.03, wander = .1,
+            suits = c => (c.landform == Landform.Ridge || c.landform == Landform.Mountain ? .06 : 0) + (c.metres > 110 ? .12 : 0) - (c.landform == Landform.Valley ? .08 : 0),
             // Crests and steep faces are bare; the shelves between them carry grass.
-            paint = c => c.slope > 27 || c.landform == Landform.Ridge && c.slope > 15 || c.temperature < .15 || c.metres > 190 && c.slope > 14 ? c.rock == Rock.Limestone ? (byte)Biomes.Limestone : (byte)Biomes.MountainRock : (byte)Biomes.AlpineMeadow,
+            paint = c => c.slope > 27 || c.landform == Landform.Ridge && c.slope > 15 || c.temperature < .15 || c.metres > 130 && c.slope > 16 ? c.rock == Rock.Limestone ? (byte)Biomes.Limestone : (byte)Biomes.MountainRock : (byte)Biomes.AlpineMeadow,
 
-            closed = .75, clearing = .72, grove = 80, corridor = .2, warmEnough = .33, tooCold = .19, lowEnough = 130, tooHigh = 210,
+            closed = .75, clearing = .72, grove = 80, corridor = .2, warmEnough = .33, tooCold = .19, lowEnough = 75, tooHigh = 135,
 
             cliffFrom = 28, cliffTo = 38,
             skins = new[]

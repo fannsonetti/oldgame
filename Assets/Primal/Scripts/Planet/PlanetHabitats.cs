@@ -45,7 +45,7 @@ namespace Primal.Planet
             homeMark = FindLookout();
         }
 
-        double Fresh(double x, double z)
+        internal double Fresh(double x, double z)
         {
             double u = x / WorldPlan.Cell - .5, v = z / WorldPlan.Cell - .5;
             int a = (int)Math.Floor(u), b = (int)Math.Floor(v);

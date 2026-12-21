@@ -171,9 +171,8 @@ namespace Primal.WorldGen
                     p.coast[i] = (byte)kind;
                 }
             });
-            // A beach is as wide as its cell by the water, and a second one where the ground behind is still low.
-            var sand = new List<int>(); for (int i = 0; i < p.Cells; i++) if (p.coast[i] == (byte)Coast.Sand && i != p.start && (p.ShoreMetres(i) < 17 || p.Metres(i) < 1.6)) sand.Add(i);
-            foreach (int i in sand) p.region[i] = Biomes.Sand;
+            // A beach is as wide as its cell by the water, and a second one where the ground behind is still low. The land keeps its biome: only WorldPlan.coast knows of the sand.
+            for (int i = 0; i < p.Cells; i++) if (p.coast[i] == (byte)Coast.Sand && p.ShoreMetres(i) >= 17 && p.Metres(i) >= 1.6) p.coast[i] = (byte)Coast.None;
         }
 
         // ------------------------------------------------------------------ the arrival
@@ -209,8 +208,8 @@ namespace Primal.WorldGen
             p.start = best; double warm = p.temperature[best] / 255.0, damp = p.moisture[best] / 255.0;
             if (warm < .3 || warm > .8 || damp < .22 || White(p.cover[best]))
             {
-                ClimateStage.Ease(p, best, 260); var (x0, z0) = p.Centre(best);
-                for (int i = 0; i < p.Cells; i++) if (White(p.cover[i]) && !p.IsSea(i) && p.temperature[i] > 36) { var (x, z) = p.Centre(i); if (p.Distance(x0, z0, x, z) < 420) p.cover[i] = (byte)Surface.Ground; }
+                // Kept small: from equator to pole a 4 km² planet measures 900 m, and its ice must last.
+                ClimateStage.Ease(p, best, Math.Min(240, p.Globe * .21)); PolarStage.Cover(p, cancel);
                 Name(p, slope, fresh, cancel);
             }
             Clear(p, slope, best);

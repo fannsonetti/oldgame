@@ -8,7 +8,7 @@ namespace Primal.WorldGen
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Meadow", paints = new[] { (byte)Biomes.Grassland },
-            tempMin = .31, tempMax = .74, wetMin = .22, wetMax = .56, steepest = 26, weight = .87, wander = .17,
+            tempMin = .31, tempMax = .74, wetMin = .22, wetMax = .56, steepest = 26, weight = .95, wander = .2,
             // It stays open where floods, drought or sun keep trees down.
             suits = c => (c.landform == Landform.Floodplain ? .12 : c.landform == Landform.Valley ? .04 : 0) + .1 * Math.Max(0, c.sunny) * (c.moisture < .5 ? 1 : .3),
 

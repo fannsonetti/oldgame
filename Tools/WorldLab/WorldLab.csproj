@@ -18,6 +18,8 @@
     <Compile Include="$(Scripts)\Environment\Biomes.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetGround*.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetHabitats.cs" />
+    <Compile Include="$(Scripts)\Planet\PlanetEcology*.cs" />
+    <Compile Include="$(Scripts)\Environment\EnvironmentModels.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetEdits.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetFrame.cs" />
     <Reference Include="$(Unity)\UnityEngine.CoreModule.dll" />

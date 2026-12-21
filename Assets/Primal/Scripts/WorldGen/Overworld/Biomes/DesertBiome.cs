@@ -6,10 +6,10 @@ namespace Primal.WorldGen
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Desert", paints = new[] { (byte)Biomes.Desert, (byte)Biomes.DrySoil, (byte)Biomes.SaltFlat },
-            tempMin = .5, wetMax = .25, steepest = 40, weight = 1, wander = .08,
+            tempMin = .5, wetMax = .3, steepest = 40, weight = 1, wander = .08,
             // Sand gathers on level ground; hard rock, slopes and cooler land keep bare soil and gravel; basins without an outlet dry to salt.
             paint = c => c.landform == Landform.Basin && c.wetness > .6 && c.slope < 2 ? (byte)Biomes.SaltFlat
-                : c.temperature < .6 || c.slope > 13 || c.wander + (c.rock == Rock.Sandstone ? -.25 : c.rock == Rock.Sediment ? -.1 : .25) > .45 ? (byte)Biomes.DrySoil : (byte)Biomes.Desert,
+                : c.temperature < .54 || c.slope > 15 || c.wander + (c.rock == Rock.Sandstone ? -.3 : c.rock == Rock.Sediment ? -.15 : .2) > .6 ? (byte)Biomes.DrySoil : (byte)Biomes.Desert,
 
             closed = .7, clearing = 1, grove = 60, corridor = .9, moistEnough = .12, tooDry = .02, // an oasis is a stream or lake with its trees
 

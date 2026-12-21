@@ -1,7 +1,7 @@
 namespace Primal.WorldGen
 {
     /// <summary>
-    /// Beaches, the shores that overlay other biomes, and the sea floor. The biome itself is only the sand; <see cref="Shores"/> says what the
+    /// Beaches, the shores that overlay other biomes, and the sea floor. No cell of WorldPlan.region is a beach: this biome is what stands on the sand of a Coast.Sand shore. <see cref="Shores"/> says what the
     /// other kinds of coast change about the land beside them, and <see cref="Seabeds"/> what lies under each marine biome.
     /// </summary>
     static class CoastalBiome
@@ -27,7 +27,7 @@ namespace Primal.WorldGen
             // None: grass and trees down to a muddy edge
             new ShoreProfile { layer = Biomes.Riverbed, reach = .9f },
             // Sand
-            new ShoreProfile { layer = Biomes.Sand, reach = 3 },
+            new ShoreProfile { layer = Biomes.Sand, reach = 3.6f },
             // Rocky
             new ShoreProfile { layer = Skin.Bedrock, reach = 2.6f, trees = .6f, low = .5f, plants = new[] { new Plant("Bedrock", 0, 0, .55f) { min = .25f, max = 2.6f, skew = 1.9f }, new Plant("Flint", 0, 0, .05f), new Plant("Stick", 0, 0, .04f) } },
             // Cliff
