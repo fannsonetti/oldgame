@@ -111,6 +111,8 @@ float3 PrimalStrata(float3 col,float4 b,float4 c,float4 d,float4 e,float3 world)
     tone*=lerp(1,seam*joint*lerp(1,clamp(grain,.6,1.4),.5)*(.9+.2*PrimalValueNoise(float2(along/.8,up/.5))),fine);
     return col*lerp(1,tone,steep);
 }
+// Overworld snow (set by PlanetRegion): cool and even, without the soil's grain. 0 leaves it as it was.
+float _SnowCalm;
 float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 world)
 {
     float3 col=a.r*_Color0.rgb+a.g*_Color1.rgb+a.b*(_PrimalBeds>0 ? float3(.27,.235,.08) : _Color2.rgb)+a.a*_Color3.rgb
@@ -119,6 +121,7 @@ float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 wo
               +d.r*_Color12.rgb+d.g*_Color13.rgb+d.b*_Color14.rgb+d.a*_Color15.rgb
               +e.r*_Color16.rgb+e.g*_Color17.rgb+e.b*_Color18.rgb+e.a*_Color19.rgb;
     col/=max(dot(a,1)+dot(b,1)+dot(c,1)+dot(d,1)+dot(e,1),1e-3);
+    float snow=_SnowCalm*saturate(c.r); col*=lerp(1,float3(.40,.48,.62),snow);
     // meadow tone: lush deep green in damp drifts and along water, sun-bleached olive straw in dry drifts (never a hard edge)
     float meadow=saturate(a.g+a.a);
     if(meadow>.01)
@@ -136,10 +139,10 @@ float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 wo
     }
     float cell=PrimalHash(PrimalPlace(world.xz)/_CellSize,7);
     float near=saturate(1-distance(world,_WorldSpaceCameraPos)/60);
-    col*=1+(cell-.5)*2*_Variation*near;
+    col*=1+(cell-.5)*2*_Variation*near*(1-.88*snow);
     float3 luma=float3(.299,.587,.114);
     float grain=dot(PrimalGroundDetail(PrimalPlace(world.xz)/_DetailTile),luma)/max(_DetailMean,1e-3);
-    col*=lerp(1,grain,_DetailStrength*near);
+    col*=lerp(1,grain,_DetailStrength*near*(1-.88*snow));
     float grassy=PrimalGrassCover(a,b,c,d,e);
     float distant=dot(PrimalGroundDetail(PrimalPlace(world.xz)/(_DetailTile*5)),luma)/max(_DetailMean,1e-3);
     return col*lerp(1,clamp(distant,.65,1.35),grassy*.22*(1-near));

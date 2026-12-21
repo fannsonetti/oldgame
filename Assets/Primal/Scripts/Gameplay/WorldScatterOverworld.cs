@@ -62,7 +62,7 @@ namespace Primal.Gameplay
                 if (roll >= Picker.Grass(here, out float height, out var tint) * Chunk * Chunk / draws) continue;
                 Spot(c, u, v, out float x, out float z, out float nx, out float nz); if (c.site.Contains(nx, nz) || Home(nx, nz) < 5) continue;
                 float y = Height(x, z); if (y < MapPanel.SeaLevel + .9f || WaterMap.Depth(new Vector3(x, y, z)) > -.04f || Mathf.Abs(Moved(new Vector3(x, y, z))) > TurfGone) continue;
-                float s = (size < .28f ? Mathf.Lerp(.18f, .30f, size / .28f) : .35f + size * .45f) * env.tuftHeight * height; Color foot = tint.linear * shade, tip = foot; /* vertex colours are not converted for us: unconverted, grass glows against its ground */ foot.a = 0; tip.a = 1;
+                float s = (size < .28f ? Mathf.Lerp(.18f, .30f, size / .28f) : .35f + size * .45f) * env.tuftHeight * height; Color foot = tint * shade, tip = foot; /* MeshBuilder makes them linear */ foot.a = 0; tip.a = 1;
                 for (int q = 0; q < 2; q++)
                 {
                     var d = Quaternion.Euler(0, yaw + q * 90, 0) * Vector3.right * s * .6f; var p = new Vector3(x, y - .03f, z);
