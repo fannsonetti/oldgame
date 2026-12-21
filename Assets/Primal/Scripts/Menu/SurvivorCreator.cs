@@ -245,14 +245,19 @@ namespace Primal
             float size = Cell(SwatchColumns);
             bool Unset() => SurvivorParts.SwatchOf(s.palette, Look.Part(s.slot)) == null;
             bool follows = !string.IsNullOrEmpty(s.follow);
-            if (follows || SurvivorParts.SwatchOf(s.palette, opened.Part(s.slot)) == null)
+            // A colour from before the palettes stays offered as "Current", unless a swatch already has exactly that colour.
+            var colours = SurvivorParts.PaletteOf(s.palette).colours;
+            Color Of(SurvivorParts.Swatch c) => new Color(c.rgb[0] / 255f, c.rgb[1] / 255f, c.rgb[2] / 255f);
+            Color32 plain = SurvivorParts.Pigment(Look.With(s.slot, null), s.slot);
+            var same = follows ? null : Array.Find(colours, c => ((Color32)Of(c)).Equals(plain));
+            if (follows || same == null && SurvivorParts.SwatchOf(s.palette, opened.Part(s.slot)) == null)
             {
                 var own = Tile(group, follows ? s.follow : "Current", SwatchColumns, size, Unset, () => Recolour(Look.With(s.slot, null)));
                 redraws.Add(() => own.Swatch(SurvivorParts.Pigment(Look.With(s.slot, null), s.slot)));
             }
-            foreach (var c in SurvivorParts.PaletteOf(s.palette).colours)
-                Tile(group, c.name, SwatchColumns, size, () => Look.Part(s.slot) == c.id, () => Recolour(Look.With(s.slot, c.id)))
-                    .Swatch(new Color(c.rgb[0] / 255f, c.rgb[1] / 255f, c.rgb[2] / 255f));
+            foreach (var c in colours)
+                Tile(group, c.name, SwatchColumns, size, () => Look.Part(s.slot) == c.id || c == same && Unset(), () => Recolour(Look.With(s.slot, c.id)))
+                    .Swatch(Of(c));
             EndGrid(group, SwatchColumns, size);
         }
 
@@ -351,7 +356,7 @@ namespace Primal
         void Update()
         {
             var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-            var over = icons.Find(i => i.gameObject == selected && !i.chosen); // the open page already has its title
+            var over = icons.Find(i => i.gameObject == selected && !i.chosen && !i.PointerLeft); // the open page already has its title
             if (tipBox.gameObject.activeSelf != (bool)over) tipBox.gameObject.SetActive(over);
             if (over)
             {

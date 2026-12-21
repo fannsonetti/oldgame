@@ -13,6 +13,8 @@ namespace Primal
         /// <summary>An icon of the bar: no plate, only its picture lights up.</summary>
         public bool bare;
         public Func<bool> isChosen;
+        /// <summary>The pointer has moved off, though the selection stays until something else takes it.</summary>
+        public bool PointerLeft { get; private set; }
         Action click;
         Image plate, mark;
         RawImage picture;
@@ -83,6 +85,9 @@ namespace Primal
             if (caption) caption.color = Color.Lerp(Theme.Muted, Theme.Text, Mathf.Max(h, l));
         }
 
+        public override void OnPointerEnter(PointerEventData e) { base.OnPointerEnter(e); PointerLeft = false; }
+        public override void OnPointerExit(PointerEventData e) { base.OnPointerExit(e); PointerLeft = true; }
+        public override void OnSelect(BaseEventData e) { base.OnSelect(e); PointerLeft = false; }
         public void OnPointerClick(PointerEventData e) { if (e.button == PointerEventData.InputButton.Left) Press(); }
         public void OnSubmit(BaseEventData e) => Press();
         void Press()

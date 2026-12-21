@@ -67,7 +67,7 @@ namespace Primal
             creator.Turned += PageTurned;
             confirm = Link("Create Survivor", new Vector2(0, 0), new Vector2(0, .5f), new Vector2(SurvivorCreator.Left + 200, 78), Confirm);
             confirmLabel = confirm.GetComponentInChildren<Text>();
-            cancel = Link("Cancel", new Vector2(0, 0), new Vector2(0, .5f), new Vector2(SurvivorCreator.Left - 10, 78), Cancel);
+            cancel = Link("Cancel", new Vector2(0, 0), new Vector2(0, .5f), new Vector2(SurvivorCreator.Left - 33, 78), Cancel);
             ((RectTransform)cancel.transform).sizeDelta = new Vector2(150, 40);
             creator.gameObject.SetActive(false); confirm.gameObject.SetActive(false); cancel.gameObject.SetActive(false);
 
