@@ -3,6 +3,8 @@ Shader "Vestige/Planetary Resonance"
     Properties
     {
         _MainTex ("Height, temperature, moisture, ice", 2D) = "gray" {}
+        _Blend ("Terrain interpolation", Float) = 1
+        _Changes ("Coast and relief masks", Vector) = (0,0,0,0)
         _Previous ("Previous geography", 2D) = "gray" {}
         _PreviousSurvey ("Previous survey", 2D) = "gray" {}
         _SurveyReshaping ("Reshape survey", Float) = 0
@@ -23,6 +25,10 @@ Shader "Vestige/Planetary Resonance"
         CGINCLUDE
         #include "UnityCG.cginc"
         sampler2D _MainTex, _Fine, _Previous, _Survey, _PreviousSurvey;
+        sampler3D _Cloud;
+        float _Inspect, _Blend, _Energy, _Travel;
+        float3 _Feedback, _StartFeedback;
+        float4 _Changes;
         float _Reshaping, _Surveying, _SurveyReshaping;
         float _FineBlend, _Coverage, _Disc;
         // Perspective impostors use the same object-space normal and photosphere
@@ -31,9 +37,25 @@ Shader "Vestige/Planetary Resonance"
         float _Kind, _Form, _Mapped, _Seed;
         float4 _Sun, _Occluder;
         struct V { float4 pos:SV_POSITION; float3 local:TEXCOORD0; float3 world:TEXCOORD1; float3 n:TEXCOORD2; };
+        float2 coordinates(float3 p)
+        {
+            return float2(atan2(p.z,p.x+1e-7)/6.283185+.5,asin(clamp(p.y,-1,1))/3.141593+.5);
+        }
+        float reliefHeight(float h,float rough)
+        {
+            return max(0,h)*(1+rough*.006);
+        }
         V vert(appdata_base v)
         {
             V o;
+            if (_Inspect>0)
+            {
+                float4 uv=float4(coordinates(normalize(v.vertex.xyz)),0,0);
+                float h=tex2Dlod(_MainTex,uv).r-.5;
+                float old=tex2Dlod(_Previous,uv).r-.5;
+                float rise=lerp(reliefHeight(old,_StartFeedback.y),max(0,h),_Blend);
+                v.vertex.xyz*=1+.19*rise*(1+_Feedback.y*.006);
+            }
             o.pos=UnityObjectToClipPos(v.vertex);
             o.world=mul(unity_ObjectToWorld,v.vertex).xyz;
             o.local=v.vertex.xyz;
@@ -153,12 +175,35 @@ Shader "Vestige/Planetary Resonance"
                 float along=dot(blocker,sun);
                 float penumbra=.025+max(0,along)*.075;
                 float shadow=along<=0 ? 1 : smoothstep(_Occluder.w-penumbra,_Occluder.w+penumbra,length(blocker-along*sun));
-                float2 uv=float2(atan2(sampleDir.z,sampleDir.x+1e-7)/6.283185+.5,asin(clamp(sampleDir.y,-1,1))/3.141593+.5);
-                float mip=max(0,2-level);
+                float2 uv=coordinates(sampleDir);
+                float mip=_Inspect>0 ? 0 : max(0,2-level);
                 float4 data=lerp(tex2Dlod(_MainTex,float4(uv,0,mip)),tex2Dlod(_Fine,float4(uv,0,max(0,3.5-level))),_FineBlend*detail);
-                float front=1.7*_Form-.42*(p.y+1)-.67*field(q*2)-.08*sin(41*p.y+9*_Form);
+                float front=(_Inspect>0 ? 2.13*_Form-.4 : 1.7*_Form)-.42*(p.y+1)-.67*field(q*2)-.08*sin(41*p.y+9*_Form);
+                float energy=0;
                 if (_Reshaping>0)
-                    data=lerp(tex2Dlod(_Previous,float4(uv,0,mip)),data,smoothstep(-.08,.08,front));
+                {
+                    float4 old=tex2Dlod(_Previous,float4(uv,0,mip));
+                    float from=old.r-.5, to=data.r-.5;
+                    // A shoreline reaches each sample when its interpolated elevation crosses zero.
+                    float crossing=abs(from)/max(.0001,abs(from)+abs(to));
+                    float coast=step(from*to,0)*_Changes.x;
+                    float movement=abs(max(from,0)-max(to,0));
+                    energy=coast*saturate(1-abs(_Blend-crossing)*9)
+                        +_Changes.y*smoothstep(.003,.035,movement)*sin(UNITY_PI*_Blend);
+                    old.g+=_StartFeedback.z*.008;
+                    data=lerp(old,data,_Blend);
+                }
+                if (_Inspect>0)
+                {
+                    data.g+=_Feedback.z*.008;
+                    float elevation=data.r-.5;
+                    energy+=saturate(abs(_Feedback.x))*exp(-abs(elevation)*185)
+                        +saturate(abs(_Feedback.y)*.04)*smoothstep(.02,.24,elevation);
+                    // VestigeBody boundary and displacement energy on corresponding radial vertices.
+                    float cloud=tex3D(_Cloud,p*.4).r;
+                    float boundary=_Travel-clamp(.5+.32*p.y+.32*(cloud-.5)+.07*sin(10*p.x+6*p.z),.04,.96);
+                    energy+=sin(UNITY_PI*_Travel)*saturate(1-abs(boundary)*5)*(.45+_Energy);
+                }
                 float grain=field(q*8);
                 float h=lerp(field(q)-.51,data.r-.5,_Mapped);
                 float temp=lerp(1-abs(p.y),data.g,_Mapped);
@@ -176,7 +221,7 @@ Shader "Vestige/Planetary Resonance"
                 {
                     base=tex2Dlod(_Survey,float4(uv,0,mip)).rgb;
                     if (_SurveyReshaping>0)
-                        base=lerp(tex2Dlod(_PreviousSurvey,float4(uv,0,mip)).rgb,base,smoothstep(-.08,.08,front));
+                        base=lerp(tex2Dlod(_PreviousSurvey,float4(uv,0,mip)).rgb,base,_Blend);
                 }
                 float relief=max(0,h)*.038+grain*.0015;
                 if (_Kind==2)
@@ -202,7 +247,8 @@ Shader "Vestige/Planetary Resonance"
                 float3 scatter=1-exp(-float3(.026,.071,.155)*path);
                 lit=lit*(1-scatter)+float3(.64,.85,1)*scatter*daylight;
                 float dust=hash(floor(p*240));
-                if (_Reshaping==0) clip(front+.32*step(.955,dust));
+                if (_Form<1) clip(front+.32*step(.955,dust));
+                lit+=float3(.55,.84,1)*energy;
                 lit+=float3(.55,.84,1)*exp(-abs(front)*12)*(1-smoothstep(.8,1,_Form));
                 return float4(lit,1);
             }

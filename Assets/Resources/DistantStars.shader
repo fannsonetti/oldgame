@@ -11,13 +11,14 @@ Shader "Vestige/Distant Stars"
             #pragma fragment frag
             #pragma target 3.5
             #include "UnityCG.cginc"
-            float _SolarPerspective;
+            float _SolarPerspective, _Offset;
             struct V { float4 pos:SV_POSITION; float3 ray:TEXCOORD0; };
             V vert(appdata_base v)
             {
                 V o;
                 float2 xy=v.vertex.xy*2;
                 o.pos=float4(xy,0,1);
+                xy.x-=_Offset;
                 xy*=float2(_ScreenParams.x/_ScreenParams.y,_ProjectionParams.x);
                 // The solar camera is orthographic. Give the sky a fixed angular
                 // field and rotate it with the view, ignoring local dolly and zoom.

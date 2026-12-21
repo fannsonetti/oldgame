@@ -56,7 +56,7 @@ namespace Primal
         /// <summary>Asks for a world. Waits a moment for the slider to settle unless <paramref name="now"/>.</summary>
         public void Request(int seed, WorldSettings settings, bool now = false)
         {
-            Cancel(); wantedSeed = seed; wanted = settings.Copy(); due = now ? 0 : Time.unscaledTime + Settle; note.text = "SURVEYING…";
+            Cancel(); wantedSeed = seed; wanted = settings.Copy(); due = now ? 0 : Time.unscaledTime + (externalGlobe ? .065f : Settle); note.text = "SURVEYING…";
             if (externalGlobe) image.enabled = false;
         }
 

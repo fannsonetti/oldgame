@@ -17,6 +17,7 @@ namespace Primal
             public SaveData save;
             public Transform planet, moon;
             public SoulStage berth;
+            public Mesh lunarMesh;
             public Material surface, rock, atmosphere;
             public LineRenderer path;
             public float phase, orbit, speed, spin, radius, moonRadius, moonDistance, moonPhase, moonRate, inclination, offset, lunarOffset;
@@ -39,9 +40,14 @@ namespace Primal
         Task<(Color32[] pixels,int ocean)> fine;
         Body landing, draft;
         Texture2D draftPrevious, draftColours, draftPreviousColours;
-        float draftFormation, draftRadius;
-        Vector2 draftTurn;
-        public bool DraftSettled => draft != null && draft.map && draftFormation >= 1;
+        float draftFormation, morph, startRadius, targetRadius, resize, duration;
+        float distance, zoomDistance;
+        Quaternion inspection, intended;
+        WorldSettings displayed;
+        Vector3 feedback, goal;
+        Material stars;
+        public bool CanBlend => morph >= 1;
+        public bool DraftSettled => draft != null && draft.map && draftFormation >= 1 && morph >= 1 && resize >= 1;
         int slot;
         float panelWidth, startYaw, startAngle;
         public float Flight, Formation = 1;
@@ -331,7 +337,8 @@ namespace Primal
             camera.farClipPlane = 1000;
             camera.targetTexture = target;
             camera.depth = 20;
-            materials.Add(Starfield(camera, Layer));
+            stars = Starfield(camera, Layer);
+            materials.Add(stars);
             tracks = new Material(Shader.Find("Sprites/Default"));
             materials.Add(tracks);
             sphere = Sphere();
@@ -427,6 +434,9 @@ namespace Primal
             b.moon = BodyMesh("Satellite",2,Next()*60,out b.rock);
             b.moon.localScale = Vector3.one*b.moonRadius;
             if (sky != null) { planets.Add(b); return; }
+            b.lunarMesh = Planet.LunarTerrain.Satellite(sphere,SaveSystem.SeedToInt(save.id));
+            b.moon.GetComponent<MeshFilter>().sharedMesh = b.lunarMesh;
+            b.rock.shader = Resources.Load<Shader>("LunarRock");
             b.path = Child("Stellar orbit").AddComponent<LineRenderer>();
             b.path.sharedMaterial = tracks;
             b.path.useWorldSpace = false;
@@ -458,26 +468,52 @@ namespace Primal
             Add(save,null);
             draft = planets[planets.Count-1];
             draft.pending = false;
-            draftFormation = .25f;
-            draftRadius = draft.radius;
-            draftTurn = Vector2.zero;
+            draft.planet.gameObject.SetActive(false);
+            draft.surface.SetFloat("_Form",0);
+            draftFormation = 0;
+            morph = resize = 1;
+            startRadius = targetRadius = draft.radius;
+            displayed = null;
+            feedback = goal = Vector3.zero;
+            var vestige = Resources.Load<GameObject>("Vestige").GetComponent<Renderer>().sharedMaterial;
+            duration = Mathf.Max(.05f,vestige.GetFloat("_ReshapeDuration"));
+            draft.surface.SetTexture("_Cloud",vestige.GetTexture("_Cloud"));
+            draft.surface.SetFloat("_Inspect",1);
+            Pose(draft,menuTime);
+            var view = Quaternion.AngleAxis(36,Vector3.up)*draft.planet.localPosition.normalized;
+            inspection = intended = Quaternion.LookRotation(view + Vector3.down*.26f);
+            distance = zoomDistance = 5.6f;
         }
 
-        public void ResizeDraft(int area)
+        public void AdjustDraft(WorldSettings settings)
         {
-            draft.radius = .82f + Mathf.Sqrt(area)*.041f;
-            SetOrbit(draft,planets.Count-1);
-            SetPath(draft);
+            float radius = .82f + Mathf.Sqrt(settings.sizeKm2)*.041f;
+            if (radius != targetRadius)
+            {
+                startRadius = draft.radius;
+                targetRadius = radius;
+                resize = 0;
+            }
+            if (displayed == null) return;
+            goal = new Vector3(settings.sea-displayed.sea, settings.roughness-displayed.roughness,
+                settings.temperatureOffset-displayed.temperatureOffset);
         }
 
         public void RotateDraft(Vector2 delta)
         {
-            draftTurn.x = Mathf.Repeat(draftTurn.x-delta.x*.35f,360);
-            draftTurn.y = Mathf.Clamp(draftTurn.y+delta.y*.35f,-85,85);
+            intended *= Quaternion.Euler(delta.y*.35f,-delta.x*.35f,0);
         }
 
         public void ShowDraft(WorldPlan world, Color32[][] maps, PreviewMode mode)
         {
+            var settings = world.Settings;
+            bool coast = displayed != null && displayed.sea != settings.sea;
+            bool relief = displayed != null && displayed.roughness != settings.roughness;
+            draft.surface.SetVector("_Changes",new Vector4(coast ? 1 : 0,relief ? 1 : 0,0,0));
+            displayed = settings;
+            morph = draft.map ? 0 : 1;
+            draft.surface.SetVector("_StartFeedback",feedback);
+            feedback = goal = Vector3.zero;
             if (draftPrevious) Object.Destroy(draftPrevious);
             draftPrevious = draft.map;
             draft.map = Upload(maps[0],true);
@@ -486,7 +522,6 @@ namespace Primal
             draft.surface.SetTexture("_Previous",draftPrevious);
             draft.surface.SetFloat("_Reshaping",draftPrevious ? 1 : 0);
             draft.ocean = (int)Math.Round(world.SeaShare*100);
-            draftFormation = 0;
             ShowDraftMode(maps,mode,true);
         }
 
@@ -513,6 +548,10 @@ namespace Primal
         public void EndDraft(bool keep, WorldPlan world = null, Color32[] pixels = null, Action choose = null)
         {
             if (draft == null) return;
+            camera.orthographic = true;
+            camera.ResetProjectionMatrix();
+            stars.SetFloat("_SolarPerspective",0);
+            stars.SetFloat("_Offset",0);
             if (draftPrevious) Object.Destroy(draftPrevious);
             if (draftColours) Object.Destroy(draftColours);
             if (draftPreviousColours) Object.Destroy(draftPreviousColours);
@@ -520,6 +559,9 @@ namespace Primal
             if (keep)
             {
                 draft.choose = choose;
+                SetPath(draft);
+                draft.surface.SetFloat("_Inspect",0);
+                draft.surface.SetVector("_Feedback",Vector4.zero);
                 draft.surface.SetFloat("_Reshaping",0);
                 draft.surface.SetFloat("_Surveying",0);
                 draft.planet.name = draft.save.worldName;
@@ -531,6 +573,7 @@ namespace Primal
             {
                 planets.RemoveAt(planets.Count-1);
                 Object.Destroy(draft.planet.gameObject);
+                Object.Destroy(draft.lunarMesh);
                 Object.Destroy(draft.moon.gameObject);
                 Object.Destroy(draft.berth.gameObject);
                 Object.Destroy(draft.path.gameObject);
@@ -787,12 +830,37 @@ namespace Primal
         void FrameDraft(float panel)
         {
             var tr = camera.transform;
-            var sunward = -draft.planet.localPosition.normalized;
-            var view = Quaternion.AngleAxis(36,Vector3.up)*sunward;
-            tr.rotation = Quaternion.LookRotation(-view + Vector3.down*.26f);
-            float half = Mathf.Max(2.15f,1.55f/(camera.aspect*(1-panel)));
-            camera.orthographicSize = half;
-            tr.position = draft.planet.position - tr.forward*400 - tr.right*(panel*camera.aspect*half);
+            float ease = 1-Mathf.Exp(-Step*14);
+            inspection = Quaternion.Slerp(inspection,intended,ease);
+            if (Input.mousePosition.x > panel*Screen.width)
+                zoomDistance = Mathf.Clamp(zoomDistance*Mathf.Exp(-Input.mouseScrollDelta.y*.14f),2,15);
+            distance = Mathf.Lerp(distance,zoomDistance,ease);
+            // Keep the near plane outside the highest displaced vertex.
+            float range = Mathf.Max(distance,1.35f*draft.radius);
+            tr.SetPositionAndRotation(draft.planet.position-inspection*Vector3.forward*range,inspection);
+            camera.orthographic = false;
+            camera.fieldOfView = 44;
+            var projection = Matrix4x4.Perspective(44,camera.aspect,camera.nearClipPlane,camera.farClipPlane);
+            projection.m02 = -panel;
+            camera.projectionMatrix = projection;
+            stars.SetFloat("_SolarPerspective",1);
+            stars.SetFloat("_Offset",panel);
+            camera.orthographicSize = range/projection.m11;
+        }
+
+        void AdvanceDraft()
+        {
+            if (draft.map) draftFormation = Mathf.MoveTowards(draftFormation,1,Step*.9f);
+            morph = Mathf.MoveTowards(morph,1,Step/.55f);
+            feedback = Vector3.Lerp(feedback,goal,1-Mathf.Exp(-Step*12));
+            draft.surface.SetVector("_Feedback",feedback);
+            draft.surface.SetFloat("_Blend",Mathf.SmoothStep(0,1,morph));
+            resize = Mathf.MoveTowards(resize,1,Step/duration);
+            float travel = Mathf.SmoothStep(0,1,resize);
+            draft.surface.SetFloat("_Travel",travel);
+            draft.surface.SetFloat("_Energy",Mathf.Clamp01(Mathf.Abs(targetRadius-startRadius)*6));
+            draft.radius = Mathf.Lerp(startRadius,targetRadius,travel);
+            SetOrbit(draft,planets.Count-1);
         }
 
         int Hit(float panel)
@@ -837,6 +905,7 @@ namespace Primal
             menuTime += Step;
             clock = (float)menuTime;
             float t = clock;
+            if (draft != null) AdvanceDraft();
             star.localRotation = Quaternion.Euler(0,(float)(menuTime*2%360),0);
             foreach (var b in planets)
             {
@@ -851,10 +920,6 @@ namespace Primal
             {
                 Frame(-1,0,panel,true);
                 FrameDraft(panel);
-                draftFormation = Mathf.MoveTowards(draftFormation,draft.map ? 1 : .55f,Step*.9f);
-                draftRadius = Mathf.Lerp(draftRadius,draft.radius,1-Mathf.Exp(-Step*9));
-                draft.planet.localRotation = Quaternion.AngleAxis(draftTurn.y,camera.transform.right)
-                    * Quaternion.AngleAxis(draftTurn.x,Vector3.up) * draft.planet.localRotation;
             }
             int hit = interactive ? Hit(panel) : -1;
             details.enabled = hit >= 0;
@@ -868,11 +933,11 @@ namespace Primal
             {
                 var b = planets[i];
                 bool visible = i==focus || recede > 0;
-                b.planet.gameObject.SetActive(visible);
+                b.planet.gameObject.SetActive(visible && (b != draft || draft.map));
                 float moonScale = i==focus ? 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.7f,flight)) : recede;
                 b.moon.gameObject.SetActive(moonScale > 0);
                 b.moon.localScale = Vector3.one*b.moonRadius;
-                b.planet.localScale = Vector3.one*(b == draft ? draftRadius : b.radius);
+                b.planet.localScale = Vector3.one*b.radius;
                 b.path.enabled = draft == null;
                 b.path.widthMultiplier = camera.orthographicSize*3/target.height;
                 b.path.startColor = b.path.endColor = new Color(.65f,.72f,.8f,.19f*Mathf.Clamp01(1-flight*3));
@@ -881,14 +946,17 @@ namespace Primal
                 b.atmosphere.SetFloat("_Formation",b == draft ? Mathf.SmoothStep(0,1,draftFormation) : i==focus ? Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,1,formation)) : 1);
                 // Orthographic distance is expressed by the fraction of the view occupied.
                 b.surface.SetFloat("_Coverage",b.radius/camera.orthographicSize);
-                b.rock.SetFloat("_Coverage",b.moonRadius/camera.orthographicSize);
+                b.rock.SetVector("_LightDir",-b.moon.localPosition.normalized);
+                var towardPlanet = b.planet.localPosition-b.moon.localPosition;
+                float separation = Vector3.Cross(towardPlanet,b.moon.localPosition.normalized).magnitude;
+                float eclipse = Vector3.Dot(towardPlanet,b.moon.localPosition) < 0 && (b != draft || draft.map)
+                    ? Mathf.InverseLerp(b.radius-b.moonRadius,b.radius+b.moonRadius,separation) : 1;
+                b.rock.SetFloat("_Illumination",eclipse);
                 if (b.detail) b.surface.SetFloat("_FineBlend",Mathf.MoveTowards(b.surface.GetFloat("_FineBlend"),1,Step*1.45f));
                 if (b.map) b.surface.SetFloat("_Mapped",Mathf.MoveTowards(b.surface.GetFloat("_Mapped"),1,Step*2));
-                Vector4 moon = b.moon.position, planet = b.planet.position;
+                Vector4 moon = b.moon.position;
                 moon.w = b.moonRadius;
-                planet.w = b.radius;
                 b.surface.SetVector("_Occluder",moon);
-                b.rock.SetVector("_Occluder",planet);
             }
             if (hit >= 0 && Input.GetMouseButtonDown(0)) planets[hit].choose();
         }
@@ -903,6 +971,7 @@ namespace Primal
                 camera.targetTexture = null;
             }
             if (target) { target.Release(); Object.Destroy(target); }
+            foreach (var body in planets) if (body.lunarMesh) Object.Destroy(body.lunarMesh);
             Object.Destroy(sphere);
             if (system) Object.Destroy(system.gameObject);
             if (frame) Object.Destroy(frame.gameObject);

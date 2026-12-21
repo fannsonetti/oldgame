@@ -375,7 +375,7 @@ namespace Primal
             sampling = null;
             shownPlan = null;
             form.interactable = false;
-            sky.ResizeDraft(settings.sizeKm2);
+            sky.AdjustDraft(settings);
             preview.Request(SaveSystem.SeedToInt(key),settings,immediately);
         }
 
@@ -387,7 +387,7 @@ namespace Primal
             frame.anchorMin = new Vector2(PanelWidth,.05f);
             frame.anchorMax = new Vector2(.97f,.95f);
             frame.offsetMin = frame.offsetMax = Vector2.zero;
-            if (sampling != null && sampling.IsCompleted)
+            if (sampling != null && sampling.IsCompleted && sky.CanBlend)
             {
                 var done = sampling;
                 sampling = null;

@@ -15,16 +15,15 @@ namespace Primal.Planet
             public Mesh low, high;
         }
 
-        readonly Transform root = new GameObject("Lunar terrain").transform;
-        readonly Material rock = new Material(Resources.Load<Shader>("LunarRock"));
+        readonly Transform root;
+        readonly Material rock;
         readonly List<Tile> tiles = new List<Tile>();
         readonly Vector4[] impacts = new Vector4[96];
         readonly float seed;
         int layer = -1;
 
-        public LunarTerrain(Transform parent, int identity)
+        LunarTerrain(int identity)
         {
-            root.SetParent(parent,false);
             var random = new System.Random(identity);
             float Unit() => (float)random.NextDouble();
             seed = Unit()*60;
@@ -33,6 +32,32 @@ namespace Primal.Planet
                 float y = 2*Unit()-1, r = Mathf.Sqrt(1-y*y), a = Unit()*2*Mathf.PI;
                 impacts[i] = new Vector4(r*Mathf.Cos(a),y,r*Mathf.Sin(a),.035f+.17f*Mathf.Pow(Unit(),4));
             }
+
+        }
+
+        internal static Mesh Satellite(Mesh sphere, int identity)
+        {
+            var terrain = new LunarTerrain(identity);
+            var mesh = Object.Instantiate(sphere);
+            var points = mesh.vertices;
+            var colours = new Color32[points.Length];
+            for (int i=0; i<points.Length; i++)
+            {
+                points[i] *= terrain.Sample(points[i],out var tint);
+                colours[i] = tint;
+            }
+            mesh.vertices = points;
+            mesh.colors32 = colours;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        public LunarTerrain(Transform parent, int identity) : this(identity)
+        {
+            root = new GameObject("Lunar terrain").transform;
+            rock = new Material(Resources.Load<Shader>("LunarRock"));
+            root.SetParent(parent,false);
             foreach (var axis in new[]{Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back})
             {
                 var u = axis.y == 0 ? Vector3.up : Vector3.right;
