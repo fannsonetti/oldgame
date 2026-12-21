@@ -39,11 +39,11 @@ namespace Primal.EditorTools
             Require(legacy.appearance.Code == 0, "Old saves have a valid default appearance");
             for (int gender = 0; gender < 2; gender++)
             for (int body = 0; body < 3; body++) CheckSeated((CharacterKind)gender, body);
-            CheckClothes();
             CheckParts();
             CheckCreatorPages();
             CheckHeadAtlas();
             CheckNames();
+            CheckClothes();
             Debug.Log("[Character variants] PASS: " + count + " appearance selections, customization parts, creator pages, head atlas, names, import settings, appearance codes, save roundtrip, bounds and legacy saves.");
         }
         static void CheckParts()
@@ -155,7 +155,7 @@ namespace Primal.EditorTools
             Require((int)Primal.Gameplay.ItemId.Bandage == 15 && (int)Primal.Gameplay.ItemId.Loincloth == 16 && (int)Primal.Gameplay.ItemId.HideDress == 17, "Item numbers are append-only");
             var old = JsonUtility.FromJson<SaveData>("{\"character\":1,\"version\":1,\"inventory\":[{\"item\":1,\"count\":3}],\"survivors\":[{\"id\":\"guest\",\"character\":0,\"inventory\":[]}]}");
             old.Upgrade();
-            Require(old.version == 2 && CharacterOutfit.Of(old.inventory) == both && old.inventory[0].count == 3, "Old saves keep their items and are dressed");
+            Require(old.version == SaveData.CurrentVersion && CharacterOutfit.Of(old.inventory) == both && old.inventory[0].count == 3, "Old saves keep their items and are dressed");
             Require(CharacterOutfit.Of(old.Find("guest").inventory) == Outfit.Loincloth, "Old guests are dressed for their own character");
             int dress = Primal.Gameplay.Inventory.Carry + (int)Primal.Gameplay.Wear.Torso - 1;
             old.inventory[dress] = default;
