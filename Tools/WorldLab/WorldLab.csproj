@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Builds the world generator outside Unity, so that planets can be checked and drawn without the editor. See README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Unity Condition="'$(Unity)' == ''">C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Data\Managed\UnityEngine</Unity>
+    <Scripts>..\..\Assets\Primal\Scripts</Scripts>
+    <NoWarn>CS0649;CS0108;CS1701;CS1702;MSB3277</NoWarn>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <None Include="README.md" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="$(Scripts)\WorldGen\**\*.cs" />
+    <Compile Include="$(Scripts)\Environment\Biomes.cs" />
+    <Compile Include="$(Scripts)\Planet\PlanetGround*.cs" />
+    <Compile Include="$(Scripts)\Planet\PlanetHabitats.cs" />
+    <Compile Include="$(Scripts)\Planet\PlanetEdits.cs" />
+    <Compile Include="$(Scripts)\Planet\PlanetFrame.cs" />
+    <Reference Include="$(Unity)\UnityEngine.CoreModule.dll" />
+    <Reference Include="$(Unity)\UnityEngine.TerrainModule.dll" />
+  </ItemGroup>
+</Project>
