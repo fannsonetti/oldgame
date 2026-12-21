@@ -101,13 +101,14 @@ float3 PrimalStrata(float3 col,float4 b,float4 c,float4 d,float4 e,float3 world)
     float steep=smoothstep(.1,.26,1-n.y)*rock; if(steep<.01) return col;
     const float texel=.09; float2 place=PrimalPlace(world.xz); float along=(floor((n.x>n.z ? place.y : place.x)/texel)+.5)*texel, up=(floor(world.y/texel)+.5)*texel;
     float away=distance(world,_WorldSpaceCameraPos), fine=saturate(1-away/70), bedded=saturate(beds/rock);
-    float y=up+1.6*PrimalValueNoise(place/31+float2(7.7,3.1)); // beds dip and swell
+    float y=up+1.6*PrimalValueNoise(place/31+float2(7.7,3.1))+.3*PrimalValueNoise(float2(along/2.3,up/3.1))+.14*PrimalValueNoise(float2(along/.45,up/.9)); // beds dip and swell, and their edges are broken
     float thick=PrimalHash(float2(floor(y/4.3),3),21)<.5 ? .85 : 1.45, bed=floor(y/thick), at=frac(y/thick);
     float tone=1+bedded*((PrimalHash(float2(bed,1),22)-.5)*.42+(PrimalHash(float2(floor(y/4.3),2),23)-.5)*.3);
-    float column=along/(1.7*thick)+PrimalHash(float2(bed,4),24)*3; // joints are staggered from bed to bed
-    float seam=at*thick<.13 ? .6 : 1, joint=frac(column)*1.7*thick<.1 && PrimalHash(float2(floor(column),bed),25)<.7 ? .68 : 1;
-    float grain=dot(PrimalGroundDetail(float2(along,up)/_DetailTile),float3(.299,.587,.114))/max(_DetailMean,1e-3);
-    tone*=lerp(1,seam*joint*lerp(1,clamp(grain,.6,1.4),.5)*(.94+.12*PrimalHash(float2(floor(column),bed),26)),fine);
+    // Cracks run ragged through several beds and only here and there: even joints would read as masonry. Where a bed is whole its seam closes.
+    float crack=along/3.7+.55*PrimalValueNoise(float2(along/1.9,up/1.3))+.2*PrimalValueNoise(float2(along/.4,up/.35)), column=floor(crack);
+    float seam=at*thick<.05+.16*PrimalValueNoise(float2(along/1.7,bed*3.3)) && PrimalValueNoise(float2(along/2.9,bed*5.7))>.38 ? .62 : 1, joint=frac(crack)<.03 && PrimalValueNoise(float2(column*7.3,up/2.6))>.5 ? .62 : 1;
+    float grain=dot(tex2Dlod(_Detail,float4(float2(along,up)/_DetailTile,0,0)).rgb,float3(.299,.587,.114))/max(_DetailMean,1e-3);
+    tone*=lerp(1,seam*joint*lerp(1,clamp(grain,.6,1.4),.5)*(.9+.2*PrimalValueNoise(float2(along/.8,up/.5))),fine);
     return col*lerp(1,tone,steep);
 }
 float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 world)
