@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Primal.Gameplay
 {
-    /// <summary>A modelled bush (Modeling/Vegetation/BERRY_BUSHES.md). Berry bushes keep their fruit in a few cluster groups
+    /// <summary>A modelled bush (Modeling/World/Vegetation/BERRY_BUSHES.md). Berry bushes keep their fruit in a few cluster groups
     /// whose material shows the growth stage; the plain and dead bushes are a single mesh.</summary>
     public sealed class BushView : MonoBehaviour
     {

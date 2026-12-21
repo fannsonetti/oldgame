@@ -9,7 +9,7 @@ namespace Primal.EditorTools
 {
     /// <summary>
     /// Turns the Blender environment models into prefabs that meet the harvesting and scatter contracts (TrunkShape, trunk capsule,
-    /// stump capsule, rock mesh on the root). Nothing in the game refers to them yet: see Modeling/Environment/ENVIRONMENT_MODELS.md.
+    /// stump capsule, rock mesh on the root). Nothing in the game refers to them yet: see Modeling/World/Environment/ENVIRONMENT_MODELS.md.
     /// </summary>
     public static class EnvironmentModelBuilder
     {
@@ -18,7 +18,7 @@ namespace Primal.EditorTools
         [MenuItem("PRIMAL/World/Build Environment Model Prefabs")]
         public static void Build()
         {
-            var manifest = JObject.Parse(File.ReadAllText("Modeling/Environment/environment_manifest.json"));
+            var manifest = JObject.Parse(File.ReadAllText("Modeling/World/Environment/environment_manifest.json"));
             foreach (var sub in new[] { "Materials", "Prefabs" }) if (!AssetDatabase.IsValidFolder(Dir + sub)) AssetDatabase.CreateFolder(Dir.TrimEnd('/'), sub);
             foreach (var e in manifest)
             {

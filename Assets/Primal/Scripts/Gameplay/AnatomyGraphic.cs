@@ -166,7 +166,7 @@ namespace Primal.Gameplay
             }
         }
 
-        // The drawing itself. Coordinates are those of Modeling/scripts/build(_f).py and paint(_f).py.
+        // The drawing itself. Coordinates are those of Modeling/Pipeline/scripts/build(_f).py and paint(_f).py.
         void Draw(bool female, int face, Outfit worn)
         {
             const float nose = 1.67f, belt = .94f;

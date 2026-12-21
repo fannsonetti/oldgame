@@ -84,7 +84,7 @@ namespace Primal
             {
                 if (!assigned.TryGetValue(sitter.id, out int seat)) continue; // more survivors than logs
                 Vector3 position = CampSeating.Position(seat); var rotation = CampSeating.Rotation(seat);
-                if (party.TryGetValue(sitter.id, out var old) && old.character == sitter.character && old.present == sitter.present && old.appearance.Code == sitter.appearance.Code && old.worn == sitter.Showing)
+                if (party.TryGetValue(sitter.id, out var old) && old.character == sitter.character && old.present == sitter.present && old.appearance.SameAs(sitter.appearance) && old.worn == sitter.Showing)
                 {
                     var motion = old.anchor.GetComponent<PartySeatMotion>(); motion.position = position; motion.rotation = rotation;
                     continue;

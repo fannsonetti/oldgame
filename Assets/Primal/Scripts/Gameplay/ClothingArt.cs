@@ -46,7 +46,7 @@ namespace Primal.Gameplay
         const string ArmorPath = "Characters/Armor/";
 
         /// <summary>
-        /// A modelled piece (Modeling/Clothing/*_pieces.py), exported once per body with that body's own rig: the same
+        /// A modelled piece (Modeling/Gear/Clothing/*_pieces.py), exported once per body with that body's own rig: the same
         /// armature, so one matrix takes its mesh into the body's mesh space and its bones map over by name.
         /// </summary>
         static Mesh Armor(SkinnedMeshRenderer body, string bodyName, string set, string mesh)

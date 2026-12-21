@@ -333,13 +333,13 @@ namespace Primal.Gameplay
         void SendRoster(int slot, string id, CharacterKind kind, CharacterAppearance appearance, string except)
         {
             foreach (var to in peers.Keys)
-                if (to != except) net.Send(to, NetworkLobbyService.WorldRoster, w => { w.Write((byte)slot); w.Write(id ?? ""); w.Write((byte)kind); w.Write(appearance.Code); });
+                if (to != except) net.Send(to, NetworkLobbyService.WorldRoster, w => { w.Write((byte)slot); w.Write(id ?? ""); w.Write((byte)kind); w.Write(appearance.Wire); });
         }
 
         void ReadRoster(BinaryReader r)
         {
             int slot = r.ReadByte(); string id = r.ReadString(); var kind = (CharacterKind)r.ReadByte();
-            var appearance = CharacterAppearance.FromCode(r.ReadInt32());
+            var appearance = CharacterAppearance.FromWire(r.ReadString());
             if (slot <= 0 || slot >= party.Length || party[slot] == net.LocalId || party[slot] == id) return;
             if (!string.IsNullOrEmpty(party[slot]))
             {

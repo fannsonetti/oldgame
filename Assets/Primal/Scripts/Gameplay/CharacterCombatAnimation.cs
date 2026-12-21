@@ -251,7 +251,7 @@ namespace Primal.Gameplay
             return Mathf.Lerp(end, length, Mathf.Clamp01((time - move.windup - move.strike) / move.recover));
         }
 
-        // Shearing (Modeling/Animations/clips_shears.py): every stroke (Punch with shears, also from the network) is one
+        // Shearing (Modeling/Pipeline/Animations/clips_shears.py): every stroke (Punch with shears, also from the network) is one
         // Shears_Cut; the first bends over into the work pose, and a pause longer than ShearGap straightens back up.
         float shearStart = -10, shearLast = -10;
         const float ShearGap = 1.6f; // longer than a stroke's interval at all but the weakest arm
@@ -275,7 +275,7 @@ namespace Primal.Gameplay
             return false;
         }
 
-        // Throwing and eating by hand (Modeling/Animations/clips_throw.py, clips_eat.py), authored right-handed and mirrored.
+        // Throwing and eating by hand (Modeling/Pipeline/Animations/clips_throw.py, clips_eat.py), authored right-handed and mirrored.
         /// <summary>How far the throwing arm is wound back, 0..1, or -1. It rides the bow-draw channel, so other machines see it too.</summary>
         float ThrowCharge => !HoldsDrawn && Throwables.TryGet(Held, out _) ? BowDraw : -1;
         float throwReleased = -10, throwWind, throwAim, handBlend;
@@ -472,7 +472,7 @@ namespace Primal.Gameplay
             return true;
         }
 
-        // The slingshot's second UV set (Modeling/Weapons/Slingshot_PS1.blend, layer "Draw") says how far each vertex follows the
+        // The slingshot's second UV set (Modeling/Gear/Weapons/Slingshot_PS1.blend, layer "Draw") says how far each vertex follows the
         // pouch: 0 at the fork, 1 at the pouch. The draw hand takes the pouch at the end of the nocking clip.
         static readonly Vector3 pouchRest = new Vector3(-.062f, .082f, 0);
         Mesh bandMesh; Vector3[] bandRest, bandPosed; Vector2[] bandFollow; Vector3 bandPull;

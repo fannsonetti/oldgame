@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -29,7 +29,7 @@ namespace Primal.Gameplay
         }
 
         // what bare hands can always gather (wood from beaten stumps, and small rocks are picked up), and the materials that take a tool first.
-        // The starter camp's supplies are not counted: progress must not depend on them, nor on finding a loose bone.
+        // Progress must not depend on finding a loose bone.
         static readonly ItemId[] ByHand = { ItemId.Stick, ItemId.Wood, ItemId.Stone, ItemId.Flint, ItemId.Fiber, ItemId.Thatch, ItemId.Berries, ItemId.Mushroom, ItemId.Wildflower, ItemId.Feather,
             ItemId.Wheat, ItemId.WheatSeeds, ItemId.Carrot, ItemId.CarrotSeeds, ItemId.Potato, ItemId.Onion, ItemId.OnionSeeds };
         static readonly ItemId[] Skinning = { ItemId.HandAxe, ItemId.FlintKnife, ItemId.BoneKnife }; // before Worked, which uses it

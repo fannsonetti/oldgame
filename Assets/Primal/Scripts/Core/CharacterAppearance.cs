@@ -12,12 +12,14 @@ namespace Primal
         public int dHeight, dWeight, dMuscle, masc, fem, dAge;
         /// <summary>The 24 fine controls of the adult rig, -100..100 each (their -1..1). Null or short means zero.</summary>
         public int[] fine;
+        /// <summary>Customization parts by stable id, "slot=id;slot=id" (see <see cref="SurvivorParts"/>). Empty: the original survivor of the chosen sex.</summary>
+        public string parts;
 
         public const int FineCount = 24;
         public CharacterAppearance(int skin, int face, int hair, int body = 0)
         {
             this.skin = Mathf.Clamp(skin, 0, 4); this.face = Mathf.Clamp(face, 0, 2); this.hair = Mathf.Clamp(hair, 0, 3); this.body = Mathf.Clamp(body, 0, 2);
-            dHeight = dWeight = dMuscle = masc = fem = dAge = 0; fine = null;
+            dHeight = dWeight = dMuscle = masc = fem = dAge = 0; fine = null; parts = null;
         }
 
         public int Height => 50 + dHeight;
@@ -42,6 +44,7 @@ namespace Primal
                     dHeight = Mathf.Clamp(dHeight, -50, 50), dWeight = Mathf.Clamp(dWeight, -50, 50), dMuscle = Mathf.Clamp(dMuscle, -50, 50),
                     masc = Mathf.Clamp(masc, 0, 100), fem = Mathf.Clamp(fem, 0, 100), dAge = Mathf.Clamp(dAge, -14, 25)
                 };
+                a.parts = CleanParts(parts);
                 if (fine != null && FineSum != 0) { a.fine = new int[FineCount]; Array.Copy(fine, a.fine, Mathf.Min(fine.Length, FineCount)); for (int i = 0; i < FineCount; i++) a.fine[i] = Mathf.Clamp(a.fine[i], -100, 100); }
                 return a;
             }
@@ -50,9 +53,48 @@ namespace Primal
         public bool SameAs(CharacterAppearance o)
         {
             var a = Valid; o = o.Valid;
-            if (a.Code != o.Code || a.dHeight != o.dHeight || a.dWeight != o.dWeight || a.dMuscle != o.dMuscle || a.masc != o.masc || a.fem != o.fem || a.dAge != o.dAge) return false;
+            if (a.Code != o.Code || (a.parts ?? "") != (o.parts ?? "") || a.dHeight != o.dHeight || a.dWeight != o.dWeight || a.dMuscle != o.dMuscle || a.masc != o.masc || a.fem != o.fem || a.dAge != o.dAge) return false;
             for (int i = 0; i < FineCount; i++) if (a.Fine(i) != o.Fine(i)) return false;
             return true;
+        }
+
+        public const int PartsLength = 640;
+        // Parts arrive from other players: only short kebab-case ids survive.
+        static string CleanParts(string p)
+        {
+            if (string.IsNullOrEmpty(p) || p.Length > PartsLength) return null;
+            foreach (char c in p) if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '=' || c == ';' || c == ',')) return null;
+            return p;
+        }
+
+        /// <summary>The id chosen for a slot, or null when the slot is left to the survivor's original.</summary>
+        public string Part(string slot)
+        {
+            if (string.IsNullOrEmpty(parts)) return null;
+            foreach (var entry in parts.Split(';'))
+                if (entry.Length > slot.Length && entry[slot.Length] == '=' && entry.StartsWith(slot, StringComparison.Ordinal)) return entry.Substring(slot.Length + 1);
+            return null;
+        }
+
+        /// <summary>A copy with one slot set; null or empty clears it. Slots stay sorted so equal looks compare equal.</summary>
+        public CharacterAppearance With(string slot, string id)
+        {
+            var copy = this;
+            var entries = new System.Collections.Generic.List<string>();
+            if (!string.IsNullOrEmpty(parts)) foreach (var e in parts.Split(';')) if (e.Length > 0 && !e.StartsWith(slot + "=", StringComparison.Ordinal)) entries.Add(e);
+            if (!string.IsNullOrEmpty(id)) entries.Add(slot + "=" + id);
+            entries.Sort(StringComparer.Ordinal);
+            copy.parts = entries.Count > 0 ? string.Join(";", entries) : null;
+            return copy;
+        }
+
+        /// <summary>The whole look as text for lobby data and rosters; <see cref="FromWire"/> also reads the older bare code.</summary>
+        public string Wire => JsonUtility.ToJson(Valid);
+        public static CharacterAppearance FromWire(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.Length > 4096) return default;
+            if (int.TryParse(text, out int code)) return FromCode(code);
+            try { return JsonUtility.FromJson<CharacterAppearance>(text).Valid; } catch (Exception) { return default; }
         }
 
         public int Code => Valid.skin + Valid.face * 5 + Valid.hair * 15 + Valid.body * 60;

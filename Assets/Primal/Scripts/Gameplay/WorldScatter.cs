@@ -893,7 +893,7 @@ namespace Primal.Gameplay
                     bounds = ModelBounds(go, n => !TreeLod.IsLod(n)),
                     farMesh = far ? far.GetComponent<MeshFilter>().sharedMesh : null, farMaterials = far ? far.GetComponent<Renderer>().sharedMaterials : null });
             }
-            // the modelled species (Modeling/Environment): one prototype per model, in EnvironmentModels' slot order
+            // the modelled species (Modeling/World/Environment): one prototype per model, in EnvironmentModels' slot order
             void AddModels(Kind kind)
             {
                 foreach (var model in EnvironmentModels.Slots(KindNames[(int)kind]))
@@ -1311,7 +1311,7 @@ namespace Primal.Gameplay
         }
 
         readonly Dictionary<Material, Material> farFoliage = new Dictionary<Material, Material>();
-        /// <summary>The distant stand-ins draw with the old foliage atlases, tinted to read as the modelled foliage (Modeling/Environment's env_foliage is darker and bluer).</summary>
+        /// <summary>The distant stand-ins draw with the old foliage atlases, tinted to read as the modelled foliage (Modeling/World/Environment's env_foliage is darker and bluer).</summary>
         Material FarFoliage(Material source, Color tint)
         {
             if (!farFoliage.TryGetValue(source, out var m)) { m = new Material(source) { name = source.name + " (far)", color = tint }; farFoliage[source] = m; }

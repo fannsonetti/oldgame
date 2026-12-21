@@ -50,7 +50,7 @@ namespace Primal
         };
 
         /// <summary>
-        /// Pieces with a modelled mesh (Modeling/Clothing/*_pieces.py), exported once per body as Characters/Armor/&lt;set&gt;_&lt;body&gt;.fbx
+        /// Pieces with a modelled mesh (Modeling/Gear/Clothing/*_pieces.py), exported once per body as Characters/Armor/&lt;set&gt;_&lt;body&gt;.fbx
         /// with each mesh named &lt;body&gt;_&lt;mesh&gt;. Everything else is tailored from the body at runtime (ClothingArt.Tailor).
         /// </summary>
         static readonly Dictionary<Outfit, (string set, string mesh)> modelled = new Dictionary<Outfit, (string, string)>
@@ -160,7 +160,13 @@ public static void Show(SkinnedMeshRenderer body, Material material, CharacterKi
                 if (cloth) cloth.gameObject.SetActive(on);
             }
             material.SetFloat("_HideFeet", (worn & OverFeet) != 0 ? 1 : 0); // toes never poke through a closed boot
-            if (original) return;
+            if (original)
+            {
+                // its hair and beard are already on it (OriginalSurvivorLook)
+                if (body.transform.Find("Hair") is Transform hair) hair.gameObject.SetActive((worn & OverHair) == 0);
+                if (body.transform.Find("Beard") is Transform beard) beard.gameObject.SetActive((worn & Outfit.HeavyHelmet) == 0);
+                return;
+            }
             Grow(body, material, look.BodyName(kind), "Hair", (worn & OverHair) == 0);
             if (kind == CharacterKind.Caveman) Grow(body, material, look.BodyName(kind), "Beard", (worn & Outfit.HeavyHelmet) == 0);
         }

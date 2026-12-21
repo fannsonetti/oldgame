@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Primal
 {
     /// <summary>
-    /// The Blender-modelled trees, stumps, rocks and cacti (Resources/Vegetation/Environment/Prefabs, see Modeling/Environment/ENVIRONMENT_MODELS.md)
+    /// The Blender-modelled trees, stumps, rocks and cacti (Resources/Vegetation/Environment/Prefabs, see Modeling/World/Environment/ENVIRONMENT_MODELS.md)
     /// as the scatter's variant slots, and which species grows in which biome. A scatter kind's variant number is an index into
     /// <see cref="Slots"/>; the authored scatter prefabs (World/ScatterPrefabs/Kind_N) and WorldScatter's prototypes use the same order.
     /// </summary>

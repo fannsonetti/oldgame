@@ -9,7 +9,7 @@ namespace Primal.EditorTools
     /// <summary>
     /// The sheep: a ewe ("Sheep", the herd) and a ram ("Ram", now and then leading one), each one rig with four coats
     /// (full fleece, half, short, shorn) shown by <see cref="AnimalCoat"/>. Rebuilds prefabs and controllers from
-    /// Modeling/Sheep's rigged FBXs (copied into Assets/Art/Wildlife/Sheep); species assets are made once, then tuned there.
+    /// Modeling/Animals/Sheep's rigged FBXs (copied into Assets/Art/Wildlife/Sheep); species assets are made once, then tuned there.
     /// </summary>
     public static class SheepAssetBuilder
     {

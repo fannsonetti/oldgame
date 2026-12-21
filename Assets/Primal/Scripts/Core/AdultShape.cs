@@ -15,6 +15,7 @@ namespace Primal
         [NonSerialized] Vector3[] result;
         [NonSerialized] int[] map;
         [NonSerialized] bool female;
+        [NonSerialized] float stature = 1;   // height grows the whole body, so a tall survivor keeps its proportions
         static readonly AdultShape[] cache = new AdultShape[2];
 
         public static AdultShape Load(bool female, Mesh source)
@@ -64,7 +65,7 @@ namespace Primal
         {
             int b = 14*i;
             Vector3 h = matrices[i].MultiplyPoint3x4(new Vector3((float)bones[b+2],(float)bones[b+3],(float)bones[b+4]));
-            return new Vector3(-h.x,h.y,(float)(h.z*controls[2]+controls[5]));
+            return new Vector3(-h.x*stature,h.y*stature,(float)(h.z*controls[2]+controls[5]));
         }
 
         public void Apply(CharacterAppearance look, Vector3[] vertices)
@@ -78,17 +79,12 @@ namespace Primal
         }
 
         // Same order as shape(f,v): sparse deltas, parent-aware rest transforms,
-        // weighted skinning, then vertical world scale and ground compensation.
+        // weighted skinning, then vertical world scale and ground compensation. Unlike the viewer, height also scales width and depth.
         public Vector3[] Evaluate(double[] v)
         {
             for (int i=0; i<controls.Length; i++) controls[i] = i%6 < 3 ? 1 : 0;
             if (female) Female(v); else Male(v);
-            Array.Copy(points, work, points.Length);
-            for (int k=0, j=0; j<deltas.Length; k++)
-            {
-                int count = (int)deltas[j++];
-                for (int n=0; n<count; n++, j+=2) work[(int)deltas[j]] += keys[k]*deltas[j+1];
-            }
+            stature = (float)(1+(v[0]-50)*.0046); // the height term the drivers put in controls[2] and [5]
             for (int i=0; i<matrices.Length; i++)
             {
                 int b=i*14, c=(i+1)*6, parent=(int)bones[b];
@@ -104,6 +100,26 @@ namespace Primal
                 a.SetColumn(3,new Vector4(t.x,t.y,t.z,1));
                 matrices[i]=a;
             }
+            Deform(points, deltas, weights, work, result);
+            return result;
+        }
+
+        /// <summary>Hair or a beard on the body as it was last evaluated: its own points with the same keys and bones.</summary>
+        public Vector3[] Place(SurvivorParts.Shape part)
+        {
+            var placed = new Vector3[part.points.Length / 3];
+            Deform(part.points, part.deltas, part.weights, new double[part.points.Length], placed);
+            return placed;
+        }
+
+        void Deform(double[] points, double[] deltas, double[] weights, double[] work, Vector3[] result)
+        {
+            Array.Copy(points, work, points.Length);
+            for (int k=0, j=0; j<deltas.Length; k++)
+            {
+                int count = (int)deltas[j++];
+                for (int n=0; n<count; n++, j+=2) work[(int)deltas[j]] += keys[k]*deltas[j+1];
+            }
             for (int i=0,j=0; i<result.Length; i++)
             {
                 var p=new Vector3((float)work[3*i],(float)work[3*i+1],(float)work[3*i+2]);
@@ -111,9 +127,8 @@ namespace Primal
                 int count=(int)weights[j++];
                 for (int n=0; n<count; n++,j+=2)
                     q+=matrices[(int)weights[j]].MultiplyPoint3x4(p)*(float)weights[j+1];
-                result[i]=new Vector3(-q.x,q.y,(float)(q.z*controls[2]+controls[5]));
+                result[i]=new Vector3(-q.x*stature,q.y*stature,(float)(q.z*controls[2]+controls[5]));
             }
-            return result;
         }
     }
 }

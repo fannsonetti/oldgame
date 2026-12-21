@@ -191,38 +191,6 @@ namespace Primal
             globeCard.localScale = new Vector3(radius / GlobeImageRadius, radius / GlobeImageRadius, 1);
         }
 
-        Vector3 FocusPosition(Soul local)
-        {
-            // Centre the visible body, when available, instead of centring its hip pivot.
-            var bounds = new Bounds(local.root.position, Vector3.zero);
-            if (local.skin && local.manifest > .5f)
-            {
-                var body = local.skin.bounds;
-                if (local.next != null && local.next.skin) body.Encapsulate(local.next.skin.bounds);
-                if ((body.center - local.root.position).sqrMagnitude < 4) bounds = body;
-            }
-            float left = 0;
-            if (customization)
-            {
-                customization.GetWorldCorners(customizationCorners);
-                var canvas = customization.GetComponentInParent<Canvas>();
-                var uiCamera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-                float right = RectTransformUtility.WorldToScreenPoint(uiCamera, customizationCorners[2]).x;
-                left = Mathf.Clamp01((right - cam.pixelRect.xMin) / Mathf.Max(1, cam.pixelWidth));
-            }
-            // The right-hand free rectangle spans [left, 1] horizontally and the full height.
-            float verticalSlope = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad);
-            float horizontalSlope = verticalSlope * cam.aspect;
-            // An off-axis subject also grows toward the column with perspective.
-            float width = bounds.extents.x + left * horizontalSlope * bounds.extents.z;
-            float fittingDistance = Mathf.Max(width / (.82f * Mathf.Max(.05f, 1 - left) * horizontalSlope),
-                bounds.extents.y / (.82f * verticalSlope)) + bounds.extents.z;
-            float distance = Mathf.Clamp(fittingDistance, 4.35f, 24f);
-            float halfHeight = verticalSlope * distance;
-            float horizontal = left * halfHeight * cam.aspect;
-            Vector3 worldCamera = bounds.center - cam.transform.rotation * new Vector3(horizontal, 0, distance);
-            return transform.InverseTransformPoint(worldCamera);
-        }
 
         void CloseComposition()
         {

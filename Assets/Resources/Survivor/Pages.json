@@ -1,0 +1,62 @@
+{
+  "presets": [
+    { "name": "Reference", "height": 50, "weight": 50, "muscle": 50, "masc": 0, "fem": 0 },
+    { "name": "Tall & lean", "height": 91, "weight": 9, "muscle": 19, "masc": 10, "fem": 12 },
+    { "name": "Short & heavy", "height": 12, "weight": 88, "muscle": 34, "masc": 7, "fem": 48 },
+    { "name": "Powerful", "height": 74, "weight": 32, "muscle": 100, "masc": 95, "fem": 0 },
+    { "name": "Tapered waist", "height": 58, "weight": 35, "muscle": 47, "masc": 0, "fem": 97 },
+    { "name": "Heavy & strong", "height": 31, "weight": 95, "muscle": 91, "masc": 58, "fem": 21 }
+  ],
+  "proportions": [
+    { "id": "height", "label": "Height", "min": 0, "max": 100, "normal": 50 },
+    { "id": "weight", "label": "Weight", "min": 0, "max": 100, "normal": 50 },
+    { "id": "muscle", "label": "Muscularity", "min": 0, "max": 100, "normal": 50 },
+    { "id": "masc", "label": "Masculinity", "min": 0, "max": 100, "normal": 0 },
+    { "id": "fem", "label": "Femininity", "min": 0, "max": 100, "normal": 0 },
+    { "id": "age", "label": "Adult age", "min": 20, "max": 59, "normal": 34 }
+  ],
+  "pages": [
+    { "id": "body", "title": "Body", "icon": "Body", "tabs": [
+      { "focus": "body", "sections": [
+        { "kind": "sex", "title": "Sex", "columns": 2 },
+        { "kind": "presets", "title": "Body type", "columns": 3 },
+        { "kind": "proportions", "title": "Proportions" } ] } ] },
+    { "id": "skin", "title": "Skin", "icon": "SkinColor", "tabs": [
+      { "focus": "body", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "skin", "slot": "skin-tone" },
+        { "kind": "tiles", "title": "Complexion", "category": "skins", "columns": 3 } ] } ] },
+    { "id": "hair", "title": "Hair", "icon": "Hair", "tabs": [
+      { "focus": "hair", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "hair-tone" },
+        { "kind": "tiles", "title": "Style", "category": "hair", "columns": 3, "none": "Bald" } ] } ] },
+    { "id": "facial-hair", "title": "Facial Hair", "icon": "FacialHair", "tabs": [
+      { "focus": "jaw", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "beard-tone", "follow": "Match hair" },
+        { "kind": "tiles", "title": "Style", "category": "beards", "columns": 3, "none": "Clean shaven" } ] } ] },
+    { "id": "eyes-eyebrows", "title": "Eyes & Eyebrows", "icon": "Eyebrows", "tabs": [
+      { "title": "Eyes", "focus": "eyes", "eyes": true, "sections": [
+        { "kind": "swatches", "title": "Iris", "palette": "iris", "slot": "iris-tone" },
+        { "kind": "swatches", "title": "Whites", "palette": "sclera", "slot": "sclera-tone" },
+        { "kind": "tiles", "title": "Shape", "category": "eyes", "columns": 3 } ] },
+      { "title": "Eyebrows", "focus": "eyes", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "brow-tone", "follow": "Match hair" },
+        { "kind": "tiles", "title": "Shape", "category": "brows", "columns": 3 } ] } ] },
+    { "id": "nose-mouth", "title": "Nose & Mouth", "icon": "NoseMouth", "tabs": [
+      { "title": "Nose", "focus": "mouth", "sections": [
+        { "kind": "tiles", "title": "Shape", "category": "noses", "columns": 3 } ] },
+      { "title": "Mouth", "focus": "mouth", "sections": [
+        { "kind": "swatches", "title": "Lip color", "palette": "lip", "slot": "lip-tone" },
+        { "kind": "tiles", "title": "Shape", "category": "mouths", "columns": 3 } ] } ] },
+    { "id": "facial-details", "title": "Facial Details", "icon": "FacialDetails", "tabs": [
+      { "focus": "face", "sections": [
+        { "kind": "tiles", "title": "Details", "category": "details", "columns": 3, "many": true },
+        { "kind": "swatches", "title": "Paint color", "palette": "paint", "slot": "paint-tone" } ] } ] },
+    { "id": "identity", "title": "Identity", "icon": "Identity", "tabs": [
+      { "focus": "bust", "sections": [
+        { "kind": "name", "title": "Name" },
+        { "kind": "temperament", "title": "Temperament" },
+        { "kind": "biography", "title": "Biography" },
+        { "kind": "traits", "title": "Traits & Conditions" },
+        { "kind": "voice", "title": "Vocal Profile" } ] } ] }
+  ]
+}

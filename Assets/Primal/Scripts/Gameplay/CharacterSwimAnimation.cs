@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Primal.Gameplay
 {
     /// <summary>
-    /// Swimming, from the baked Swim_* clips (Modeling/Animations/clips_swim.py): treading and a head-up crawl at the surface, hovering and a breaststroke
+    /// Swimming, from the baked Swim_* clips (Modeling/Pipeline/Animations/clips_swim.py): treading and a head-up crawl at the surface, hovering and a breaststroke
     /// under it, and the dive and the rise between them. The whole body follows the clip and turns about its hips to the way it swims; arms busy with a
     /// blow, a pickup or food keep their own pose. Observers work it all out from the mirrored motor.
     /// </summary>

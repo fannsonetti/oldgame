@@ -10,9 +10,9 @@ namespace Primal.Gameplay
         static Texture2D weaponTex;
         static Texture2D WeaponTexture => weaponTex ? weaponTex : weaponTex = Resources.Load<Texture2D>("Weapons/weapons_tex");
         static Texture2D itemsTex;
-        /// <summary>The shared items atlas (Modeling/Camp/items_tex.png): the camp tiles on top, food and hide below.</summary>
+        /// <summary>The shared items atlas (Modeling/Places/Camp/items_tex.png): the camp tiles on top, food and hide below.</summary>
         public static Texture2D ItemsTexture => itemsTex ? itemsTex : itemsTex = Resources.Load<Texture2D>("Items/items_tex");
-        /// <summary>Items modelled in Modeling/Camp/Camp_PS1.blend (Items collection), loaded from Resources/Items.</summary>
+        /// <summary>Items modelled in Modeling/Places/Camp/Camp_PS1.blend (Items collection), loaded from Resources/Items.</summary>
         public static bool Modelled(ItemId id) => id == ItemId.Wood || id == ItemId.Stick || id == ItemId.Log || id == ItemId.Stone || id == ItemId.Flint
             || id == ItemId.Cord || Berry(id) != null || id == ItemId.RawMeat || id == ItemId.Bandage || id == ItemId.MeasuringCord
             || id == ItemId.Feather || id == ItemId.Shears || id == ItemId.Wool || id == ItemId.Bone || id == ItemId.Antler || id == ItemId.AnimalFat || OnCampAtlas(id)
