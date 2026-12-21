@@ -55,7 +55,7 @@ namespace Primal.WorldGen
 
         public static void Run(WorldPlan p, CancellationToken cancel)
         {
-            p.ice = new byte[p.Cells]; p.marine = new byte[p.Cells]; int floe = GenNoise.Stream(p.Seed, Floe), bed = GenNoise.Stream(p.Seed, Bed), patch = GenNoise.Stream(p.Seed, Patch); double globe = p.Globe;
+            bool made = p.ice != null; if (!made) p.ice = new byte[p.Cells]; p.marine = new byte[p.Cells]; int floe = GenNoise.Stream(p.Seed, Floe), bed = GenNoise.Stream(p.Seed, Bed), patch = GenNoise.Stream(p.Seed, Patch); double globe = p.Globe;
             Rows(p.Rows, cancel, row =>
             {
                 for (int i = row * p.N; i < (row + 1) * p.N; i++)
@@ -64,7 +64,7 @@ namespace Primal.WorldGen
                     double x = p.dirX[i] * globe, y = p.dirY[i] * globe, z = p.dirZ[i] * globe, t = p.temperature[i] / 255.0, depth = -p.Metres(i), slope = p.Slope(i);
                     // Ice reaches further where the sea is shallow and sheltered, so it clings to coasts and leaves open leads between.
                     double cold = .02 - t + .12 * GenNoise.Fbm(floe, x / 900, y / 900, z / 900, 5) + .035 * (1 - Smooth(0, 350, p.ShoreMetres(i)));
-                    if (cold > 0) p.ice[i] = (byte)(1 + 254 * Clamp01(cold / .12));
+                    if (cold > 0 && !made) p.ice[i] = (byte)(1 + 254 * Clamp01(cold / .12));
                     double sun = (p.ice[i] != 0 ? .25 : 1) / (1 + depth * depth / 324), rock = Clamp01(.5 + .9 * GenNoise.Fbm(bed, x / 420, y / 420, z / 420, 3) + slope / 60), best = double.MinValue;
                     for (int k = 0; k < MarineRules.All.Length; k++)
                     {

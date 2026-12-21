@@ -9,7 +9,7 @@ namespace Primal.Planet
     /// A height depends on the canonical place alone, so tiles may be built in any order, on any thread and on any machine, and
     /// tiles on either side of a fold share their edges bit for bit. What players dig and heap up is laid over that (<see cref="PlanetEdits"/>).
     /// </summary>
-    public sealed class PlanetGround
+    public sealed partial class PlanetGround
     {
         /// <summary>Height samples along a tile, one per metre, both edges included.</summary>
         public const int Samples = PlanetSurface.Tile + 1;
@@ -86,7 +86,7 @@ namespace Primal.Planet
             if (calm < .999 && height > 0)
             {
                 var d = surface.Direction(x, z); double px = d.x * globe, py = d.y * globe, pz = d.z * globe, high = Math.Min(1, height / 120);
-                height += (1 - calm) * ((.5 + 3.5 * high) * GenNoise.Fbm(rough, px / 46, py / 46, pz / 46, 2) + (.12 + .5 * high) * GenNoise.Gradient(rougher, px / 9, py / 9, pz / 9));
+                height += (1 - calm) * Detail(x, z, height, px, py, pz, high);
             }
             int cx = (int)Math.Floor(x / WorldPlan.Cell), cz = (int)Math.Floor(z / WorldPlan.Cell), here = Plan.At(cx, cz);
             if ((near[here] & 1) != 0)
@@ -137,32 +137,6 @@ namespace Primal.Planet
         {
             int n = Plan.N; z %= n; if (z < 0) z += n; turned = z >= Plan.Rows; if (turned) { z = n - 1 - z; x = -1 - x; }
             x %= n; if (x < 0) x += n; return z * n + x;
-        }
-
-        /// <summary>The biome underfoot, with wandering borders: an index into <see cref="Biomes.All"/>. Beds and sea floors are riverbed and sand.</summary>
-        public byte Paint(double x, double z, double height, double water)
-        {
-            if (!double.IsNaN(water) && height < water) return Biomes.Riverbed;
-            var d = surface.Direction(x, z); double s = globe / 30, wander = 14;
-            int k = Plan.Index(x + wander * GenNoise.Gradient(edge, d.x * s, d.y * s, d.z * s), z + wander * GenNoise.Gradient(edge + 1, d.x * s, d.y * s, d.z * s));
-            byte r = Plan.region[k]; return r == WorldPlan.SeaRegion || height < 0 ? (byte)Biomes.Sand : r;
-        }
-
-        /// <summary>How firmly the water at a place is frozen: ice lies wherever this is above 0. The sea follows the plan's sea ice, rivers and lakes its temperature.</summary>
-        public float Frozen(double x, double z, double water)
-        {
-            if (Plan.ice == null) return -1;
-            var f = surface.Fold(x, z); x = f.x; z = f.z; bool fresh = !double.IsNaN(water);
-            double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5, fx = Math.Floor(gx), fz = Math.Floor(gz), u = gx - fx, v = gz - fz, sum = 0, all = 0;
-            for (int k = 0; k < 4; k++)
-            {
-                int c = Plan.At((int)fx + (k & 1), (int)fz + (k >> 1)); if (!fresh && !Plan.IsSea(c)) continue; // land has no sea ice: what lies beside it decides
-                double w = ((k & 1) == 0 ? 1 - u : u) * ((k >> 1) == 0 ? 1 - v : v); all += w; sum += w * (fresh ? Plan.temperature[c] : Plan.ice[c]);
-            }
-            if (all < 1e-6) return -1; sum /= all;
-            if (fresh ? sum > Freezing + 12 : sum <= 0) return -1;
-            var d = surface.Direction(x, z); double s = globe / 14, ragged = GenNoise.Gradient(floes, d.x * s, d.y * s, d.z * s);
-            return (float)(fresh ? (Freezing - sum) / 40 + .12 * ragged : Math.Min(sum / 255 - .3 + .25 * ragged, sum / 64 - .1));
         }
 
         // ------------------------------------------------------------------ tiles
@@ -235,45 +209,6 @@ namespace Primal.Planet
         static Color32 Texel(double level, float speed, bool open)
         {
             int v = (int)(Math.Max(0, Math.Min(1, (level - WaterMap.LevelBase) / WaterMap.LevelRange)) * 65535 + .5); return new Color32((byte)(v >> 8), (byte)(v & 255), (byte)(speed * 255), open ? (byte)255 : (byte)128);
-        }
-
-        /// <summary>Weighs the biomes at one point of a tile's 4 m lattice for the terrain shader, as GroundMaker does for a bounded world. Points on an edge come out the same for both tiles.</summary>
-        void Cover(Tile t, double x0, double z0, int i, int j)
-        {
-            double H(int a, int b) => a >= 0 && b >= 0 && a < Samples && b < Samples ? t.Heights[b * Samples + a] : (float)Height(x0 + a, z0 + b, out _);
-            int at = j * WaterSamples + i, mi = i * 4, mj = j * 4; double h = t.Heights[mj * Samples + mi], x = x0 + mi, z = z0 + mj;
-            if (z == 0 || z == surface.Half) x = Math.Min(x, surface.Period - x); // the fold: both tiles ask about the same copy
-            int biome = Paint(x, z, h, t.Water[at]); double gx = (H(mi + 1, mj) - H(mi - 1, mj)) / 2, gz = (H(mi, mj + 1) - H(mi, mj - 1)) / 2, steep = Math.Atan(Math.Sqrt(gx * gx + gz * gz)) * 180 / Math.PI;
-            double cliff = h > .5 && biome != Biomes.Riverbed ? GridTools.Smooth(36, 43, steep) : 0, sand = biome == Biomes.Swamp || biome == Biomes.Riverbed || biome == Biomes.Snow ? 0 : 1 - GridTools.Smooth(.7, 1.7, h);
-            // worked ground shows its soil; where soil is the biome's own layer there is nothing to add
-            double bare = biome == Biomes.DrySoil || biome == Biomes.Riverbed ? 0 : Edits.Bare((int)x0 + mi, (int)z0 + mj);
-            void Add(int layer, double part) { var c = t.Control[layer / 4][at]; byte b = (byte)(part * 255 + .5); switch (layer % 4) { case 0: c.r += b; break; case 1: c.g += b; break; case 2: c.b += b; break; default: c.a += b; break; } t.Control[layer / 4][at] = c; }
-            if (Habitats != null && h > 1.7 && biome != Biomes.Riverbed && biome != Biomes.Snow && biome != Biomes.Sand)
-            {
-                var cover = Habitats.Sample(x, z);
-                bool green = biome == Biomes.Grassland || biome == Biomes.Woodland || biome == Biomes.AlpineMeadow ||
-                    biome == Biomes.Taiga || biome == Biomes.Swamp || biome == Biomes.Rainforest;
-                // Allocate from the remaining surface, keeping gameplay biome ids separate from visual layers.
-                double gravel = Math.Max(.64 * cover.stone, .55 * GridTools.Smooth(18, 35, steep));
-                double soil = .48 * cover.soil, mud = .53 * cover.bank;
-                double moss = green ? .52 * Math.Max(cover.grove, cover.bank * cover.scrub) : 0;
-                // Don't write the base channel twice. Two rounded partial weights can overflow a byte.
-                if (biome == Biomes.MountainRock) gravel = 0;
-                if (biome == Biomes.DrySoil) soil = 0;
-                gravel *= 1 - bare; mud *= 1 - bare; soil += (1 - soil) * bare;
-                if (biome == Biomes.Woodland) moss = 0;
-                double left = 1 - cliff;
-                Add(Biomes.Cliff, cliff);
-                Add(Biomes.MountainRock, left * gravel); left *= 1 - gravel;
-                Add(Biomes.Riverbed, left * mud); left *= 1 - mud;
-                Add(Biomes.DrySoil, left * soil); left *= 1 - soil;
-                Add(Biomes.Woodland, left * moss); left *= 1 - moss;
-                Add(biome, left);
-                return;
-            }
-            Add(Biomes.Cliff, cliff); double rest = 1 - cliff;
-            if (bare > 0) { Add(Biomes.DrySoil, rest * bare); rest *= 1 - bare; }
-            if (biome == Biomes.Sand) Add(biome, rest); else { Add(Biomes.Sand, rest * sand); Add(biome, rest * (1 - sand)); }
         }
 
         /// <summary>One 128 m square of ground in canonical orientation, rows from south to north.</summary>

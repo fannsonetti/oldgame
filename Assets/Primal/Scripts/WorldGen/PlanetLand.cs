@@ -21,19 +21,22 @@ namespace Primal.WorldGen
         /// <summary>The deepest sea floor in metres.</summary>
         public const double Deepest = 115;
 
-        public static void Run(WorldPlan p, CancellationToken cancel)
+        public static void Run(WorldPlan p, CancellationToken cancel) { var field = Continents(p, out var sea, cancel); Heights(p, field, sea, p.Settings.sea, cancel); }
+
+        /// <summary>Decides what is land and measures the way to the coast.</summary>
+        internal static double[] Continents(WorldPlan p, out bool[] sea, CancellationToken cancel)
         {
             var field = new Field(p).Fill(cancel); double level = p.Settings.sea; Arcs(p, field, level, cancel);
-            var sea = new bool[p.Cells]; for (int i = 0; i < sea.Length; i++) sea[i] = field[i] < level;
-            var waters = Groups(p, i => sea[i], out var size); int pond = Math.Min(Pond, p.Cells / 100);
+            sea = new bool[p.Cells]; for (int i = 0; i < sea.Length; i++) sea[i] = field[i] < level; var wet = sea;
+            var waters = Groups(p, i => wet[i], out var size); int pond = Math.Min(Pond, p.Cells / 100);
             for (int i = 0; i < sea.Length; i++) if (sea[i] && size[waters[i]] < pond) sea[i] = false; // hollows there may still turn into lakes
-            var lands = Groups(p, i => !sea[i], out size); for (int i = 0; i < sea.Length; i++) if (!sea[i] && size[lands[i]] < Speck) sea[i] = true;
+            var lands = Groups(p, i => !wet[i], out size); for (int i = 0; i < sea.Length; i++) if (!sea[i] && size[lands[i]] < Speck) sea[i] = true;
             cancel.ThrowIfCancellationRequested();
 
             var land = new bool[p.Cells]; for (int i = 0; i < land.Length; i++) land[i] = !sea[i];
             int[] toSea = Distance(p, sea), toLand = Distance(p, land);
             p.shore = new int[p.Cells]; for (int i = 0; i < sea.Length; i++) p.shore[i] = sea[i] ? toLand[i] : toSea[i];
-            Heights(p, field, sea, level, cancel);
+            return field;
         }
 
         static double FoldRadius(WorldPlan p) => Math.Max(p.Settings.Habitats ? 128 : 270, Math.Min(800, p.Surface.Period * .09));
@@ -148,7 +151,7 @@ namespace Primal.WorldGen
         }
 
         // ------------------------------------------------------------------ height and depth
-        static void Heights(WorldPlan p, double[] field, bool[] sea, double level, CancellationToken cancel)
+        internal static void Heights(WorldPlan p, double[] field, bool[] sea, double level, CancellationToken cancel)
         {
             int S(int k) => GenNoise.Stream(p.Seed, k);
             int bench = S(Bench), cut = S(Cut);

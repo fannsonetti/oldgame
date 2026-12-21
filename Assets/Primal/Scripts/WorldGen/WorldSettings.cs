@@ -32,6 +32,11 @@ namespace Primal.WorldGen
         // Generator 2 saves made before the habitat pass omit this revision and retain their original land and resource ids.
         public int environmentRevision;
         public bool Habitats => Hybrid && environmentRevision >= 1;
+        /// <summary>True for worlds of the overworld overhaul: their land comes from <see cref="OverworldStages"/>. Earlier revisions keep the stages they were made with.</summary>
+        public bool Overworld => Hybrid && environmentRevision >= OverworldRevision;
+        public const int OverworldRevision = 2;
+        /// <summary>The revision that new Procedural planets are made with.</summary>
+        public const int NewestRevision = 1;
 
         /// <summary>True for Procedural worlds that are planets. Those made before are bounded squares and stay so.</summary>
         public bool Hybrid => mode == WorldMode.Procedural && generator >= WorldGenerator.Planetary;
@@ -43,7 +48,7 @@ namespace Primal.WorldGen
         /// <summary>The settings a Procedural planet starts from.</summary>
         public static WorldSettings ProceduralPlanet() => new WorldSettings
         {
-            mode = WorldMode.Procedural, generator = WorldGenerator.Planetary, environmentRevision = 1, sizeKm2 = 128, sea = 48, continentScale = 33, continentSize = 42, fragmentation = 88,
+            mode = WorldMode.Procedural, generator = WorldGenerator.Planetary, environmentRevision = NewestRevision, sizeKm2 = 128, sea = 48, continentScale = 33, continentSize = 42, fragmentation = 88,
             roughness = 45, mountains = 70, temperatureOffset = -3, moistureOffset = 0, vegetation = 65, continents = 50, temperature = 50, humidity = 50, rivers = 50, islands = 35,
         };
 

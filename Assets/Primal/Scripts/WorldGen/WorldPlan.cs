@@ -56,6 +56,11 @@ namespace Primal.WorldGen
         public const byte NoMarine = 255;
         /// <summary>Sea ice, 0 (open water) to 255, and the sea's index into <see cref="MarineRules.All"/>. Null except on Procedural planets.</summary>
         public byte[] ice, marine;
+        /// <summary>Overworld planets only, null on all others. Values of <see cref="Rock"/>, <see cref="Landform"/>, <see cref="Surface"/> cover and <see cref="Coast"/>;
+        /// drainage wetness (0 dry ridge to 255 waterlogged) and tree canopy (0 open to 255 closed). See docs/superpowers/specs/2026-12-21-overworld-contracts.md.</summary>
+        public byte[] rock, landform, cover, coast, wetness, canopy;
+        /// <summary>Overworld planets, while they are made: height on the continents' elevation field above the waterline, negative at sea.</summary>
+        internal double[] lift;
         /// <summary>The cell where players arrive.</summary>
         public int start;
 
@@ -138,6 +143,7 @@ namespace Primal.WorldGen
                     Add(ref h, temperature[i] << 16 | moisture[i] << 8 | region[i]);
                 }
                 if (marine != null) for (int i = 0; i < Cells; i++) Add(ref h, ice[i] << 8 | marine[i]);
+                if (rock != null) for (int i = 0; i < Cells; i++) { Add(ref h, rock[i] << 24 | landform[i] << 16 | cover[i] << 8 | coast[i]); Add(ref h, wetness[i] << 8 | canopy[i]); }
                 Add(ref h, start); checksum = h; summed = true; return h;
             }
         }

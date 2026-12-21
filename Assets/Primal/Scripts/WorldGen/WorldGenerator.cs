@@ -16,7 +16,7 @@ namespace Primal.WorldGen
             settings = settings.Clamped(); rules = rules ?? (settings.Hybrid ? BiomeRules.Planet : BiomeRules.All);
             if (settings.Round)
             {
-                var planet = Stages(seed, settings, rules, cancel); ClimateStage.Arrive(planet, rules, cancel);
+                var planet = Stages(seed, settings, rules, cancel); if (!settings.Overworld) ClimateStage.Arrive(planet, rules, cancel);
                 if (settings.Hybrid) latest = new Finished { seed = seed, settings = settings, plan = planet };
                 return planet;
             }
@@ -45,6 +45,7 @@ namespace Primal.WorldGen
         static WorldPlan Stages(int seed, WorldSettings settings, BiomeRule[] rules, CancellationToken cancel)
         {
             var plan = new WorldPlan(seed, settings, cancel);
+            if (settings.Overworld) { OverworldStages.Run(plan, rules, cancel); return plan; }
             if (settings.Hybrid) PlanetLand.Run(plan, cancel); else LandStage.Run(plan, cancel);
             WaterStage.Run(plan, cancel);
             ClimateStage.Run(plan, rules, cancel);

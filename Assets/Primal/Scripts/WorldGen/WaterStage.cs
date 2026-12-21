@@ -21,7 +21,7 @@ namespace Primal.WorldGen
         public static void Run(WorldPlan p, CancellationToken cancel)
         {
             int cells = p.Cells;
-            p.rain = Rainfall(p, cancel);
+            p.rain ??= Rainfall(p, cancel); // the overworld brings its own
             p.down = new int[cells]; p.flow = new int[cells]; p.water = new short[cells]; p.river = new byte[cells];
             for (int i = 0; i < cells; i++) p.water[i] = Dry;
 
@@ -44,7 +44,7 @@ namespace Primal.WorldGen
         // ------------------------------------------------------------------ rain
         /// <summary>Wet near the sea and on slopes that face the wind, dry behind mountains. As on Earth, air rises and rains at the
         /// equator and in middle latitudes, and the wind comes from the east in the tropics and from the west beyond them.</summary>
-        static byte[] Rainfall(WorldPlan p, CancellationToken cancel)
+        internal static byte[] Rainfall(WorldPlan p, CancellationToken cancel)
         {
             int seed = GenNoise.Stream(p.Seed, Rain); double globe = p.Globe, humidity = (p.Settings.Hybrid ? 50 + p.Settings.moistureOffset : p.Settings.humidity) / 100.0; var rain = new byte[p.Cells];
             Rows(p.Rows, cancel, row =>
