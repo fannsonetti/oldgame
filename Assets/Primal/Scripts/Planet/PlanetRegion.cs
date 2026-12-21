@@ -177,8 +177,33 @@ namespace Primal.Planet
             /// <summary>Lifts the sea's ice with the tide, in steps too small to see, since each one moves a collider.</summary>
             internal void Rise()
             {
-                if (!packed) return; float to = world.Tides.At((X + .5) * Tile, (Z + .5) * Tile); if (Mathf.Abs(to - lifted) < .01f) return;
+                if (!packed) return; if (world.Plan.Settings.Overworld) { Tilt(); return; }
+                float to = world.Tides.At((X + .5) * Tile, (Z + .5) * Tile); if (Mathf.Abs(to - lifted) < .01f) return;
                 lifted = to; packed.localPosition = Vector3.up * to;
+            }
+
+            /// <summary>How much of the tide the tile's sea ice takes part in: 1 on the open sea, 0 on an enclosed one.</summary>
+            float tideShare;
+
+            /// <summary>
+            /// Lays an overworld's sea ice on the tide's own slope. Lifting each tile by the tide at its middle opened a slit between neighbours, up to
+            /// the whole tide's height where one middle lay on land, which has no tide.
+            /// </summary>
+            void Tilt()
+            {
+                float At(float x, float z) { var q = Plane(new Vector3(x, 0, z)); var d = world.Surface.Direction(q.x, q.z); return tideShare * world.Tides.Open(new Vector3((float)d.x, (float)d.y, (float)d.z)); }
+                float middle = At(Tile / 2f, Tile / 2f); if (Mathf.Abs(middle - lifted) < .01f) return; lifted = middle;
+                float x = (At(Tile, Tile / 2f) - At(0, Tile / 2f)) / Tile, z = (At(Tile / 2f, Tile) - At(Tile / 2f, 0)) / Tile;
+                var turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 1, -z)); var pivot = new Vector3(Tile / 2f, (float)-PlanetGround.Lowest, Tile / 2f);
+                packed.localRotation = turn; packed.localPosition = pivot + Vector3.up * middle - turn * pivot;
+            }
+
+            static Material overworldIce;
+            /// <summary>The ice of overworld planets, with snow, cracks and old blue ice drawn by its own shader. Other planets keep the plain material.</summary>
+            static Material OverworldIce(Material plain)
+            {
+                if (overworldIce) return overworldIce; var shader = Resources.Load<Shader>("OverworldIce"); if (!shader) return plain;
+                return overworldIce = new Material(shader) { name = "Overworld ice" };
             }
 
             (double x, double z) Plane(Vector3 p) => (X * (double)Tile + (Turned ? Tile - p.x : p.x), Z * (double)Tile + (Turned ? Tile - p.z : p.z));
@@ -187,10 +212,12 @@ namespace Primal.Planet
             {
                 const int n = PlanetGround.WaterSamples; var points = new List<Vector3>(); var faces = new List<int>(); var depths = new List<Vector4>(); var solids = new List<Vector4>(); var flows = new List<Vector2>(); var tints = new List<Color>(); float down = (float)-PlanetGround.Lowest;
                 int W(int i, int j) => Turned ? n * n - 1 - (j * n + i) : j * n + i; int H(int i, int j) { int k = j * 4 * PlanetGround.Samples + i * 4; return Turned ? PlanetGround.Samples * PlanetGround.Samples - 1 - k : k; }
+                bool Spilt(int i, int j) => tile.Heights[H(i, j)] < tile.Water[W(i, j)] && !world.Ground.Held(tile, X, Z, W(i, j)); // a lake's level carried past its bank, over lower ground
                 for (int j = 0; j < n - 1; j++)
                     for (int i = 0; i < n - 1; i++)
                     {
                         float a = tile.Water[W(i, j)], b = tile.Water[W(i + 1, j)], c = tile.Water[W(i, j + 1)], d = tile.Water[W(i + 1, j + 1)]; if (float.IsNaN(a + b + c + d)) continue;
+                        if (world.Plan.Settings.Overworld && (Spilt(i, j) || Spilt(i + 1, j) || Spilt(i, j + 1) || Spilt(i + 1, j + 1))) continue;
                         if (tile.Heights[H(i, j)] >= a && tile.Heights[H(i + 1, j)] >= b && tile.Heights[H(i, j + 1)] >= c && tile.Heights[H(i + 1, j + 1)] >= d) continue;
                         if (world.iceMaterial && tile.Ice[W(i, j)] > 0 && tile.Ice[W(i + 1, j)] > 0 && tile.Ice[W(i, j + 1)] > 0 && tile.Ice[W(i + 1, j + 1)] > 0) continue; // under ice
                         for (int k = 0; k < 4; k++)
@@ -206,63 +233,24 @@ namespace Primal.Planet
                 var go = new GameObject("Water") { layer = 4 }; go.transform.SetParent(Root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = world.freshMaterial ? world.freshMaterial : world.waterMaterial; return mesh;
             }
 
-            /// <summary>Metres the ice stands out of the water, and the height of the edge it shows there.</summary>
-            const float Freeboard = .1f, Lip = .5f;
-            /// <summary>Metres an ice shelf stands higher than pack ice, once the sea under it is deep enough to float it.</summary>
-            const float ShelfRise = 2.2f;
-
-            /// <summary>Solid ice over the frozen part of the sea, rivers and lakes: a sheet cut where the tile's ice field passes 0, with a lip along the cut. It can be walked on.</summary>
+            /// <summary>Solid ice over the frozen part of the sea, rivers and lakes (<see cref="PlanetGround.Ice"/>). It can be walked on.</summary>
             /// <param name="sea">The sea's ice, which rises and falls with the tide, or that of rivers and lakes.</param>
             Mesh Ice(PlanetGround.Tile tile, bool sea, out Transform placed)
             {
-                placed = null;
-                const int n = PlanetGround.WaterSamples; var points = new List<Vector3>(); var faces = new List<int>(); float down = (float)-PlanetGround.Lowest; var corners = new (Vector3 at, float ice, float ground, bool fresh)[4]; var cut = new List<(Vector3 at, bool edge)>();
-                for (int j = 0; j < n - 1; j++)
-                    for (int i = 0; i < n - 1; i++)
-                    {
-                        for (int k = 0; k < 4; k++)
-                        {
-                            int ci = i + (k >= 2 ? 1 : 0), cj = j + (k == 1 || k == 2 ? 1 : 0), w = cj * n + ci, h = cj * 4 * PlanetGround.Samples + ci * 4; // clockwise from above
-                            if (Turned) { w = n * n - 1 - w; h = PlanetGround.Samples * PlanetGround.Samples - 1 - h; }
-                            bool fresh = !float.IsNaN(tile.Water[w]); float level = (fresh ? tile.Water[w] : ShelfRise * Mathf.Clamp01(tile.Ice[w] - 1) * Mathf.Clamp01(-tile.Heights[h] / 3)) + Freeboard; corners[k] = (new Vector3(ci * 4, level + down, cj * 4), tile.Ice[w], tile.Heights[h] - level, fresh);
-                        }
-                        // a river's level is known for a few metres beyond its water: carry it on under the bank, so the sheet runs into the ground there
-                        int wet = -1; for (int k = 0; k < 4; k++) if (corners[k].fresh) wet = k;
-                        if (wet >= 0) for (int k = 0; k < 4; k++) if (!corners[k].fresh)
-                        {
-                            float rise = corners[k].ground + Freeboard - (corners[wet].at.y - down); if (rise < 0) continue; // ground above plain 0, less the sheet's height
-                            corners[k] = (new Vector3(corners[k].at.x, corners[wet].at.y, corners[k].at.z), corners[wet].ice, rise, true);
-                        }
-                        bool any = false, over = false; foreach (var c in corners) { any |= c.ice > 0; over |= c.ground < (sea ? 1.5f : 0); }
-                        if (!any || !over || corners[0].fresh == sea || corners[0].fresh != corners[1].fresh || corners[1].fresh != corners[2].fresh || corners[2].fresh != corners[3].fresh) continue;
-                        cut.Clear();
-                        for (int k = 0; k < 4; k++)
-                        {
-                            var a = corners[k]; var b = corners[(k + 1) & 3]; if (a.ice > 0) cut.Add((a.at, false));
-                            if (a.ice > 0 == b.ice > 0) continue; var rim = Vector3.Lerp(a.at, b.at, a.ice / (a.ice - b.ice)); if (sea) rim.y = (a.ice > 0 ? a : b).at.y; cut.Add((rim, true)); // a shelf ends in a wall
-                        }
-                        int first = points.Count; foreach (var c in cut) points.Add(c.at); for (int k = 2; k < cut.Count; k++) { faces.Add(first); faces.Add(first + k - 1); faces.Add(first + k); }
-                        for (int k = 0; k < cut.Count; k++)
-                        {
-                            var a = cut[k]; var b = cut[(k + 1) % cut.Count]; if (!a.edge || !b.edge || cut.Count < 3) continue;
-                            Vector3 under = a.at + Vector3.down * Lip, beside = b.at + Vector3.down * Lip; if (sea) under.y = beside.y = down + Freeboard - Lip;
-                            int at = points.Count; points.Add(a.at); points.Add(b.at); points.Add(under); points.Add(beside);
-                            faces.Add(at); faces.Add(at + 2); faces.Add(at + 1); faces.Add(at + 1); faces.Add(at + 2); faces.Add(at + 3);
-                        }
-                    }
-                if (points.Count == 0) return null;
+                placed = null; var sheet = world.Ground.Ice(tile, X, Z, Turned, sea); if (sheet == null) return null;
+                var points = sheet.Points; float down = (float)-PlanetGround.Lowest; for (int k = 0; k < points.Count; k++) points[k] += Vector3.up * down; bool own = world.Plan.Settings.Overworld;
                 // drifted snow and bare blue ice, by canonical place
                 var tints = new List<Color>(); int seed = GenNoise.Stream(world.Plan.Seed, 91); double globe = world.Surface.Radius;
-                foreach (var p in points)
+                // an overworld's ice shader draws its own snow and cracks, and asks the vertices for the kind: 0 lake, .5 pack, 1 shelf
+                if (own) foreach (float shelf in sheet.Shelf) tints.Add(new Color(1, 1, 1, sea ? .5f + .5f * shelf : 0));
+                else foreach (var p in points)
                 {
                     var q = Plane(p); var d = world.Surface.Direction(q.x, q.z); double s = globe / 19;
-                    var tint = Color.Lerp(new Color(.66f, .84f, 1), new Color(1.12f, 1.1f, 1.06f), Mathf.Clamp01(.55f + 1.1f * (float)GenNoise.Fbm(seed, d.x * s, d.y * s, d.z * s, 2)));
-                    // an overworld's lakes freeze dark and clear, its shelves are old snow
-                    if (world.Plan.Settings.Overworld) tint = sea ? Color.Lerp(tint, new Color(1.14f, 1.14f, 1.12f), Mathf.Clamp01((p.y - down - Freeboard) / ShelfRise) * .8f) : tint * new Color(.74f, .88f, .96f);
-                    tint.a = 0; tints.Add(tint);
+                    var tint = Color.Lerp(new Color(.66f, .84f, 1), new Color(1.12f, 1.1f, 1.06f), Mathf.Clamp01(.55f + 1.1f * (float)GenNoise.Fbm(seed, d.x * s, d.y * s, d.z * s, 2))); tint.a = 0; tints.Add(tint);
                 }
-                var mesh = new Mesh { name = "Ice" }; mesh.SetVertices(points); mesh.SetColors(tints); mesh.SetTriangles(faces, 0); mesh.RecalculateNormals();
-                var go = new GameObject("Ice"); go.transform.SetParent(Root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = world.iceMaterial; go.AddComponent<MeshCollider>().sharedMesh = mesh; placed = go.transform; return mesh;
+                var mesh = new Mesh { name = "Ice" }; mesh.SetVertices(points); mesh.SetColors(tints); mesh.SetTriangles(sheet.Faces, 0); if (own) mesh.SetNormals(sheet.Normals); else mesh.RecalculateNormals();
+                if (sea && own) { tideShare = 0; for (int k = 0; k < points.Count && tideShare < 1; k += 5) { var q = Plane(points[k]); tideShare = Mathf.Max(tideShare, world.Tides.Share(q.x, q.z)); } }
+                var go = new GameObject("Ice"); go.transform.SetParent(Root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = own ? OverworldIce(world.iceMaterial) : world.iceMaterial; go.AddComponent<MeshCollider>().sharedMesh = mesh; placed = go.transform; return mesh;
             }
 
             /// <summary>Stand-in trees. Places and ids depend on the canonical tile alone.</summary>
