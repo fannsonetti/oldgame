@@ -23,7 +23,7 @@ namespace Primal.WorldGen
         public int sea, continents, fragmentation, roughness, mountains, temperature, humidity, vegetation, rivers, islands;
 
         /// <summary>Procedural planets only. Scale counts noise cells across the planet's diameter, in tenths. Size gathers land into wider masses.
-        /// The offsets are °C and percentage points. On these worlds sea is a height on the elevation field, not a share, so the share of land differs between seeds.</summary>
+        /// The offsets are °C and percentage points. Sea is a height on the elevation field, so the share of land differs between seeds; on an Overworld it asks for a share of land instead.</summary>
         public int continentScale, continentSize, temperatureOffset, moistureOffset;
 
         /// <summary>Percent of the usual tide, 0 to <see cref="Primal.Planet.Tides.Most"/>. Planets only. It moves the sea and never the land, so <see cref="Same"/> leaves it out.

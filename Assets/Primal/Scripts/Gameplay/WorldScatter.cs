@@ -108,6 +108,8 @@ namespace Primal.Gameplay
         int across; Vector3 origin; float nextPlan;
 
         public int LoadedChunks => cells.Count;
+        /// <summary>Jobs still queued: chunks to raise, draw or drop.</summary>
+        internal int Waiting => work.Count;
 
         internal ResourceField.Source LoadSource(int id, Vector3 near)
         {
@@ -1353,7 +1355,7 @@ namespace Primal.Gameplay
                         break;
                 }
             }
-            var root = new GameObject("Far " + c.x + "," + c.z); root.transform.SetParent(transform, false);
+            var root = new GameObject("Far " + c.x + "," + c.z); root.transform.SetParent(transform); // kept at the world's zero: the mesh is in world places, and the scatter itself moves with the origin
             Formation(c, root, false);
             foreach (var pair in trees) Merged(root.transform, pair.Key.name, pair.Value, pair.Key);
             Part(root.transform, leaves, FarFoliage(env.LeavesMaterial, new Color(1.4f, 1.4f, 1.6f))); Part(root.transform, rock, env.RockMaterial);
@@ -1411,7 +1413,7 @@ namespace Primal.Gameplay
                 }
             }
             GrassSkirts(c, b, splat, res);
-            var root = new GameObject("Grass " + c.x + "," + c.z); root.transform.SetParent(transform, false);
+            var root = new GameObject("Grass " + c.x + "," + c.z); root.transform.SetParent(transform); // as above
             Part(root.transform, b, planetGrass ? planetGrass : env.GrassMaterial);
             FlowerStandIns(c, root.transform);
             Riverbed3D(c, root.transform);
