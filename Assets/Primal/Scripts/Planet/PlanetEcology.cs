@@ -48,18 +48,18 @@ namespace Primal.Planet
             // The plan's cells are read at a place that wanders by up to a cell, and through a round weight: neither steps nor straight lines are left.
             double wx = x + 15 * Noise(s, Warp, 47) + 5 * Noise(s, Warp + 1, 13), wz = z + 15 * Noise(s, Warp + 2, 47) + 5 * Noise(s, Ragged, 13);
             double u = wx / WorldPlan.Cell - .5, v = wz / WorldPlan.Cell - .5; int cx = (int)Math.Floor(u + .5), cz = (int)Math.Floor(v + .5); u -= cx; v -= cz;
-            Span<double> part = stackalloc double[Biomes.Count]; part.Clear(); double land = 0, canopy = 0, most = 0, shore = 0; int near = plan.At(cx, cz); Span<double> coast = stackalloc double[6]; coast.Clear(); double sum = 0, warm = 0, damp = 0, wet = 0;
+            Span<double> part = stackalloc double[Biomes.Count]; part.Clear(); double land = 0, canopy = 0, most = 0, wettest = 0, shore = 0; int near = plan.At(cx, cz), sea = near; Span<double> coast = stackalloc double[6]; coast.Clear(); double sum = 0, warm = 0, damp = 0, wet = 0;
             for (int j = -1; j <= 1; j++)
                 for (int i = -1; i <= 1; i++)
                 {
-                    int c = plan.At(cx + i, cz + j); double w = Round(i, u) * Round(j, v); sum += w; warm += w * plan.temperature[c]; damp += w * plan.moisture[c]; if (plan.IsSea(c)) continue;
+                    int c = plan.At(cx + i, cz + j); double w = Round(i, u) * Round(j, v); sum += w; warm += w * plan.temperature[c]; damp += w * plan.moisture[c]; if (plan.IsSea(c)) { if (w > wettest) { wettest = w; sea = c; } continue; }
                     land += w; part[plan.region[c]] += w; canopy += w * plan.canopy[c]; wet += w * plan.wetness[c]; coast[plan.coast[c]] += w; shore += w * plan.ShoreMetres(c); if (w > most) { most = w; near = c; }
                 }
-            s.temperature = (float)(warm / sum / 255); s.moisture = (float)(damp / sum / 255); s.rock = (Rock)plan.rock[near]; s.landform = (Landform)plan.landform[near]; s.marine = WorldPlan.NoMarine; s.coast = Coast.None; s.canopy = s.wetness = s.blend = s.frozen = 0;
+            s.temperature = (float)(warm / sum / 255); s.moisture = (float)(damp / sum / 255); s.rock = (Rock)plan.rock[near]; s.landform = (Landform)plan.landform[near]; s.marine = WorldPlan.NoMarine; s.coast = Coast.None; s.canopy = s.wetness = s.blend = s.frozen = s.frost = s.swept = 0;
             if (land > 0) { s.canopy = (float)(canopy / land / 255); s.wetness = (float)(wet / land / 255); shore /= land; }
             if (height < 0)
             {
-                int c = plan.IsSea(near) ? near : plan.Index(x, z); s.marine = plan.marine != null && plan.marine[c] != WorldPlan.NoMarine ? plan.marine[c] : (byte)0;
+                s.marine = plan.marine != null && plan.marine[sea] != WorldPlan.NoMarine ? plan.marine[sea] : (byte)0; if (wettest > most) s.rock = (Rock)plan.rock[sea];
                 for (int k = 1; k < 6; k++) if (coast[k] > coast[(int)s.coast] || s.coast == 0 && coast[k] > 0) s.coast = (Coast)k;
                 int bed = BiomeProfiles.Seabeds[s.marine].layer; s.paint = s.second = bed == Skin.Bedrock ? BiomeProfiles.Bare(s.rock) : (byte)bed; s.biome = BiomeProfiles.Coastal; return;
             }
@@ -76,11 +76,8 @@ namespace Primal.Planet
             var ice = ground.FrozenGround(x, z, height, out float amount); if (ice == Surface.Snow || ice == Surface.Glacier || ice == Surface.IceSheet) s.frozen = amount;
             if (s.biome == BiomeProfiles.Frozen && s.frozen < .5f) { s.paint = Biomes.Tundra; s.biome = BiomeProfiles.Tundra; } // bare ground between the snow
             else if (s.frozen >= .5f) { s.paint = Biomes.Snow; s.biome = BiomeProfiles.Frozen; }
-            Ice = ice; IceAmount = amount;
+            s.frost = ice == Surface.Permafrost ? amount : 0; s.swept = ice == Surface.Bedrock ? amount : 0;
         }
-        /// <summary>What the last <see cref="Name"/> on this thread found frozen, for the ground's paint.</summary>
-        [ThreadStatic] internal static Surface Ice; [ThreadStatic] internal static float IceAmount;
-
         /// <summary>The quadratic B-spline of a cell i away from the nearest, u from its centre.</summary>
         static double Round(int i, double u) => i == 0 ? .75 - u * u : .5 * (.5 + i * u) * (.5 + i * u);
 
@@ -104,7 +101,7 @@ namespace Primal.Planet
             Array.Clear(part, 0, part.Length); double left = 1;
             void Lay(int layer, double share, Rock rock) { share = left * Clamp01(share); part[layer == Skin.Bedrock ? BiomeProfiles.Bare(rock) : layer] += share; left -= share; }
             if (height >= 0 && height < water) { Lay(Biomes.Riverbed, 1, 0); return; }
-            var s = Look(x, z, height, water, steep, Scratch); var ice = Ice; double amount = IceAmount; var b = BiomeProfiles.All[s.biome];
+            var s = Look(x, z, height, water, steep, Scratch); var b = BiomeProfiles.All[s.biome];
             if (height < 0)
             {
                 Lay(Skin.Bedrock, Smooth(30, 42, steep), s.rock);
@@ -113,7 +110,7 @@ namespace Primal.Planet
             }
             if (s.frozen > 0) Lay(Biomes.Snow, s.frozen * (1 - Smooth(44, 58, steep)), s.rock); // snow holds on longer than soil
             Lay(Skin.Bedrock, Smooth(b.cliffFrom, b.cliffTo, steep + 5 * (s.patch - .5)), s.rock); Lay(Biomes.DrySoil, bare, s.rock);
-            if (ice == Surface.Bedrock) Lay(Skin.Bedrock, .85 * amount, s.rock); else if (ice == Surface.Permafrost) Lay(Biomes.Tundra, .7 * amount * (1 - s.scrub * .5), s.rock);
+            Lay(Skin.Bedrock, .85 * s.swept, s.rock); Lay(Biomes.Tundra, .7 * s.frost * (1 - s.scrub * .5), s.rock);
             if (s.coast != Coast.None) Lay(BiomeProfiles.Shores[(int)s.coast].layer, Reach(s) * (s.coast == Coast.Sand ? 1 : .55 + .45 * s.patch), s.rock);
             else if (height < 2.5) Lay(BiomeProfiles.Shores[0].layer, Reach(s) * (1 - Smooth(12, 30, plan.ShoreMetres(plan.Index(s.x, s.z)))), s.rock);
             double own = 1 - Smooth(.3, .5, s.blend); foreach (var skin in b.skins) if (skin.layer != s.paint) Lay(skin.layer, own * skin.share * Clamp01(skin.where(s)), s.rock);

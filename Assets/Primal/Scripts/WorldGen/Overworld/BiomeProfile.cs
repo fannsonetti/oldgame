@@ -44,6 +44,8 @@ namespace Primal.WorldGen
 
         /// <summary>Permanent snow and ice. Nothing grows from one half.</summary>
         public float frozen;
+        /// <summary>Permafrost, which bears no trees, and frost-swept bedrock, which bears nothing.</summary>
+        public float frost, swept;
     }
 
     /// <summary>One ground texture over a biome's own paint: which layer, how much of the ground at most, and where.</summary>
@@ -108,7 +110,7 @@ namespace Primal.WorldGen
         public Skin[] skins = Array.Empty<Skin>();
         /// <summary>Degrees of slope from which bedrock begins to show, and at which nothing else does.</summary>
         public float cliffFrom = 33, cliffTo = 42;
-        /// <summary>Grass tufts per m² inside forest, at its edge and in the open (more than .4 looks the same as .4), their height, and their colour (clear for the ground's own).</summary>
+        /// <summary>Grass tufts per m² inside forest, at its edge and in the open (at most .27 can be drawn), their height, and their colour (clear for the ground's own).</summary>
         public float grassInterior, grassEdge, grassOpen, grassHeight = 1;
         public Color grassTint;
 

@@ -128,7 +128,7 @@ Shader "Primal/PS1 Terrain"
                 clip(tex2D(_TerrainHolesTexture, i.tc).r - .5);
                 float2 uv = (i.tc * (_Control_TexelSize.zw - 1) + .5) * _Control_TexelSize.xy;
                 float4 a = tex2D(_Control, uv), b = tex2D(_Control1, uv), c = tex2D(_Control2, uv), d = tex2D(_Control3, uv), e = tex2D(_Control4, uv);
-                float3 col=PrimalBed(PrimalSoil(PrimalGroundAlbedo(a,b,c,d,e,i.world),i.world),i.world);
+                float3 col=PrimalBed(PrimalSoil(PrimalStrata(PrimalGroundAlbedo(a,b,c,d,e,i.world),b,c,d,e,i.world),i.world),i.world);
                 col *= i.light.rgb+i.sun.rgb*SHADOW_ATTENUATION(i);
                 col = lerp(lerp(_PS1_FogColor.rgb, _PS1_SunFog.rgb, i.sun.a), col, i.light.a);
                 float2 pixel = i.screen.xy / i.screen.w * _ScreenParams.xy;

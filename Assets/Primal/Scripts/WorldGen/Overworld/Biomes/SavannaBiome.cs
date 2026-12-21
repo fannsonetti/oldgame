@@ -19,7 +19,7 @@ namespace Primal.WorldGen
                 new Skin(Biomes.DrySoil, .6f, s => Math.Max(s.soil, .8f * Spot.Ramp(.6f, .85f, s.broad))),
                 new Skin(Biomes.Grassland, .3f, s => s.edge * s.scrub),
             },
-            grassInterior = .2f, grassEdge = .3f, grassOpen = .36f, grassHeight = 1.25f,
+            grassInterior = .18f, grassEdge = .24f, grassOpen = .27f, grassHeight = 1.25f,
 
             plants = new[]
             {

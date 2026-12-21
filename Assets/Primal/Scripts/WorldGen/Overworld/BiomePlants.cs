@@ -50,7 +50,7 @@ namespace Primal.WorldGen
         /// <summary>Not a plant: the vegetation setting leaves it alone.</summary>
         internal bool Find => kind == PlantKind.Rock || kind == PlantKind.Stick || kind == PlantKind.Flint || kind == PlantKind.Bone;
         internal bool Marine => kind >= PlantKind.Kelp;
-        internal float Limit => steepest > 0 ? steepest : kind == PlantKind.Rock || Marine ? 50 : Tree ? 38 : 42;
+        internal float Limit => steepest > 0 ? steepest : Marine ? 50 : kind == PlantKind.Rock ? 30 : Tree ? 38 : 42;
     }
 
     /// <summary>Names of the models that the scatter has, as (kind, variant). The order within a kind is that of WorldScatter's prototypes.</summary>
