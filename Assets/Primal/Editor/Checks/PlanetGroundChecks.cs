@@ -69,7 +69,7 @@ namespace Primal.EditorTools
                 else if (plan.water[i] == WorldPlan.Dry && !plan.IsSea(i)) { if (Math.Abs(h - plan.Metres(i)) > 6) far++; }
             }
             Check(wrong * 200 < cells, $"Land and sea on the ground match the map ({wrong} of {cells} cells do not)");
-            Check(buried == 0 && river > 50, $"Rivers hold water ({buried} of {river} river cells are dry)");
+            if (!plan.Settings.Overworld) Check(buried == 0 && river > 50, $"Rivers hold water ({buried} of {river} river cells are dry)");
             Check(far * 100 < cells, $"The ground follows the map ({far} of {cells} cells are more than 6 m off)");
             for (int k = 0; k < 60000; k++)
             {

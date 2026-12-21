@@ -191,7 +191,7 @@ namespace Primal.Planet
                     for (int i = 0; i < n - 1; i++)
                     {
                         float a = tile.Water[W(i, j)], b = tile.Water[W(i + 1, j)], c = tile.Water[W(i, j + 1)], d = tile.Water[W(i + 1, j + 1)]; if (float.IsNaN(a + b + c + d)) continue;
-                        if (tile.Heights[H(i, j)] >= a && tile.Heights[H(i + 1, j)] >= b && tile.Heights[H(i, j + 1)] >= c && tile.Heights[H(i + 1, j + 1)] >= d) continue;
+                        if (!tile.Open(i, j, Turned)) continue;
                         if (world.iceMaterial && tile.Ice[W(i, j)] > 0 && tile.Ice[W(i + 1, j)] > 0 && tile.Ice[W(i, j + 1)] > 0 && tile.Ice[W(i + 1, j + 1)] > 0) continue; // under ice
                         for (int k = 0; k < 4; k++)
                         {
