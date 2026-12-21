@@ -17,10 +17,14 @@ namespace Primal
         [Serializable] public class Head { public string sex; public int eyeRow; public int[] points; public float[] uv; public Default[] defaults; }
         [Serializable] public class Default { public string id, item; }
         [Serializable] public class Category { public string id; public Item[] items; }
-        [Serializable] public class Item { public string id, name, group, sexes, mesh; public bool over, shell; }
+        [Serializable] public class Item { public string id, name, group, sexes, mesh; public bool over, nape; }
         [Serializable] public class Palette { public string id; public Swatch[] colours; }
         [Serializable] public class Swatch { public string id, name; public int[] rgb; }
         [Serializable] public class Mark { public string id; public int from, to; public float strength; }
+
+        /// <summary>A modelled hair style or beard on one sex, in <see cref="AdultShape"/>'s terms; three corners and their atlas UVs per face.</summary>
+        [Serializable] public class Shape { public string id; public double[] points, weights, deltas; public int[] tris; public float[] uv; }
+        [Serializable] class Shapes { public Shape[] shapes; }
 
         public sealed class Layer { public ushort[] index; public byte[] role; public float[] alpha; public Vector3[] factor; }
 
@@ -28,6 +32,7 @@ namespace Primal
         const int Skin = 0, Lip = 4, Hair = 8;
         static Catalogue data;
         static Dictionary<string, Layer> layers;
+        static Shape[] shapes;
 
         public static Catalogue Data { get { Load(); return data; } }
         public static int Width => Data.atlasWidth;
@@ -56,6 +61,13 @@ namespace Primal
         static string Sex(bool female) => female ? "F" : "M";
         public static Layer Find(bool female, string category, string item, string variant = "")
         { Load(); return item != null && layers.TryGetValue($"{Sex(female)}/{category}/{item}{variant}", out var l) ? l : null; }
+        /// <summary>The geometry of a style, or null when it is only painted.</summary>
+        public static Shape ShapeOf(bool female, string mesh)
+        {
+            if (string.IsNullOrEmpty(mesh)) return null;
+            shapes ??= JsonUtility.FromJson<Shapes>(Resources.Load<TextAsset>("Survivor/Shapes").text).shapes;
+            return Array.Find(shapes, s => s.id == Sex(female) + "/" + mesh);
+        }
         public static Category CategoryOf(string id) => Array.Find(Data.categories, c => c.id == id);
         public static Palette PaletteOf(string id) => Array.Find(Data.palettes, p => p.id == id);
         public static Head HeadOf(bool female) => Array.Find(Data.heads, h => h.sex == Sex(female));
@@ -153,7 +165,7 @@ namespace Primal
                 }
             }
             string Item(string c) => Resolve(look, female, c);
-            Put(Find(female, "skins", Item("skins")), 1, hair, 0);
+            Complexion(Find(female, "skins", Item("skins")), look, (i, c) => colour[i] = c);
             foreach (var m in Data.aging) Put(Find(female, "aging", m.id), Smooth(m.from, m.to, age) * m.strength, hair, 8);
             var marks = Marks(look);
             foreach (var over in new[] { false, true })
@@ -173,89 +185,63 @@ namespace Primal
                 else foreach (var id in marks) if (ItemOf("details", id) is Item d && d.over) Put(Find(female, "details", id), 1, hair, 0);
             }
             Put(Find(female, "hair", Item("hair")), 1, hair, 0);
+            Put(Find(female, "strands", "all"), 1, hair, 0);
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                     into[(top + H - 1 - y) * width + x] = colour[y * W + x];
+        }
+
+        /// <summary>The atlas once more at row <paramref name="to"/>, its strands in the beard's own colour: what a modelled beard is drawn from.</summary>
+        public static void BeardPage(Color32[] into, int width, int from, int to, CharacterAppearance look, bool female)
+        {
+            Array.Copy(into, from * width, into, to * width, Height * width);
+            var pigment = Pigment(look, "beard-tone");
+            var l = Find(female, "strands", "all");
+            for (int n = 0; n < l.index.Length; n++)
+            {
+                int x = l.index[n] % Width, y = l.index[n] / Width;
+                into[(to + Height - 1 - y) * width + x] = HairColour(pigment, l.factor[n], x, y, look.Age, 0);
+            }
+        }
+
+        /// <summary>A complexion's texels in the look's aged skin tone. The pigment decides how far the shading shows: less on pale skin, more on dark (depth() in compositor.js).</summary>
+        static void Complexion(Layer l, CharacterAppearance look, Action<int, Color> put)
+        {
+            if (l == null) return;
+            Color tone = Pigment(look, "skin-tone"), aged = AgeSkin(tone, look.Age);
+            float light = (tone.r + tone.g + tone.b) / 3 * 255;
+            float deep = light < 97.4f ? Mathf.Lerp(1.3f, 1, Mathf.InverseLerp(34, 97.4f, light)) : Mathf.Lerp(1, .8f, Mathf.InverseLerp(97.4f, 180, light));
+            for (int n = 0; n < l.index.Length; n++)
+            {
+                var f = l.factor[n];
+                put(l.index[n], new Color(aged.r * Mathf.Pow(f.x, deep), aged.g * Mathf.Pow(f.y, deep), aged.b * Mathf.Pow(f.z, deep), 1));
+            }
+        }
+
+        /// <summary>
+        /// Paints the look's complexion over the body's own rows (tintBody in compositor.js), leaving cloth alone. Hair painted
+        /// on the neck turns to skin unless the chosen style continues there.
+        /// </summary>
+        public static void ComposeBody(Color32[] into, int width, int rows, CharacterAppearance look, bool female, bool[] skin)
+        {
+            look = look.Valid;
+            int At(int i) => (rows - 1 - i / width) * width + i % width; // layers count from the top
+            var neck = new HashSet<int>();
+            foreach (var kind in new[] { "hair", "beard" })
+                if (Find(female, "nape", kind) is Layer l) foreach (var i in l.index) neck.Add(At(i));
+            Complexion(Find(female, "body", Resolve(look, female, "skins")), look, (i, c) => { i = At(i); if (neck.Contains(i) || skin[i]) into[i] = c; });
+            foreach (var (kind, category, lag) in new[] { ("hair", "hair", 0), ("beard", "beards", -5) })
+            {
+                if (!(ItemOf(category, Resolve(look, female, category))?.nape ?? false) || !(Find(female, "nape", kind) is Layer l)) continue;
+                var pigment = Pigment(look, kind + "-tone");
+                for (int n = 0; n < l.index.Length; n++) into[At(l.index[n])] = HairColour(pigment, l.factor[n], l.index[n] % width, l.index[n] / width, look.Age, lag);
+            }
         }
 
         public static string[] Marks(CharacterAppearance look)
         {
             string v = look.Part("details");
             return string.IsNullOrEmpty(v) || v == None ? new string[0] : v.Split(',');
-        }
-
-        // ------------------------------------------------------------------ thumbnails
-        /// <summary>A part alone on a plate of the survivor's skin, cropped tight; hair and beards come pre-drawn on a blank head.</summary>
-        public static Texture2D Thumbnail(string category, string id, CharacterAppearance look, bool female)
-        {
-            look = look.Valid;
-            int age = 34;
-            Color skin = Pigment(look, "skin-tone");
-            var l = Find(female, category, id, "/thumb");
-            if (l != null)
-            {
-                int s = Data.thumb;
-                var px = new Color32[s * s];
-                Color pigment = Pigment(look, category == "beards" ? "beard-tone" : "hair-tone");
-                for (int n = 0; n < l.index.Length; n++)
-                {
-                    int i = l.index[n];
-                    var f = l.factor[n];
-                    var c = l.role[n] == Hair ? HairColour(pigment, f, i % s, i / s, age, 0) : new Color(skin.r * f.x, skin.g * f.y, skin.b * f.z, 1);
-                    px[(s - 1 - i / s) * s + i % s] = c;
-                }
-                return Texture(px, s, s);
-            }
-            var lone = look.With("hair", None).With("beards", None).With("brows", None).With("eyes", None).With("noses", None).With("mouths", None).With("details", null);
-            if (category == "details") lone = lone.With("details", id);
-            else if (category != "skins") lone = lone.With(category, id).With("skins", None);
-            else lone = lone.With("skins", id);
-            if (category != "skins") lone = lone.With("skins", Resolve(look, female, "skins"));
-            var atlas = new Color32[Width * Height];
-            Compose(atlas, Width, 0, lone, female, true);
-            var at = Bounds(category, id, female);
-            if (at.width == 0) return null;
-            int x0 = at.x, y0 = at.y, w = at.width, h = at.height;
-            var crop = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    crop[y * w + x] = atlas[(Height - 1 - (y0 + h - 1 - y)) * Width + x0 + x];
-            return Texture(crop, w, h);
-        }
-
-        /// <summary>The size <see cref="Thumbnail"/> will have, without drawing it.</summary>
-        public static Vector2Int ThumbnailSize(string category, string id, bool female)
-            => Find(female, category, id, "/thumb") != null ? new Vector2Int(Data.thumb, Data.thumb) : Bounds(category, id, female).size;
-
-        /// <summary>What a part draws within the face chart, one texel wider all round; the whole chart for skins and details.</summary>
-        static RectInt Bounds(string category, string id, bool female)
-        {
-            int fx = Data.front[0], fy = Data.front[1], fw = Data.front[2], fh = Data.front[3];
-            int x0 = fx, y0 = fy, x1 = fx + fw - 1, y1 = fy + fh - 1;
-            if (category != "skins" && category != "details")
-            {
-                x0 = int.MaxValue; y0 = int.MaxValue; x1 = y1 = -1;
-                foreach (var v in new[] { "", "/under" })
-                {
-                    var p = Find(female, category, id, v);
-                    if (p != null) foreach (var i in p.index)
-                    {
-                        int x = i % Width, y = i / Width;
-                        if (x < fx || y < fy || x >= fx + fw || y >= fy + fh) continue;
-                        x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y);
-                    }
-                }
-                if (x1 < 0) return default;
-                x0 = Mathf.Max(fx, x0 - 1); y0 = Mathf.Max(fy, y0 - 1); x1 = Mathf.Min(fx + fw - 1, x1 + 1); y1 = Mathf.Min(fy + fh - 1, y1 + 1);
-            }
-            return new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-        }
-
-        static Texture2D Texture(Color32[] px, int w, int h)
-        {
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            t.SetPixels32(px); t.Apply(false, true);
-            return t;
         }
     }
 }

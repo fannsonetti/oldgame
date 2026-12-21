@@ -4,7 +4,7 @@ namespace Primal.Gameplay
 {
     /// <summary>
     /// Lying down, sleeping and getting up, from the baked Sleep_Bed_{LieDown,Idle,GetUp} clips
-    /// (Modeling/Animations/clips_sleep.py). The clips stand at the bed's long side facing away and lie back onto a surface
+    /// (Modeling/Pipeline/Animations/clips_sleep.py). The clips stand at the bed's long side facing away and lie back onto a surface
     /// authored <see cref="SleepSpots.AuthoredBehind"/> behind; the owner's motor is moved to that spot (SleepSpots.Anchor) and the
     /// body is raised or lowered to the real surface as it goes down. Observers get the bed id with the body state.
     /// </summary>

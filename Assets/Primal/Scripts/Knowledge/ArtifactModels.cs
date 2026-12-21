@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Primal.Gameplay
 {
     /// <summary>
-    /// Artifacts and salvaged fragments: their own models (Modeling/Artifacts/Artifacts_PS1.blend), made from the game's weapon,
+    /// Artifacts and salvaged fragments: their own models (Modeling/Places/Artifacts/Artifacts_PS1.blend), made from the game's weapon,
     /// clothing and building models and atlases. Each lies at rest on its origin, with dirt and age in its vertex colours.
     /// </summary>
     public static class ArtifactModels

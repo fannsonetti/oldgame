@@ -9,7 +9,7 @@ from shutil import copyfile
 from PIL import Image
 
 # The female bodies are bare; the hide dress is a separate overlay the shader applies while it is worn.
-SOURCE = {'M': Path('Modeling/Variants'), 'F': Path('Modeling/Nude_F')}
+SOURCE = {'M': Path('Modeling/Items/Variants'), 'F': Path('Modeling/Characters/Nude_F')}
 OUTPUT = Path('Assets/Resources/Characters/Layers')
 OUTPUT.mkdir(parents=True, exist_ok=True)
 

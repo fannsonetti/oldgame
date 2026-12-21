@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Primal.Gameplay
 {
-    /// <summary>Pixel-art pictures of findings, from Resources/Findings (drawn by Modeling/scripts/finding_icons.js): a sign for each
+    /// <summary>Pixel-art pictures of findings, from Resources/Findings (drawn by Modeling/Pipeline/scripts/finding_icons.js): a sign for each
     /// category, and one picture per technique and concept, named by its id.</summary>
     internal static class FindingIcons
     {

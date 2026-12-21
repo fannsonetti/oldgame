@@ -12,6 +12,7 @@ namespace Primal
         public string id, name;
         public CharacterKind character;
         public CharacterAppearance appearance;
+        public SurvivorIdentity identity = new SurvivorIdentity();
         public Gameplay.KnowledgeState knowledge = new Gameplay.KnowledgeState();
     }
 
@@ -90,23 +91,23 @@ namespace Primal
         public static SurvivorProfile Last => Data.survivors.Find(s => s.id == Data.last) ?? (Data.survivors.Count > 0 ? Data.survivors[Data.survivors.Count - 1] : null);
 
         /// <summary>Saves a new survivor and makes it the last chosen. <paramref name="id"/> lets a draft keep the id it was shown under.</summary>
-        public static SurvivorProfile Add(CharacterKind kind, CharacterAppearance look, string id = null, string name = null)
+        public static SurvivorProfile Add(CharacterKind kind, CharacterAppearance look, string id = null, string name = null, SurvivorIdentity identity = null)
         {
             if (All.Count >= Capacity) return null;
             int n = Data.survivors.Count + 1;
             while (Data.survivors.Exists(s => s.name == "Survivor " + n)) n++;
             name = string.IsNullOrWhiteSpace(name) ? "Survivor " + n : name.Trim();
-            var profile = new SurvivorProfile { id = string.IsNullOrEmpty(id) ? Guid.NewGuid().ToString("N") : id, name = name, character = kind, appearance = look.Valid };
+            var profile = new SurvivorProfile { id = string.IsNullOrEmpty(id) ? Guid.NewGuid().ToString("N") : id, name = name, character = kind, appearance = look.Valid, identity = (identity ?? new SurvivorIdentity()).Copy() };
             Data.survivors.Add(profile); Data.last = profile.id; Write();
             return profile;
         }
 
-        /// <summary>Replaces a saved survivor's name, gender and appearance; its id (and so its place in any world) is kept.</summary>
-        public static SurvivorProfile Update(string id, string name, CharacterKind kind, CharacterAppearance look)
+        /// <summary>Replaces a saved survivor's name, gender, appearance and (when given) identity; its id (and so its place in any world) is kept.</summary>
+        public static SurvivorProfile Update(string id, string name, CharacterKind kind, CharacterAppearance look, SurvivorIdentity identity = null)
         {
             var s = Data.survivors.Find(x => x.id == id); if (s == null) return null;
             if (!string.IsNullOrWhiteSpace(name)) s.name = name.Trim();
-            s.character = kind; s.appearance = look.Valid; Write();
+            s.character = kind; s.appearance = look.Valid; if (identity != null) s.identity = identity.Copy(); Write();
             return s;
         }
 

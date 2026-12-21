@@ -14,7 +14,8 @@ namespace Primal
 
     /// <summary>
     /// Apply the adult viewer in bind space, leaving the suspended animation running.
-    /// The live texture is the model's own 128x128 map with the customization head atlas (<see cref="SurvivorParts"/>) above it.
+    /// The live texture is the model's own 128x128 map with the customization head atlas (<see cref="SurvivorParts"/>) above it, twice:
+    /// the second page has its strands in the beard's colour. Modelled hair and beards are skinned children of the body.
     /// A look without parts keeps the original head UVs and pixels; a look with parts (or open eyes in the menu) maps the head onto the atlas.
     /// </summary>
     public sealed class OriginalSurvivorLook : MonoBehaviour
@@ -31,7 +32,7 @@ namespace Primal
         Texture2D regions;
         Vector2[] legacyUv, chartUv;
         int[] allTriangles, withoutShell;
-        int head = -1, bodyRows;
+        int head = -1, bodyRows, rows;
         readonly List<int> headVertices = new List<int>();
 
         internal static GameObject Model(CharacterKind kind) => Resources.Load<GameObject>(
@@ -50,8 +51,13 @@ namespace Primal
         bool[] skin;
         static readonly Dictionary<CharacterKind,(float[] timing,bool[] skin,bool[] hair)> atlas = new Dictionary<CharacterKind,(float[],bool[],bool[])>();
         float colourTime = 1, changed = -100;
+        // the lids: texels between the two eye states with their place between the lower (0) and upper lid (1), or -1
+        const float BlinkSeconds = .6f;
+        bool blinking;
+        float[] lid;
+        int[] headOnly;
         public float colourDuration = .25f;
-        public bool Active => colourTime < 1 || Time.unscaledTime-changed < colourDuration;
+        public bool Active => colourTime < 1 && !blinking || Time.unscaledTime-changed < colourDuration;
         public int Vertex(int i) => shape.Vertex(i);
         bool Female => kind == CharacterKind.Cavewoman;
 
@@ -81,8 +87,8 @@ namespace Primal
             motion = new Color[vertices.Length];
             smr.sharedMesh = mesh;
             bodyRows = source.height;
-            int rows = source.width == SurvivorParts.Width ? bodyRows + SurvivorParts.Height : bodyRows;
-            MapHead(rows);
+            rows = source.width == SurvivorParts.Width ? bodyRows + 2 * SurvivorParts.Height : bodyRows;
+            MapHead();
             live = new Texture2D(source.width, rows, TextureFormat.RGBA32, false)
                 { filterMode = source.filterMode, wrapMode = TextureWrapMode.Clamp };
             mat.mainTexture = live;
@@ -110,13 +116,13 @@ namespace Primal
 
         Color32[] Extend(Color32[] body)
         {
-            var all = new Color32[source.width * (legacyUv == chartUv ? bodyRows : bodyRows + SurvivorParts.Height)];
+            var all = new Color32[source.width * rows];
             System.Array.Copy(body, all, body.Length);
             return all;
         }
 
         /// <summary>The original UVs squeezed into the body rows, and a second set with the head triangles on the atlas rows above.</summary>
-        void MapHead(int rows)
+        void MapHead()
         {
             var uv = mesh.uv;
             legacyUv = new Vector2[uv.Length];
@@ -171,7 +177,7 @@ namespace Primal
             {
                 RenderTexture.active = previous;
                 RenderTexture.ReleaseTemporary(target);
-                Destroy(readable);
+                if (Application.isPlaying) Destroy(readable); else DestroyImmediate(readable);
             }
         }
 
@@ -243,6 +249,13 @@ namespace Primal
                 int nearest=allTriangles[i>=j && i>=l ? t : j>=l ? t+1 : t+2];
                 pixels[k]=rig[weights[nearest].boneIndex0]; filled[k]=true;
             });
+            // the strands of modelled hair and beards belong to the head
+            for (int y=bodyRows;y<rows;y++)
+                for (int x=0;x<live.width;x++)
+                {
+                    int k=y*live.width+x;
+                    if (!filled[k] && (y>=bodyRows+SurvivorParts.Height || x>=24 && y<bodyRows+SurvivorParts.Height-24)) { pixels[k]=rig[head]; filled[k]=true; }
+                }
             Bleed(filled, (from,to) => pixels[to]=pixels[from]);
             var map = new Texture2D(live.width,live.height,TextureFormat.RGBA32,false,true)
                 { filterMode=FilterMode.Point, wrapMode=TextureWrapMode.Clamp };
@@ -296,7 +309,120 @@ namespace Primal
         {
             if (gameplay || open == value) return;
             open = value;
-            if (dressed) Repaint(current);
+            if (!dressed) return;
+            var before = target; bool chartBefore = chart;
+            Repaint(current); Grow(current, false);
+            if (chart == chartBefore && !ReferenceEquals(before, target)) FindLids(before);
+        }
+
+        /// <summary>Only the eyes differ between the two paintings, so they move as lids instead of with the resonance wave.</summary>
+        void FindLids(Color32[] before)
+        {
+            lid = new float[target.Length];
+            int w = live.width, low = int.MaxValue, high = -1;
+            int Row(int i) => (i/w - bodyRows) % SurvivorParts.Height; // the beard's page repeats the head's rows
+            bool Moves(int i) => i/w >= bodyRows && (before[i].r!=target[i].r || before[i].g!=target[i].g || before[i].b!=target[i].b);
+            for (int i=0;i<lid.Length;i++) if (Moves(i)) { low = Mathf.Min(low, Row(i)); high = Mathf.Max(high, Row(i)); }
+            for (int i=0;i<lid.Length;i++) lid[i] = Moves(i) ? (Row(i)-low)/(float)Mathf.Max(1, high-low) : -1;
+            blinking = true;
+        }
+
+        /// <summary>Ends a running colour change at once.</summary>
+        public void Settle()
+        {
+            if (colourTime >= 1) return;
+            colourTime = 1; blinking = false;
+            System.Array.Copy(target, pixels, pixels.Length);
+            Upload();
+        }
+
+        /// <summary>Leaves only the head and its hair to be drawn, for the creator's previews.</summary>
+        public void ShowHeadOnly(bool on)
+        {
+            if (on && headOnly == null)
+            {
+                var weights = mesh.boneWeights; var tris = new List<int>();
+                for (int t=0;t<withoutShell.Length;t+=3)
+                    if (weights[withoutShell[t]].boneIndex0 == head && weights[withoutShell[t+1]].boneIndex0 == head && weights[withoutShell[t+2]].boneIndex0 == head)
+                        for (int k=0;k<3;k++) tris.Add(withoutShell[t+k]);
+                headOnly = tris.ToArray();
+            }
+            mesh.triangles = on ? headOnly : chart ? withoutShell : allTriangles;
+        }
+
+        // ------------------------------------------------------------------ modelled hair and beards
+        sealed class Growth { public string name, category; public SurvivorParts.Shape shape; public SkinnedMeshRenderer renderer; }
+        readonly Growth[] grown = { new Growth { name = "Hair", category = "hair" }, new Growth { name = "Beard", category = "beards" } };
+
+        /// <summary>Puts the look's modelled hair and beard on the body, and moves them along when the body was <paramref name="reshaped"/>.</summary>
+        void Grow(CharacterAppearance look, bool reshaped)
+        {
+            foreach (var g in grown)
+            {
+                var item = chart ? SurvivorParts.ItemOf(g.category, SurvivorParts.Resolve(look, Female, g.category)) : null;
+                var part = SurvivorParts.ShapeOf(Female, item?.mesh);
+                if (part == g.shape && !reshaped) continue;
+                if (part != g.shape)
+                {
+                    Shave(g);
+                    g.shape = part;
+                    if (part != null) Build(g, g.category == "beards" ? bodyRows + SurvivorParts.Height : bodyRows);
+                }
+                if (part == null) continue;
+                if (!reshaped) shape.Apply(look, vertices); // the shape is shared between survivors: put this one's back first
+                var points = shape.Place(part);
+                var placed = new Vector3[part.tris.Length*2];
+                for (int i=0;i<placed.Length;i++) placed[i] = points[part.tris[Corner(i, part.tris.Length)]];
+                var m = g.renderer.sharedMesh;
+                m.vertices = placed;
+                m.bindposes = bind;
+                m.RecalculateNormals();
+                m.RecalculateBounds();
+            }
+        }
+
+        // Every face is there twice, the second time turned round: strands are seen from both sides. No corner is shared, so faces stay flat.
+        static int Corner(int i, int count) { if (i < count) return i; i -= count; return i%3 == 0 ? i : i%3 == 1 ? i+1 : i-1; }
+
+        void Build(Growth g, int page)
+        {
+            var part = g.shape;
+            int n = part.tris.Length, first = 0;
+            var influence = new BoneWeight[part.points.Length/3];
+            for (int i=0;i<influence.Length;i++)
+            {
+                int count = (int)part.weights[first++];
+                var w = new BoneWeight { boneIndex0 = (int)part.weights[first], weight0 = (float)part.weights[first+1] };
+                if (count > 1) { w.boneIndex1 = (int)part.weights[first+2]; w.weight1 = (float)part.weights[first+3]; }
+                if (count > 2) { w.boneIndex2 = (int)part.weights[first+4]; w.weight2 = (float)part.weights[first+5]; }
+                if (count > 3) { w.boneIndex3 = (int)part.weights[first+6]; w.weight3 = (float)part.weights[first+7]; }
+                influence[i] = w; first += 2*count;
+            }
+            var weights = new BoneWeight[2*n]; var uv = new Vector2[2*n]; var triangles = new int[2*n];
+            for (int i=0;i<2*n;i++)
+            {
+                int c = Corner(i, n);
+                weights[i] = influence[part.tris[c]]; triangles[i] = i;
+                uv[i] = new Vector2(part.uv[2*c], (page + part.uv[2*c+1]*SurvivorParts.Height)/rows);
+            }
+            var m = new Mesh { name = part.id, vertices = new Vector3[2*n], uv = uv, boneWeights = weights, triangles = triangles };
+            if (!gameplay) m.colors = new Color[2*n]; // no motion glow in the lobby; the world tints by vertex colour, where none means white
+            var go = new GameObject(g.name) { layer = smr.gameObject.layer };
+            go.transform.SetParent(smr.transform, false); // a child, so the body stays the character's first skinned renderer
+            g.renderer = go.AddComponent<SkinnedMeshRenderer>();
+            g.renderer.sharedMesh = m; g.renderer.bones = joints; g.renderer.rootBone = smr.rootBone;
+            g.renderer.sharedMaterial = smr.sharedMaterial;
+            g.renderer.shadowCastingMode = smr.shadowCastingMode; g.renderer.updateWhenOffscreen = true;
+        }
+
+        static void Shave(Growth g)
+        {
+            if (!g.renderer) return;
+            var m = g.renderer.sharedMesh;
+            g.renderer.gameObject.SetActive(false); // Destroy waits for the end of the frame
+            if (Application.isPlaying) { Destroy(g.renderer.gameObject); Destroy(m); }
+            else { DestroyImmediate(g.renderer.gameObject); DestroyImmediate(m); }
+            g.renderer = null;
         }
 
         public void Dress(CharacterAppearance look)
@@ -305,7 +431,8 @@ namespace Primal
             Repaint(look);
             var prior = current;
             prior.skin = look.skin; prior.hair = look.hair; prior.parts = look.parts;
-            if (!dressed || !prior.SameAs(look))
+            bool reshaped = !dressed || !prior.SameAs(look);
+            if (reshaped)
             {
                 System.Array.Copy(vertices,oldVertices,vertices.Length);
                 shape.Apply(look, vertices);
@@ -328,11 +455,12 @@ namespace Primal
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();
             }
+            Grow(look, reshaped);
             current = look;
             dressed = true;
         }
 
-        /// <summary>Recolours towards a look (the resonance wave carries the change) and picks the head UVs and hair shell it needs.</summary>
+        /// <summary>Recolours towards a look (the resonance wave carries the change) and picks the head UVs it needs.</summary>
         void Repaint(CharacterAppearance look)
         {
             var next = Paint(look);
@@ -347,13 +475,16 @@ namespace Primal
             {
                 System.Array.Copy(pixels, start, pixels.Length);
                 target = next;
-                colourTime = 0;
+                colourTime = 0; blinking = false;
             }
-            bool useChart = chartUv != legacyUv && (!string.IsNullOrEmpty(look.parts) || open && !gameplay);
+            bool useChart = UsesChart(look);
             if (useChart != chart || !dressed) { chart = useChart; mesh.uv = chart ? chartUv : legacyUv; }
-            var tris = Female && chart && !(SurvivorParts.ItemOf("hair", SurvivorParts.Resolve(look, true, "hair"))?.shell ?? false) ? withoutShell : allTriangles;
+            var tris = chart ? withoutShell : allTriangles; // beside the atlas, long hair is a mesh of its own (Grow)
             if (mesh.GetIndexCount(0) != (uint)tris.Length) mesh.triangles = tris;
         }
+
+        /// <summary>The head reads the customization atlas, and the body wears the same complexion.</summary>
+        bool UsesChart(CharacterAppearance look) => chartUv != legacyUv && (!string.IsNullOrEmpty(look.parts) || open && !gameplay);
 
         static bool Same(Color32[] a, Color32[] b)
         {
@@ -365,7 +496,7 @@ namespace Primal
         {
             var paint = new Color32[pixels?.Length ?? brown.Length];
             int w = source.width, body = w*bodyRows;
-            if (string.IsNullOrEmpty(look.parts))
+            if (string.IsNullOrEmpty(look.parts) && !UsesChart(look))
             {
                 // the original survivor and its legacy pigments, pixel for pixel
                 var styled = HairTexture(look.hair).GetPixels32();
@@ -390,7 +521,12 @@ namespace Primal
                     else paint[i] = !skin[i] ? c : new Color(c.r/255f*tone.r/baseSkin.r, c.g/255f*tone.g/baseSkin.g, c.b/255f*tone.b/baseSkin.b, 1);
                 }
             }
-            if (paint.Length > body) SurvivorParts.Compose(paint, w, bodyRows, look, Female, open);
+            if (UsesChart(look)) SurvivorParts.ComposeBody(paint, w, bodyRows, look, Female, skin);
+            if (rows > bodyRows)
+            {
+                SurvivorParts.Compose(paint, w, bodyRows, look, Female, open);
+                SurvivorParts.BeardPage(paint, w, bodyRows, bodyRows + SurvivorParts.Height, look, Female);
+            }
             return paint;
         }
 
@@ -442,6 +578,7 @@ namespace Primal
         void LateUpdate()
         {
             if (!dressed) return;
+            foreach (var g in grown) if (g.renderer && g.renderer.sharedMaterial != smr.sharedMaterial) g.renderer.sharedMaterial = smr.sharedMaterial;
             if (!gameplay)
             {
                 PlaceJoints();
@@ -457,20 +594,30 @@ namespace Primal
 
         void AdvanceColour(float seconds)
         {
-            colourTime=Mathf.Min(1,colourTime+seconds/Mathf.Max(.01f,colourDuration));
+            colourTime=Mathf.Min(1,colourTime+seconds/(blinking ? BlinkSeconds : Mathf.Max(.01f,colourDuration)));
             for (int i=0;i<pixels.Length;i++)
             {
                 if (start[i].r==target[i].r && start[i].g==target[i].g && start[i].b==target[i].b) { mask[i]=default; continue; }
+                if (blinking && lid[i] >= 0)
+                {
+                    // the upper lid travels: opening starts at the lower one, closing at the upper
+                    float late=.4f*(open ? lid[i] : 1-lid[i]);
+                    pixels[i]=Color32.Lerp(start[i],target[i],Mathf.SmoothStep(0,1,Mathf.InverseLerp(late,late+.6f,colourTime)));
+                    mask[i]=default;
+                    continue;
+                }
                 float edge=colourTime*1.4f-.2f-arrival[i];
                 pixels[i]=Color32.Lerp(start[i],target[i],Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.08f,.08f,edge)));
                 mask[i]=new Color(Mathf.Clamp01(1-Mathf.Abs(edge)*8),0,0,1);
             }
+            if (colourTime >= 1) blinking = false;
             wave.SetPixels32(mask); wave.Apply(false);
             Upload();
         }
 
         void OnDestroy()
         {
+            foreach (var g in grown) Shave(g);
             if (!Application.isPlaying) { DestroyImmediate(mesh); DestroyImmediate(live); DestroyImmediate(wave); DestroyImmediate(regions); return; }
             if (regions) Destroy(regions);
             if (mesh) Destroy(mesh);

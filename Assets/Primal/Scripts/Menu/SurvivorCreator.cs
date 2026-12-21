@@ -17,7 +17,9 @@ namespace Primal
         [Serializable] public class Layout { public Preset[] presets; public Proportion[] proportions; public Page[] pages; }
         [Serializable] public class Preset { public string name; public int height, weight, muscle, masc, fem; }
         [Serializable] public class Proportion { public string id, label; public int min, max, normal; }
-        [Serializable] public class Page { public string id, title, icon; public bool face; public Section[] sections; }
+        [Serializable] public class Page { public string id, title, icon; public Tab[] tabs; }
+        /// <summary>One view of a page; untitled when it is the only one. <see cref="focus"/> is the body region the camera goes to, <see cref="eyes"/> opens the survivor's eyes.</summary>
+        [Serializable] public class Tab { public string title, focus; public bool eyes; public Section[] sections; }
         [Serializable] public class Section { public string kind, title, category, palette, slot, none, follow; public int columns; public bool many; }
 
         static Layout layout;
@@ -26,31 +28,50 @@ namespace Primal
         public const float Left = 116, Width = Left + Column + 24;
         const float Column = 510, Gap = 8, IconCell = 60;
         const int IconScale = 2, NameLength = 20, SwatchColumns = 12;
+        const float TileHeight = 132, CaptionHeight = 52, TabHeight = 38;
 
         public CharacterKind Kind { get; private set; }
         public CharacterAppearance Look { get; private set; }
+        /// <summary>The draft as it is saved: always with its complexion, so an otherwise untouched survivor keeps the skin the creator showed.</summary>
+        public CharacterAppearance Finished => string.IsNullOrEmpty(Look.parts) ? Look.With("skins", SurvivorParts.Original(Female, "skins")) : Look;
         public string Name { get; private set; } = "";
+        public SurvivorIdentity Identity { get; private set; } = new SurvivorIdentity();
         public Page Current { get; private set; }
+        public Tab CurrentTab { get; private set; }
         /// <summary>The draft changed.</summary>
         public event Action Changed;
-        /// <summary>Another page opened.</summary>
+        /// <summary>Another page or tab opened.</summary>
         public event Action Turned;
 
         CharacterAppearance opened;      // the look editing began with: its own colours stay offered as "Current"
         Text title, tip, problem;
         RectTransform tipBox, content;
         ScrollRect scroll;
-        InputField nameField;
+        InputField nameField, biography;
         GameObject kept;                 // the control last brought into view
         readonly List<CreatorTile> icons = new List<CreatorTile>();
         readonly List<CreatorTile> tiles = new List<CreatorTile>();
         readonly List<Action> marks = new List<Action>(), redraws = new List<Action>();
-        readonly List<Texture2D> pictures = new List<Texture2D>();
+        readonly List<MenuTextAction> tabs = new List<MenuTextAction>();
+        SurvivorPreviews previews;
+        AudioSource voice;               // previews of the non-verbal voice; voice chat has nothing to do with it
+        bool typed;
         readonly List<(Text label, List<CreatorTile> tiles)> captions = new List<(Text, List<CreatorTile>)>();
         float y;
 
         bool Female => Kind == CharacterKind.Cavewoman;
-        public bool Typing => nameField && nameField.isFocused;
+        /// <summary>A text field has the keyboard, or had it when this frame began: Escape leaves the field before it reaches the page.</summary>
+        public bool Typing => typed || Writing;
+        static bool Writing
+        {
+            get
+            {
+                var on = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+                var field = on ? on.GetComponent<InputField>() : null;
+                return field && field.isFocused;
+            }
+        }
+        void LateUpdate() => typed = Writing;
         public Selectable First => icons.Find(i => i.chosen);
 
         public static SurvivorCreator Create(Transform parent)
@@ -66,9 +87,14 @@ namespace Primal
         {
             // keeps the page readable where a close-up of the survivor reaches under it
             var shade = UIFactory.Image(transform, "Shade", Color.black);
-            shade.sprite = UIFactory.Fade; shade.raycastTarget = false;
+            shade.sprite = UIFactory.Gradient(true, new AnimationCurve(new Keyframe(0, 1, 0, 0), new Keyframe(.6f, .96f, 0, 0), new Keyframe(1, 0, 0, 0))); shade.raycastTarget = false;
             shade.rectTransform.anchorMin = shade.rectTransform.pivot = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0, 1);
             shade.rectTransform.anchoredPosition = Vector2.zero; shade.rectTransform.sizeDelta = new Vector2(1000, 0);
+            // and the key hints where it reaches the foot of the screen
+            var foot = UIFactory.Image(transform, "Foot shade", Color.black);
+            foot.sprite = UIFactory.Gradient(false, new AnimationCurve(new Keyframe(0, .45f, 0, 0), new Keyframe(.55f, .55f, 0, 0), new Keyframe(1, 0, 0, 0))); foot.raycastTarget = false;
+            foot.rectTransform.anchorMin = foot.rectTransform.anchorMax = foot.rectTransform.pivot = Vector2.zero;
+            foot.rectTransform.anchoredPosition = Vector2.zero; foot.rectTransform.sizeDelta = new Vector2(6000, 190);
             title = UIFactory.Label(transform, "", Theme.Navigation, 44, Theme.Text, TextAnchor.UpperLeft, 2);
             Place(title.rectTransform, Left, -58, Column, 60);
 
@@ -95,15 +121,17 @@ namespace Primal
             tip = UIFactory.Label(tipBox, "", Theme.Sans, 17, Theme.Text, TextAnchor.MiddleCenter, .6f);
             UIFactory.StretchLabel(tip.rectTransform);
             tipBox.gameObject.SetActive(false);
+            previews = gameObject.AddComponent<SurvivorPreviews>();
+            voice = gameObject.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 0;
         }
 
         static void Place(RectTransform r, float x, float top, float w, float h)
         { r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(x, top); r.sizeDelta = new Vector2(w, h); }
 
         /// <summary>Starts a draft on the first page.</summary>
-        public void Begin(string name, CharacterKind kind, CharacterAppearance look)
+        public void Begin(string name, CharacterKind kind, CharacterAppearance look, SurvivorIdentity identity = null)
         {
-            Name = name ?? ""; Kind = kind; Look = opened = look.Valid;
+            Name = name ?? ""; Kind = kind; Look = opened = look.Valid; Identity = (identity ?? new SurvivorIdentity()).Copy();
             Open(Pages.pages[0]);
         }
 
@@ -112,8 +140,38 @@ namespace Primal
             Current = page;
             for (int i = 0; i < icons.Count; i++) icons[i].chosen = Pages.pages[i] == page;
             title.text = page.title;
+            BuildTabs(page);
+            Show(page.tabs[0]);
+        }
+
+        /// <summary>The page's tabs under its title, on as many lines as their names need.</summary>
+        void BuildTabs(Page page)
+        {
+            foreach (var t in tabs) { t.gameObject.SetActive(false); Destroy(t.gameObject); }
+            tabs.Clear();
+            float x = 0, top = 0;
+            if (page.tabs.Length > 1)
+            {
+                foreach (var tab in page.tabs)
+                {
+                    var a = MenuTextAction.Create(transform, tab.title, Theme.Navigation, 17, 1, new Vector2(10, TabHeight - 6), () => Show(tab));
+                    float w = a.GetComponentInChildren<Text>().preferredWidth + tab.title.Length + 4;
+                    if (x + w > Column) { x = 0; top += TabHeight; }
+                    Place((RectTransform)a.transform, Left + x, -122 - top, w, TabHeight - 6);
+                    a.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+                    x += w + 26; tabs.Add(a);
+                }
+                top += TabHeight + 4;
+            }
+            scroll.viewport.offsetMax = new Vector2(Left + Column + 16, -138 - top);
+        }
+
+        public void Show(Tab tab)
+        {
+            CurrentTab = tab;
+            for (int i = 0; i < tabs.Count; i++) tabs[i].chosen = Current.tabs[i] == tab;
             Clear();
-            foreach (var s in page.sections)
+            foreach (var s in tab.sections)
                 switch (s.kind)
                 {
                     case "sex": Sex(s); break;
@@ -121,7 +179,11 @@ namespace Primal
                     case "proportions": Proportions(s); break;
                     case "tiles": Tiles(s); break;
                     case "swatches": Swatches(s); break;
-                    case "name": Identity(s); break;
+                    case "name": NameSection(s); break;
+                    case "temperament": Temperament(s); break;
+                    case "biography": Biography(s); break;
+                    case "traits": Traits(); break;
+                    case "voice": Voice(); break;
                     default: Debug.LogError("[Primal] Unknown survivor page section: " + s.kind); break;
                 }
             content.sizeDelta = new Vector2(Column, y + 12);
@@ -133,18 +195,15 @@ namespace Primal
         void Clear()
         {
             for (int i = content.childCount - 1; i >= 0; i--) { var c = content.GetChild(i).gameObject; c.SetActive(false); Destroy(c); }
-            tiles.Clear(); marks.Clear(); redraws.Clear(); captions.Clear();
-            nameField = null; problem = null; y = 0;
+            tiles.Clear(); marks.Clear(); redraws.Clear(); captions.Clear(); previews.Clear(); voice.Stop();
+            nameField = biography = null; problem = null; y = 0;
         }
-
-        void DropPictures() { foreach (var p in pictures) if (p) Destroy(p); pictures.Clear(); }
-        void OnDestroy() => DropPictures();
 
         void Edit(CharacterAppearance look) { Look = look.Valid; Mark(); Changed?.Invoke(); }
         /// <summary>A change that also alters the thumbnails: the sex or a pigment.</summary>
         void Recolour(CharacterAppearance look) { Look = look.Valid; Redraw(); Changed?.Invoke(); }
 
-        void Redraw() { DropPictures(); foreach (var r in redraws) r(); Mark(); }
+        void Redraw() { foreach (var r in redraws) r(); Mark(); }
         void Mark() { foreach (var t in tiles) t.chosen = t.isChosen(); foreach (var m in marks) m(); }
 
         // ------------------------------------------------------------------ sections
@@ -192,7 +251,7 @@ namespace Primal
 
         void Presets(Section s)
         {
-            const float height = 52;
+            const float height = CaptionHeight;
             var group = Heading(s.title);
             foreach (var p in Pages.presets)
                 Tile(group, p.name, s.columns, height,
@@ -223,20 +282,32 @@ namespace Primal
         {
             Heading(s.title);
             foreach (var p in Pages.proportions)
-            {
-                var slider = UIFactory.Slider(content, p.label, p.normal, p.min, p.max, 1, null, v => Mathf.RoundToInt(v).ToString());
-                slider.EnableNumericEntry(p.normal, 1);
-                Place((RectTransform)slider.transform, -UIFactory.Inset, -y, UIFactory.ColumnWidth, UIFactory.RowHeight);
-                slider.valueText.rectTransform.anchoredPosition -= new Vector2(20, 0); // the shared row is wider than this column
-                y += UIFactory.RowHeight;
-                var visual = slider.GetComponent<RowVisual>();
-                visual.bar.gameObject.SetActive(false);
-                MenuTextAction.AnimateLabel(slider, visual.label);
-                slider.track.GetComponent<Image>().color = new Color(Theme.Muted.r, Theme.Muted.g, Theme.Muted.b, .3f);
-                slider.navigation = new Navigation { mode = Navigation.Mode.Automatic };
-                slider.Changed += v => Edit(Set(Look, p.id, Mathf.RoundToInt(v)));
-                marks.Add(() => slider.SetValue(Get(Look, p.id), false)); // presets move the sliders too
-            }
+                SliderRow(p.label, p.normal, p.min, p.max, () => Get(Look, p.id), v => Edit(Set(Look, p.id, v)));
+        }
+
+        void SliderRow(string label, int normal, int min, int max, Func<int> get, Action<int> set)
+        {
+            var slider = UIFactory.Slider(content, label, normal, min, max, 1, null, v => Mathf.RoundToInt(v).ToString());
+            slider.EnableNumericEntry(normal, 1);
+            Place((RectTransform)slider.transform, -UIFactory.Inset, -y, UIFactory.ColumnWidth, UIFactory.RowHeight);
+            slider.valueText.rectTransform.anchoredPosition -= new Vector2(20, 0); // the shared row is wider than this column
+            y += UIFactory.RowHeight;
+            var visual = slider.GetComponent<RowVisual>();
+            visual.bar.gameObject.SetActive(false);
+            MenuTextAction.AnimateLabel(slider, visual.label);
+            slider.track.GetComponent<Image>().color = new Color(Theme.Muted.r, Theme.Muted.g, Theme.Muted.b, .3f);
+            slider.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+            slider.Changed += v => set(Mathf.RoundToInt(v));
+            marks.Add(() => slider.SetValue(get(), false)); // presets move the sliders too
+        }
+
+        /// <summary>A palette in the order it is offered: skin from the lightest to the darkest, the others as the library lists them.</summary>
+        public static SurvivorParts.Swatch[] SwatchesOf(string palette)
+        {
+            var colours = (SurvivorParts.Swatch[])SurvivorParts.PaletteOf(palette).colours.Clone();
+            float Light(SurvivorParts.Swatch c) => .2126f * c.rgb[0] + .7152f * c.rgb[1] + .0722f * c.rgb[2];
+            if (palette == "skin") Array.Sort(colours, (a, b) => Light(b).CompareTo(Light(a)));
+            return colours;
         }
 
         void Swatches(Section s)
@@ -246,7 +317,7 @@ namespace Primal
             bool Unset() => SurvivorParts.SwatchOf(s.palette, Look.Part(s.slot)) == null;
             bool follows = !string.IsNullOrEmpty(s.follow);
             // A colour from before the palettes stays offered as "Current", unless a swatch already has exactly that colour.
-            var colours = SurvivorParts.PaletteOf(s.palette).colours;
+            var colours = SwatchesOf(s.palette);
             Color Of(SurvivorParts.Swatch c) => new Color(c.rgb[0] / 255f, c.rgb[1] / 255f, c.rgb[2] / 255f);
             Color32 plain = SurvivorParts.Pigment(Look.With(s.slot, null), s.slot);
             var same = follows ? null : Array.Find(colours, c => ((Color32)Of(c)).Equals(plain));
@@ -264,29 +335,20 @@ namespace Primal
         void Tiles(Section s)
         {
             var items = SurvivorParts.CategoryOf(s.category).items;
-            // One whole-number scale for the category, from its largest picture on either body, so tiles never jump on a sex switch.
-            float w = 1, h = 1;
-            foreach (var item in items)
-                foreach (bool female in new[] { false, true })
-                {
-                    var size = SurvivorParts.ThumbnailSize(s.category, item.id, female);
-                    w = Mathf.Max(w, size.x); h = Mathf.Max(h, size.y);
-                }
-            int scale = Mathf.Max(1, Mathf.FloorToInt(Mathf.Min((Cell(s.columns) - 12) / w, 108 / h)));
-            float height = Mathf.Max(56, h * scale + 16);
+            const float height = TileHeight;
 
-            // Several at once (details): each of the library's groups under its own heading.
+            // Each of the library's groups under its own heading, in its order.
             var groups = new List<string>();
-            foreach (var item in items) { string g = s.many ? item.group : s.title; if (!groups.Contains(g)) groups.Add(g); }
+            foreach (var item in items) if (!groups.Contains(item.group)) groups.Add(item.group);
             var drawn = new List<(CreatorTile tile, SurvivorParts.Item item)>();
             foreach (var name in groups)
             {
-                var group = Heading(name);
-                if (!string.IsNullOrEmpty(s.none))
+                var group = Heading(name == "" ? s.title : name);
+                if (!string.IsNullOrEmpty(s.none) && name == groups[0])
                     Tile(group, s.none, s.columns, height, () => SurvivorParts.Resolve(Look, Female, s.category) == null, () => Edit(Look.With(s.category, SurvivorParts.None))).Caption(s.none);
                 foreach (var item in items)
                 {
-                    if (s.many && item.group != name) continue;
+                    if (item.group != name) continue;
                     string id = item.id;
                     drawn.Add((s.many
                         ? Tile(group, item.name, s.columns, height, () => Array.IndexOf(SurvivorParts.Marks(Look), id) >= 0, () => Toggle(s.category, id))
@@ -299,9 +361,7 @@ namespace Primal
                 foreach (var (tile, item) in drawn)
                 {
                     tile.interactable = SurvivorParts.Offered(item, Female);
-                    var picture = SurvivorParts.Thumbnail(s.category, item.id, Look, Female);
-                    if (picture) pictures.Add(picture);
-                    tile.Picture(picture, scale);
+                    previews.Draw(tile, s.category, item.id, Look, Kind);
                 }
             });
         }
@@ -315,12 +375,112 @@ namespace Primal
             Edit(Look.With(category, string.Join(",", ordered)));
         }
 
-        void Identity(Section s)
+        // ------------------------------------------------------------------ identity
+        /// <summary>A quiet line of running text.</summary>
+        void Note(string text)
+        {
+            var label = UIFactory.Label(content, text, Theme.Sans, 17, Theme.Muted, TextAnchor.UpperLeft);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Place(label.rectTransform, 0, -y, Column, 24);
+            label.rectTransform.sizeDelta = new Vector2(Column, label.preferredHeight);
+            y += label.preferredHeight + 14;
+        }
+
+        void Temperament(Section s)
+        {
+            var known = SurvivorIdentity.Choices.temperaments;
+            bool Is(string id) => Identity.temperament == id || id == known[0].id && !Array.Exists(known, t => t.id == Identity.temperament);
+            var group = Heading(s.title);
+            foreach (var t in known) Tile(group, t.name, 3, CaptionHeight, () => Is(t.id), () => { Identity.temperament = t.id; Mark(); }).Caption(t.name);
+            EndGrid(group, 3, CaptionHeight);
+            y += 22;
+            Note("Will shape idle movement, posture, expressions and gestures. It is saved now but not shown in the game yet, and never changes abilities.");
+        }
+
+        void Biography(Section s)
+        {
+            Heading(s.title);
+            biography = UIFactory.LargeField(content, "Biography", "Who were they? Optional.", SurvivorIdentity.BiographyLength, new Vector2(0, -y), new Vector2(Column, 380), Theme.Sans, 19);
+            biography.lineType = InputField.LineType.MultiLineNewline;
+            biography.textComponent.alignment = ((Text)biography.placeholder).alignment = TextAnchor.UpperLeft;
+            biography.textComponent.verticalOverflow = VerticalWrapMode.Truncate;
+            foreach (var t in new[] { biography.textComponent, (Text)biography.placeholder }) { t.rectTransform.offsetMin = new Vector2(2, 12); t.rectTransform.offsetMax = new Vector2(-10, -4); }
+            Plain(biography);
+            y += 392;
+            var count = UIFactory.Label(content, "", Theme.Sans, 16, Theme.Muted, TextAnchor.UpperRight);
+            Place(count.rectTransform, 0, -y, Column, 24);
+            y += 28;
+            void Count() => count.text = Identity.biography.Length + " / " + SurvivorIdentity.BiographyLength;
+            var field = biography;
+            field.SetTextWithoutNotify(Identity.biography); Count();
+            field.onValueChanged.AddListener(v => { if (field.wasCanceled) return; Identity.biography = v; Count(); });
+            // Escape leaves the field; Unity would also throw away everything written since it was entered
+            field.onEndEdit.AddListener(_ => { if (field.wasCanceled) field.SetTextWithoutNotify(Identity.biography); });
+        }
+
+        void Traits()
+        {
+            var all = SurvivorIdentity.Choices.traits;
+            foreach (var kind in SurvivorIdentity.Choices.traitKinds)
+            {
+                var group = Heading(kind.title);
+                var some = Array.FindAll(all, t => t.kind == kind.id);
+                if (some.Length == 0) { Note("None available yet."); continue; }
+                foreach (var t in some)
+                    Tile(group, t.name, 1, 64, () => Identity.traits.Contains(t.id), () => { SurvivorIdentity.Toggle(Identity.traits, t.id, all); Mark(); })
+                        .Caption(t.name + "\n<size=15>" + t.description + "</size>");
+                EndGrid(group, 1, 64);
+            }
+            y += 8;
+            Note("Traits and conditions will be chosen here once they are part of the game.");
+        }
+
+        void Voice()
+        {
+            var group = Heading("Voice");
+            var voices = SurvivorIdentity.Choices.voices;
+            if (voices.Length == 0) Note("No voices available yet.");
+            else
+            {
+                foreach (var v in voices) Tile(group, v.name, 3, CaptionHeight, () => Identity.voice == v.id, () => { Identity.voice = v.id; Mark(); }).Caption(v.name);
+                EndGrid(group, 3, CaptionHeight);
+            }
+            y += 14;
+            SliderRow("Pitch", 100, SurvivorIdentity.LowestPitch, SurvivorIdentity.HighestPitch, () => Identity.pitch, v => { Identity.pitch = v; voice.pitch = v / 100f; });
+            var sounds = Heading("Preview");
+            foreach (var sound in SurvivorIdentity.Choices.sounds)
+            {
+                var tile = Tile(sounds, sound.name, 3, CaptionHeight, () => false, () => Play(sound.id));
+                tile.Caption(sound.name);
+                marks.Add(() => tile.interactable = SurvivorIdentity.Clip(Identity.voice, sound.id));
+            }
+            EndGrid(sounds, 3, CaptionHeight);
+            y += 22;
+            Note("For grunts, breathing, coughs, pain and exertion. Pitch is saved now; previews need a recorded voice. Voice chat is not affected.");
+        }
+
+        void Play(string sound)
+        {
+            voice.Stop();
+            voice.clip = SurvivorIdentity.Clip(Identity.voice, sound); voice.pitch = Identity.pitch / 100f; voice.volume = ChannelVolume.Get(AudioChannel.Effects);
+            if (voice.clip) voice.Play();
+        }
+
+        /// <summary>The creator's fields are off-white, without the menu's amber.</summary>
+        static void Plain(InputField field)
+        {
+            field.caretColor = Theme.Text; field.selectionColor = new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, .3f);
+            field.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+            field.targetGraphic.color = Color.clear;
+            var visual = field.GetComponent<FieldVisual>(); visual.enabled = false; visual.line.color = new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, .4f);
+            foreach (var t in new[] { field.textComponent, (Text)field.placeholder }) t.rectTransform.offsetMin = new Vector2(2, t.rectTransform.offsetMin.y);
+        }
+
+        void NameSection(Section s)
         {
             Heading(s.title);
             nameField = UIFactory.LargeField(content, "Name", "Name your survivor", NameLength, new Vector2(0, -y), new Vector2(Column, 58), Theme.Navigation, 28);
-            nameField.caretColor = Theme.Text; nameField.selectionColor = new Color(Theme.Text.r, Theme.Text.g, Theme.Text.b, .3f);
-            nameField.navigation = new Navigation { mode = Navigation.Mode.Automatic };
+            Plain(nameField);
             nameField.onValidateInput = (text, at, c) => char.IsControl(c) || c == '<' || c == '>' ? '\0' : c; // names are drawn as rich text elsewhere
             nameField.SetTextWithoutNotify(Name);
             nameField.onValueChanged.AddListener(v => { Name = v; problem.text = ""; });
@@ -346,7 +506,13 @@ namespace Primal
         {
             string why = NameProblem(Name, id, SurvivorStore.All);
             if (why == null) return true;
-            if (!nameField) Open(Array.Find(Pages.pages, p => Array.Exists(p.sections, s => s.kind == "name")));
+            if (!nameField)
+            {
+                bool Named(Tab t) => Array.Exists(t.sections, s => s.kind == "name");
+                var page = Array.Find(Pages.pages, p => Array.Exists(p.tabs, Named));
+                if (Current != page) Open(page);
+                Show(Array.Find(page.tabs, Named));
+            }
             problem.text = why;
             Nav.Select(nameField.gameObject);
             return false;
@@ -382,6 +548,33 @@ namespace Primal
             var b = RectTransformUtility.CalculateRelativeRectTransformBounds(view, r);
             float dy = b.max.y > view.rect.yMax ? view.rect.yMax - b.max.y : b.min.y < view.rect.yMin ? view.rect.yMin - b.min.y : 0;
             if (dy != 0) content.anchoredPosition = new Vector2(0, Mathf.Clamp(content.anchoredPosition.y + dy, 0, Mathf.Max(0, content.rect.height - view.rect.height)));
+        }
+    }
+
+    /// <summary>The empty space around the survivor: dragging turns it all the way round, the wheel zooms, a double click resets both. Q and E turn too.</summary>
+    public sealed class SurvivorViewer : MonoBehaviour, IDragHandler, IScrollHandler, IPointerClickHandler
+    {
+        public event Action<float> Turned, Zoomed;
+        public event Action Reset;
+
+        public static SurvivorViewer Create(Transform parent)
+        {
+            var r = UIFactory.Stretch(parent, "Survivor Viewer");
+            r.offsetMin = new Vector2(-2000, -2000); r.offsetMax = new Vector2(2000, 2000); // pages may be scaled down to fit
+            r.gameObject.AddComponent<Image>().color = Color.clear;
+            return r.gameObject.AddComponent<SurvivorViewer>();
+        }
+
+        public void OnDrag(PointerEventData e) { if (e.button != PointerEventData.InputButton.Middle) Turned?.Invoke(-e.delta.x / Screen.height * 270); }
+        public void OnScroll(PointerEventData e) => Zoomed?.Invoke(Mathf.Clamp(e.scrollDelta.y, -3, 3));
+        public void OnPointerClick(PointerEventData e) { if (e.clickCount == 2 && !e.dragging) Reset?.Invoke(); }
+
+        void Update()
+        {
+            var on = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+            if (on && on.GetComponent<InputField>()) return;
+            float keys = (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
+            if (keys != 0) Turned?.Invoke(keys * 120 * Time.unscaledDeltaTime);
         }
     }
 }

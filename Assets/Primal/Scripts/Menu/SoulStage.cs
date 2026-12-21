@@ -52,9 +52,10 @@ namespace Primal
             public int slot;
             public CharacterAppearance wantedLook, shownLook; // skin, hair and shape: re-applied live without re-forming the body
             public OriginalSurvivorLook look;
-            // customization: eyes open, and how far the head has turned from the drifting pose to look into the camera
+            // customization: eyes open, how far the hanging body has turned to bring its face to the camera, the way towards
+            // the camera, and the player's own turn about the upright line
             public bool open;
-            public float portrait;
+            public float portrait, spin;
             public Vector3 viewer;
         }
 
@@ -84,10 +85,7 @@ namespace Primal
         bool debugOpen, focused, previewVacancy;
         const string IntensityKey = "Vestige.Unoccupied.Intensity", SpeedKey = "Vestige.Unoccupied.Speed";
         float instability = .72f, instabilitySpeed = 1;
-        public void FocusLocal(bool focus) { focused = focus; }
-        bool face;
-        /// <summary>While the local survivor is focused: frame the head instead of the whole body.</summary>
-        public void FocusFace(bool on) { face = on; }
+        public void FocusLocal(bool focus) { if (focused != focus) Recentre(); focused = focus; }
         static readonly string[] ColorNames = { "Blue", "Amber", "Green", "Violet", "Rose", "Custom" };
 
         public Camera Camera => cam;
@@ -448,17 +446,14 @@ namespace Primal
             body.pivot.position=s.root.position;
             var attitude = Attitudes[s.slot];
             body.pivot.rotation=Quaternion.Euler(attitude.x, body.yaw + attitude.y + Mathf.Sin(Time.unscaledTime*.21f+s.phase)*4f, attitude.z);
-            if (s.portrait>0 && body.look.Head(out var centre,out var facing,out var up,out _))
+            if (s.portrait>0 && body.look.Head(out _,out var facing,out var up,out _))
             {
-                // The head relative to the pivot, turned upright towards the viewer. Turning also moves the head, so aim again from there.
-                var back=Quaternion.Inverse(body.pivot.rotation);
-                var local=back*Quaternion.LookRotation(facing,up);
-                var offset=back*(centre-body.pivot.position);
-                var turned=body.pivot.rotation;
-                for (int i=0;i<3;i++)
-                    turned=Quaternion.LookRotation(s.viewer-body.pivot.position-turned*offset,Vector3.up)*Quaternion.Inverse(local);
+                // The whole limp body turns, never the neck; the head keeps some of its droop and loll.
+                var local=Quaternion.Inverse(body.pivot.rotation)*Quaternion.LookRotation(facing,up);
+                var turned=Quaternion.LookRotation(s.viewer,Vector3.up)*Quaternion.Euler(Droop,0,Loll)*Quaternion.Inverse(local);
                 body.pivot.rotation=Quaternion.Slerp(body.pivot.rotation,turned,Mathf.SmoothStep(0,1,s.portrait));
             }
+            body.pivot.rotation=Quaternion.AngleAxis(s.spin,Vector3.up)*body.pivot.rotation;
             var mat=s.manifest>=1 && body.surface==null && !body.look.Active ? body.bodyMat : body.forming;
             if (body.skin.sharedMaterial!=mat) body.skin.sharedMaterial=mat;
         }
@@ -563,12 +558,14 @@ namespace Primal
 
             float dt = Time.unscaledDeltaTime;
             var cameraTarget = new Vector3(0, 1.1f, -8f);
-            if (focused && lobby.Local != null && souls.TryGetValue(lobby.Local.id, out var local))
-                cameraTarget = FocusPosition(local);
+            closeness = Mathf.SmoothDamp(closeness, focused ? 1 : 0, ref approach, .4f, Mathf.Infinity, dt);
+            UpdateView(dt);
+            if (closeness > .0001f && lobby.Local != null && souls.TryGetValue(lobby.Local.id, out var local))
+                cameraTarget = Vector3.Lerp(cameraTarget, FocusPosition(local), closeness);
             if (solar != null && solar.Flight < 1)
                 solar.PlaceCamera(cam,cameraTarget);
             else
-                cam.transform.localPosition = Vector3.Lerp(cam.transform.localPosition, cameraTarget, 1 - Mathf.Exp(-dt * 3.5f));
+                cam.transform.localPosition = cameraTarget; // already eased; following exactly keeps the head in frame while it is turned
             if (Arriving && souls.TryGetValue(lobby.LocalId,out var incoming))
                 FlyIn(incoming,Contact-arrival);
             UpdateComposition(dt);
@@ -633,9 +630,11 @@ namespace Primal
                 s.root.localPosition = Vector3.Lerp(s.root.localPosition, s.target + bob, 1 - Mathf.Exp(-dt * 3f));
                 s.root.rotation = cam.transform.rotation; // billboards
                 bool inbound = Arriving && pair.Key == lobby.LocalId;
-                s.open = focused && pair.Key == lobby.LocalId;
-                s.portrait = Mathf.MoveTowards(s.portrait, s.open && face ? 1 : 0, dt / .7f);
-                s.viewer = cam.transform.position;
+                bool subject = focused && pair.Key == lobby.LocalId;
+                s.open = subject && eyes;
+                s.portrait = Mathf.MoveTowards(s.portrait, subject && region.face ? 1 : 0, dt / .9f);
+                s.spin = pair.Key == lobby.LocalId ? spin : 0;
+                s.viewer = towardsViewer;
                 if (inbound)
                 {
                     float merge = Mathf.Clamp01((Contact-arrival)/.54f);

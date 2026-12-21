@@ -148,14 +148,14 @@ namespace Primal
         {
             string key = id.m_SteamID.ToString();
             var kind = int.TryParse(character, out var c) && Enum.IsDefined(typeof(CharacterKind), c) ? (CharacterKind)c : CharacterKind.Caveman;
-            var saved = World?.Find(key); // returning survivors keep their saved character
+            // The look always comes from the player, never from the world's record: survivors belong to players and are edited here.
             return new LobbyMember
             {
                 id = key,
                 username = id == SteamUser.GetSteamID() ? SteamFriends.GetPersonaName() : SteamFriends.GetFriendPersonaName(id),
-                avatar = Avatar(id), character = saved?.character ?? kind, ready = isReady,
+                avatar = Avatar(id), character = kind, ready = isReady,
                 survivor = id == SteamUser.GetSteamID() ? PlayerPrefs.GetString("Primal.Survivor", "") : lobby.IsValid() ? SteamMatchmaking.GetLobbyMemberData(lobby, id, "survivor") : "",
-                appearance = saved?.appearance ?? (id == SteamUser.GetSteamID() ? CharacterAppearance.Preference : CharacterAppearance.FromWire(SteamMatchmaking.GetLobbyMemberData(lobby, id, "appearance"))),
+                appearance = id == SteamUser.GetSteamID() ? CharacterAppearance.Preference : CharacterAppearance.FromWire(SteamMatchmaking.GetLobbyMemberData(lobby, id, "appearance")),
             };
         }
 

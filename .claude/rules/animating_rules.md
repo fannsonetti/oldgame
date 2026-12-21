@@ -7,7 +7,7 @@ These rules apply to every animation in Primal, for people, animals and props, i
 - Use conventional baked keyframes built from intentional key poses. IK may place limbs and keep contacts (grips, planted feet), but the result is baked to keys. Spring-driven limbs, active ragdolls and procedural attacks are not allowed, including as fixes for a bad animation.
 - Before keying, write a phrase for each key pose that says what the whole body does. For example: "rear knee drives, hips open, chest lags, off arm pulls back".
 - Block the motion first with the main poses (ready, anticipation, strike/contact, follow-through, recovery). Add breakdowns only where the arc or the spacing needs them.
-- Base every motion on a real-world reference: footage of the movement or the existing reference photographs in `Modeling/Weapons/HANDLING.md`. Note the reference in the clip's spec.
+- Base every motion on a real-world reference: footage of the movement or the existing reference photographs in `Modeling/Gear/Weapons/HANDLING.md`. Note the reference in the clip's spec.
 
 ## 1. Joints: anatomically believable rotation
 
@@ -30,7 +30,7 @@ Elbows and knees are hinges: bend them only in their hinge plane and point them 
 
 The skin must bend like flesh, not fold like paper. A sharp crease, a spike, a pinched ring, or a joint that collapses toward the bone fails, even when the bone angles are legal.
 
-- **Topology:** a joint that bends past about 45° needs supporting edge rings on both sides of the joint ring, not one lone ring between long rigid spans. The elbows got this fix (`Modeling/Animations/joint_loops.py` → `add_elbow_loops`). Apply the same pattern to any joint that starts bending that far, such as the knees in a crouch.
+- **Topology:** a joint that bends past about 45° needs supporting edge rings on both sides of the joint ring, not one lone ring between long rigid spans. The elbows got this fix (`Modeling/Pipeline/Animations/joint_loops.py` → `add_elbow_loops`). Apply the same pattern to any joint that starts bending that far, such as the knees in a crouch.
 - **Weights:** use a gradient across the joint (for example 0.18 / 0.5 / 0.82) rather than a single 50/50 ring next to 100% rings.
 - **Twist placement:** forearm pronation belongs to `LowerArmTwist.<s>` and the hand. `LowerArm` is a pure hinge, so no twist reaches the elbow ring. A twisted 50/50 ring collapses (candy wrapper). Apply the same principle to any future twist: put it on the bone whose skin should twist.
 - **Check:** `check_clip2` reports `elbow_volume.<s>`, the smallest deformed/rest distance from an elbow-blend vertex to the arm bones. Keep it at 0.25 or above. Inspect a close-up of every joint bent past 90° on its inner side.
@@ -43,13 +43,13 @@ The skin must bend like flesh, not fold like paper. A sharp crease, a spike, a p
   - forearm/hand to the torso and head: ≥ 3 cm, except deliberate contact such as a hand on a haft
   - upper arm to forearm: the elbow stays below 145°. A folded arm is a failure, not a pose.
   - limbs to each other (arm through arm, leg through leg): no overlap
-- Run the automated checks (`Modeling/Animations/combat_rig.py` → `check_clip2`, or an equivalent for non-humanoid rigs) and fix every violation. Do not accept a failure because it lasts only a frame or two.
+- Run the automated checks (`Modeling/Pipeline/Animations/combat_rig.py` → `check_clip2`, or an equivalent for non-humanoid rigs) and fix every violation. Do not accept a failure because it lasts only a frame or two.
 - Watch for deformation: candy-wrapper twisting at the forearm or wrist, collapsing elbows and knees, and shoulders that pinch into the chest. When the mesh deforms badly, change the pose. Do not hide it.
 
 ## 3. Weapon grips and wrist alignment
 
 - Every held item attaches to the standard grip bones `Prop.R` / `Prop.L` (children of the hands). The weapon's grip is at the origin, length along +Y and working face +X in Unity (+Z length in Blender). Do not apply per-item rotation corrections inside a clip.
-- The grip frame includes the user's hand-fitted correction on the male rig (`GRIP_FIX_*` in `Modeling/Animations/combat_rig.py`). Preserve user corrections exactly and fold them into the shared standard. Never overwrite them.
+- The grip frame includes the user's hand-fitted correction on the male rig (`GRIP_FIX_*` in `Modeling/Pipeline/Animations/combat_rig.py`). Preserve user corrections exactly and fold them into the shared standard. Never overwrite them.
 - Hands close around the handle with the `Fingers` / `Thumb` bones. Do not stack that curl with the full `Fist` blend shape. The handle must not poke through the palm or float outside the fist on any frame.
 - For two-handed grips, both hands stay on the haft at constant spacing. Solve the support hand by IK to its grip point on every frame, so the weapon never stretches or slides through the hands.
 - Lead strikes with the forearm, wrist and weapon in line with the direction of travel: the palm or edge faces where the weapon is going. Do not break the wrist to steer the weapon.

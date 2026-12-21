@@ -1,0 +1,25 @@
+{
+  "temperaments": [
+    { "id": "neutral", "name": "Neutral" },
+    { "id": "confident", "name": "Confident" },
+    { "id": "aggressive", "name": "Aggressive" },
+    { "id": "cautious", "name": "Cautious" },
+    { "id": "relaxed", "name": "Relaxed" },
+    { "id": "stoic", "name": "Stoic" },
+    { "id": "energetic", "name": "Energetic" }
+  ],
+  "traitKinds": [
+    { "id": "advantage", "title": "Advantages" },
+    { "id": "disadvantage", "title": "Disadvantages" },
+    { "id": "condition", "title": "Conditions" }
+  ],
+  "traits": [],
+  "sounds": [
+    { "id": "grunt", "name": "Grunt" },
+    { "id": "breathing", "name": "Breathing" },
+    { "id": "cough", "name": "Cough" },
+    { "id": "pain", "name": "Pain" },
+    { "id": "exertion", "name": "Exertion" }
+  ],
+  "voices": []
+}

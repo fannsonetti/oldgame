@@ -16,35 +16,47 @@
     { "id": "age", "label": "Adult age", "min": 20, "max": 59, "normal": 34 }
   ],
   "pages": [
-    { "id": "body", "title": "Body", "icon": "Body", "face": false, "sections": [
-      { "kind": "sex", "title": "Sex", "columns": 2 },
-      { "kind": "presets", "title": "Body type", "columns": 3 },
-      { "kind": "proportions", "title": "Proportions" } ] },
-    { "id": "skin-color", "title": "Skin Color", "icon": "SkinColor", "face": false, "sections": [
-      { "kind": "swatches", "title": "Color", "palette": "skin", "slot": "skin-tone" },
-      { "kind": "tiles", "title": "Complexion", "category": "skins", "columns": 4 } ] },
-    { "id": "hair", "title": "Hair", "icon": "Hair", "face": true, "sections": [
-      { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "hair-tone" },
-      { "kind": "tiles", "title": "Style", "category": "hair", "columns": 4, "none": "Bald" } ] },
-    { "id": "facial-hair", "title": "Facial Hair", "icon": "FacialHair", "face": true, "sections": [
-      { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "beard-tone", "follow": "Match hair" },
-      { "kind": "tiles", "title": "Style", "category": "beards", "columns": 4, "none": "Clean shaven" } ] },
-    { "id": "eyes", "title": "Eyes", "icon": "Eyes", "face": true, "sections": [
-      { "kind": "swatches", "title": "Iris", "palette": "iris", "slot": "iris-tone" },
-      { "kind": "swatches", "title": "Whites", "palette": "sclera", "slot": "sclera-tone" },
-      { "kind": "tiles", "title": "Shape", "category": "eyes", "columns": 3 } ] },
-    { "id": "eyebrows", "title": "Eyebrows", "icon": "Eyebrows", "face": true, "sections": [
-      { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "brow-tone", "follow": "Match hair" },
-      { "kind": "tiles", "title": "Shape", "category": "brows", "columns": 3 } ] },
-    { "id": "nose", "title": "Nose", "icon": "Nose", "face": true, "sections": [
-      { "kind": "tiles", "title": "Shape", "category": "noses", "columns": 4 } ] },
-    { "id": "mouth", "title": "Mouth", "icon": "Mouth", "face": true, "sections": [
-      { "kind": "swatches", "title": "Lip color", "palette": "lip", "slot": "lip-tone" },
-      { "kind": "tiles", "title": "Shape", "category": "mouths", "columns": 3 } ] },
-    { "id": "facial-details", "title": "Facial Details", "icon": "FacialDetails", "face": true, "sections": [
-      { "kind": "tiles", "title": "Details", "category": "details", "columns": 4, "many": true },
-      { "kind": "swatches", "title": "Paint color", "palette": "paint", "slot": "paint-tone" } ] },
-    { "id": "identity", "title": "Identity", "icon": "Identity", "face": false, "sections": [
-      { "kind": "name", "title": "Name" } ] }
+    { "id": "body", "title": "Body", "icon": "Body", "tabs": [
+      { "focus": "body", "sections": [
+        { "kind": "sex", "title": "Sex", "columns": 2 },
+        { "kind": "presets", "title": "Body type", "columns": 3 },
+        { "kind": "proportions", "title": "Proportions" } ] } ] },
+    { "id": "skin", "title": "Skin", "icon": "SkinColor", "tabs": [
+      { "focus": "body", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "skin", "slot": "skin-tone" },
+        { "kind": "tiles", "title": "Complexion", "category": "skins", "columns": 3 } ] } ] },
+    { "id": "hair", "title": "Hair", "icon": "Hair", "tabs": [
+      { "focus": "hair", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "hair-tone" },
+        { "kind": "tiles", "title": "Style", "category": "hair", "columns": 3, "none": "Bald" } ] } ] },
+    { "id": "facial-hair", "title": "Facial Hair", "icon": "FacialHair", "tabs": [
+      { "focus": "jaw", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "beard-tone", "follow": "Match hair" },
+        { "kind": "tiles", "title": "Style", "category": "beards", "columns": 3, "none": "Clean shaven" } ] } ] },
+    { "id": "eyes-eyebrows", "title": "Eyes & Eyebrows", "icon": "Eyebrows", "tabs": [
+      { "title": "Eyes", "focus": "eyes", "eyes": true, "sections": [
+        { "kind": "swatches", "title": "Iris", "palette": "iris", "slot": "iris-tone" },
+        { "kind": "swatches", "title": "Whites", "palette": "sclera", "slot": "sclera-tone" },
+        { "kind": "tiles", "title": "Shape", "category": "eyes", "columns": 3 } ] },
+      { "title": "Eyebrows", "focus": "eyes", "sections": [
+        { "kind": "swatches", "title": "Color", "palette": "hair", "slot": "brow-tone", "follow": "Match hair" },
+        { "kind": "tiles", "title": "Shape", "category": "brows", "columns": 3 } ] } ] },
+    { "id": "nose-mouth", "title": "Nose & Mouth", "icon": "NoseMouth", "tabs": [
+      { "title": "Nose", "focus": "mouth", "sections": [
+        { "kind": "tiles", "title": "Shape", "category": "noses", "columns": 3 } ] },
+      { "title": "Mouth", "focus": "mouth", "sections": [
+        { "kind": "swatches", "title": "Lip color", "palette": "lip", "slot": "lip-tone" },
+        { "kind": "tiles", "title": "Shape", "category": "mouths", "columns": 3 } ] } ] },
+    { "id": "facial-details", "title": "Facial Details", "icon": "FacialDetails", "tabs": [
+      { "focus": "face", "sections": [
+        { "kind": "tiles", "title": "Details", "category": "details", "columns": 3, "many": true },
+        { "kind": "swatches", "title": "Paint color", "palette": "paint", "slot": "paint-tone" } ] } ] },
+    { "id": "identity", "title": "Identity", "icon": "Identity", "tabs": [
+      { "focus": "bust", "sections": [
+        { "kind": "name", "title": "Name" },
+        { "kind": "temperament", "title": "Temperament" },
+        { "kind": "biography", "title": "Biography" },
+        { "kind": "traits", "title": "Traits & Conditions" },
+        { "kind": "voice", "title": "Vocal Profile" } ] } ] }
   ]
 }

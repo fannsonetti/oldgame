@@ -22,7 +22,7 @@ namespace Primal.Gameplay
     internal static class DryingRack
     {
         public const int Hooks = 3;
-        // measured on the model (Modeling/Camp, drying_rack_c0..c3): the hooks' barbs, and the ridge pole over its cord turns
+        // measured on the model (Modeling/Places/Camp, drying_rack_c0..c3): the hooks' barbs, and the ridge pole over its cord turns
         public const float Step = .74f, Height = 1.665f, RidgeHeight = 1.835f, RidgeRadius = .062f;
         // the room one load has: clear of its neighbours and the posts, and of the foot rail (.39) below
         const float Width = .7f, Depth = .6f, Drop = 1.15f;

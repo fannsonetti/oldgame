@@ -20,6 +20,8 @@ namespace Primal
         Text nameLabel, launchLabel, planetLabel, confirmLabel;
         SaveData displayedWorld;
         SurvivorCreator creator;
+        SurvivorViewer viewer;
+        RectTransform viewHints;
         CanvasGroup partyControls;
         int index;               // 0..count-1 are survivors; count is New Survivor
         bool creating;           // a new survivor has been manifested and is being customized
@@ -62,13 +64,20 @@ namespace Primal
             partyControls = panel.GetComponent<CanvasGroup>();
             panel.GetComponent<LobbyPanel>().Init(menu, menu.lobby);
 
+            viewer = SurvivorViewer.Create(root); // behind the creator, which keeps its own pointer and wheel
+            viewer.Turned += degrees => { if (stage) stage.Turn(degrees); };
+            viewer.Zoomed += steps => { if (stage) stage.Zoom(steps); };
+            viewer.Reset += () => { if (stage) stage.Recentre(); };
             creator = SurvivorCreator.Create(root);
+            viewHints = UIFactory.KeyHints(root, ("DRAG", "Turn"), ("WHEEL", "Zoom"), ("DOUBLE CLICK", "Reset"));
+            viewHints.anchorMin = viewHints.anchorMax = viewHints.pivot = new Vector2(1, 0); viewHints.anchoredPosition = new Vector2(-72, 84);
             creator.Changed += PushDraft;
             creator.Turned += PageTurned;
             confirm = Link("Create Survivor", new Vector2(0, 0), new Vector2(0, .5f), new Vector2(SurvivorCreator.Left + 200, 78), Confirm);
             confirmLabel = confirm.GetComponentInChildren<Text>();
             cancel = Link("Cancel", new Vector2(0, 0), new Vector2(0, .5f), new Vector2(SurvivorCreator.Left - 33, 78), Cancel);
             ((RectTransform)cancel.transform).sizeDelta = new Vector2(150, 40);
+            viewer.gameObject.SetActive(false); viewHints.gameObject.SetActive(false);
             creator.gameObject.SetActive(false); confirm.gameObject.SetActive(false); cancel.gameObject.SetActive(false);
 
             foreach (var s in new Selectable[] { launch, create, edit, delete, deleteYes, deleteNo, prev, next, back }) navOrder.Add(s);
@@ -175,6 +184,7 @@ namespace Primal
             edit.gameObject.SetActive(browse && !onNew); delete.gameObject.SetActive(browse && !onNew);
             deleteYes.gameObject.SetActive(!customizing && confirmingDelete); deleteNo.gameObject.SetActive(!customizing && confirmingDelete);
             back.gameObject.SetActive(browse);
+            viewer.gameObject.SetActive(customizing); viewHints.gameObject.SetActive(customizing);
             creator.gameObject.SetActive(customizing); cancel.gameObject.SetActive(customizing);
             ShowConfirm(customizing);
             PlaceArrows();
@@ -184,11 +194,17 @@ namespace Primal
 
         // ------------------------------------------------------------------ the draft
         string ShownId => creating ? draftId : editingId;
-        void PushDraft() { if (Editing) menu.lobby.SetSurvivor(ShownId, creator.Kind, creator.Look); }
+        void PushDraft() { if (Editing) menu.lobby.SetSurvivor(ShownId, creator.Kind, creator.Finished); }
 
+        SurvivorCreator.Page framed;
         void PageTurned()
         {
-            if (stage) stage.FocusFace(creator.Current.face);
+            if (stage)
+            {
+                if (framed != creator.Current) stage.Recentre(); // turn and zoom belong to a page; its tabs share them
+                stage.Frame(creator.CurrentTab.focus, creator.CurrentTab.eyes);
+            }
+            framed = creator.Current;
             ShowConfirm(creator.gameObject.activeSelf);
         }
 
@@ -227,7 +243,8 @@ namespace Primal
             if (Editing || index >= Count) return;
             var s = SurvivorStore.All[index];
             editingId = s.id; beforeKind = s.character; beforeLook = s.appearance;
-            creator.Begin(s.name, s.character, s.appearance);
+            creator.Begin(s.name, s.character, s.appearance, s.identity);
+            PushDraft();
             Mode(true);
         }
 
@@ -247,13 +264,13 @@ namespace Primal
             if (!Editing || !creator.CheckName(ShownId)) return;
             if (creating)
             {
-                var saved = SurvivorStore.Add(creator.Kind, creator.Look, draftId, creator.Name); // same id as shown, so the body is not re-formed
+                var saved = SurvivorStore.Add(creator.Kind, creator.Finished, draftId, creator.Name, creator.Identity); // same id as shown, so the body is not re-formed
                 if (saved == null) { menu.ShowStatus("All eight survivor slots are in use."); return; }
                 EndEdit(); ShowEntry(SurvivorStore.IndexOf(saved));
             }
             else
             {
-                var saved = SurvivorStore.Update(editingId, creator.Name, creator.Kind, creator.Look);
+                var saved = SurvivorStore.Update(editingId, creator.Name, creator.Kind, creator.Finished, creator.Identity);
                 EndEdit(); ShowEntry(saved != null ? SurvivorStore.IndexOf(saved) : index);
             }
         }

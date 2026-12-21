@@ -9,7 +9,7 @@ namespace Primal.EditorTools
 {
     /// <summary>
     /// Builds per-body Legacy combat clips from Resources/Animations/Combat/Combat_{Male,Female}.fbx
-    /// (authored on the older Avg rigs in Modeling/Animations/Primal_CombatAnims.blend).
+    /// (authored on the older Avg rigs in Modeling/Pipeline/Animations/Primal_CombatAnims.blend).
     /// Each body keeps its own bone lengths and takes the authored bone rotations. What the authored pose touched is then
     /// solved again for the new proportions and baked: the feet on the ground, both hands on a two-handed haft, the hand at
     /// the mouth or cheek. Fingertips follow the knuckles (HandPose).
@@ -20,7 +20,7 @@ namespace Primal.EditorTools
         const string Root = "Assets/Primal/Resources/Animations/Combat";
         static readonly string[] Bodies = { "Male_Body_Avg", "Male_Body_Lean", "Male_Body_Stocky", "Female_Body_Avg", "Female_Body_Lean", "Female_Body_Broad" };
 
-        /// <summary>The exports: Combat_* holds everything on land, Swim_* the strokes and Dive_* the dive from land (both Modeling/Animations/clips_swim.py).</summary>
+        /// <summary>The exports: Combat_* holds everything on land, Swim_* the strokes and Dive_* the dive from land (both Modeling/Pipeline/Animations/clips_swim.py).</summary>
         static readonly string[] Sets = { "Combat", "Swim", "Dive" };
 
         [MenuItem("PRIMAL/Animation/Build Combat Clips")]

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Primal.EditorTools
 {
     /// <summary>
-    /// The wild horse (Tier III: a region per limb). Rebuilds the prefab from Modeling/Horse's rigged FBX (copied into
+    /// The wild horse (Tier III: a region per limb). Rebuilds the prefab from Modeling/Animals/Horse's rigged FBX (copied into
     /// Assets/Art/Wildlife/Horse); the species asset is made once, then tuned there. An FBX without Idle, Walk,
     /// Run and Death gives a prefab with no controller: such a horse must not spawn (population 0).
     /// </summary>

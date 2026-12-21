@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Primal.Gameplay
 {
     /// <summary>
-    /// How food looks: the carcass and pelt meshes (from Modeling/Camp, Resources/Items) in one model frame (+z toward
+    /// How food looks: the carcass and pelt meshes (from Modeling/Places/Camp, Resources/Items) in one model frame (+z toward
     /// the head, +y out of the back), and the per-vertex cooking colours. Rgb tints (singeing, drying, scorching); alpha
     /// is the meat atlas column (raw .. burnt, thirds), which Primal/PS1 Lit blends between when _Cooking is set.
     /// </summary>

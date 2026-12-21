@@ -8,7 +8,7 @@ namespace Primal.EditorTools
 {
     /// <summary>
     /// White-tailed deer (a region per limb, like the horse): does in small woodland herds ("Doe") and the stag ("Stag"),
-    /// alone or with a herd. Rebuilds prefabs and controllers from Modeling/Deer's rigged FBXs (copied into
+    /// alone or with a herd. Rebuilds prefabs and controllers from Modeling/Animals/Deer's rigged FBXs (copied into
     /// Assets/Art/Wildlife/Deer); species assets are made once, then tuned there.
     /// </summary>
     public static class DeerAssetBuilder

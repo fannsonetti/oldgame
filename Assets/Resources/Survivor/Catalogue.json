@@ -96,7 +96,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -105,7 +105,16 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "smooth",
+     "name": "Smooth",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -114,7 +123,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -123,7 +132,16 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "mottled",
+     "name": "Mottled",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     }
    ]
@@ -134,19 +152,55 @@
     {
      "id": "freckles",
      "name": "Freckles",
-     "group": "Skin",
+     "group": "Complexion",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
      "id": "sunburn",
      "name": "Sunburn",
-     "group": "Skin",
+     "group": "Complexion",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "rosy-cheeks",
+     "name": "Rosy cheeks",
+     "group": "Complexion",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "pockmarks",
+     "name": "Pockmarks",
+     "group": "Complexion",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "vitiligo",
+     "name": "Vitiligo patches",
+     "group": "Complexion",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "dirt",
+     "name": "Dirt",
+     "group": "Complexion",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -154,8 +208,8 @@
      "name": "Eye scar",
      "group": "Scars",
      "sexes": "MF",
-     "over": false,
-     "shell": false,
+     "over": true,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -164,7 +218,43 @@
      "group": "Scars",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "scar-nose",
+     "name": "Nose slash",
+     "group": "Scars",
+     "sexes": "MF",
+     "over": true,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "scar-lip",
+     "name": "Split lip",
+     "group": "Scars",
+     "sexes": "MF",
+     "over": true,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "claw-marks",
+     "name": "Claw marks",
+     "group": "Scars",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "scar-burn",
+     "name": "Burn",
+     "group": "Scars",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -173,7 +263,7 @@
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -182,7 +272,7 @@
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -191,7 +281,7 @@
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -200,7 +290,7 @@
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -209,7 +299,7 @@
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -218,16 +308,34 @@
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
-     "id": "paint-dots",
-     "name": "Dots",
+     "id": "paint-jaw",
+     "name": "Dipped jaw",
      "group": "Paint",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "paint-slash",
+     "name": "Eye slash",
+     "group": "Paint",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "paint-grin",
+     "name": "Grin lines",
+     "group": "Paint",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     }
    ]
@@ -241,7 +349,16 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": true,
+     "mesh": ""
+    },
+    {
+     "id": "shadow",
+     "name": "Shadow",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -250,34 +367,7 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
-     "mesh": ""
-    },
-    {
-     "id": "patchy",
-     "name": "Patchy",
-     "group": "Painted",
-     "sexes": "MF",
-     "over": false,
-     "shell": false,
-     "mesh": ""
-    },
-    {
-     "id": "moustache",
-     "name": "Moustache",
-     "group": "Painted",
-     "sexes": "MF",
-     "over": false,
-     "shell": false,
-     "mesh": ""
-    },
-    {
-     "id": "circle",
-     "name": "Circle beard",
-     "group": "Painted",
-     "sexes": "MF",
-     "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -286,7 +376,70 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "walrus",
+     "name": "Walrus moustache",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "goatee",
+     "name": "Goatee",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "friendly-chops",
+     "name": "Whiskers and moustache",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "jawline",
+     "name": "Jawline",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "toothbrush",
+     "name": "Toothbrush moustache",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "anchor",
+     "name": "Anchor",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "circle",
+     "name": "Circle beard",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -295,7 +448,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "beard-full"
     },
     {
@@ -304,7 +457,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "beard-long"
     },
     {
@@ -313,7 +466,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "beard-braided"
     },
     {
@@ -322,7 +475,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "beard-pointed"
     },
     {
@@ -331,8 +484,35 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "beard-bushy"
+    },
+    {
+     "id": "mutton-chops",
+     "name": "Mutton chops",
+     "group": "Modelled",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": "beard-mutton-chops"
+    },
+    {
+     "id": "dutch",
+     "name": "Dutch beard",
+     "group": "Modelled",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": "beard-dutch"
+    },
+    {
+     "id": "handlebar",
+     "name": "Handlebar moustache",
+     "group": "Modelled",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": "moustache-handlebar"
     },
     {
      "id": "drooping",
@@ -340,7 +520,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "moustache-drooping"
     }
    ]
@@ -354,7 +534,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -363,7 +543,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -372,7 +552,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -381,7 +561,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -390,7 +570,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -399,7 +579,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -408,7 +588,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -417,7 +597,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -426,7 +606,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -435,7 +615,25 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "full-lips",
+     "name": "Full lips",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "pursed",
+     "name": "Pursed",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     }
    ]
@@ -449,7 +647,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -458,7 +656,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -467,7 +665,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -476,7 +674,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -485,7 +683,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -494,7 +692,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -503,7 +701,25 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "broken",
+     "name": "Broken",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "bulb",
+     "name": "Round tip",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     }
    ]
@@ -517,7 +733,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -526,7 +742,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -535,7 +751,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -544,7 +760,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -553,7 +769,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -562,7 +778,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -571,7 +787,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -580,7 +796,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -589,7 +805,61 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "angry-slant-3x2",
+     "name": "Angry slant",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "sad-slant-3x2",
+     "name": "Sad slant",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "big-iris-2x2",
+     "name": "Big iris",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "tired-3x2",
+     "name": "Tired",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "glance-3x2",
+     "name": "Side glance",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "tall-2x3",
+     "name": "Tall",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     }
    ]
@@ -603,7 +873,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -612,7 +882,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -621,7 +891,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -630,7 +900,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -639,7 +909,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -648,7 +918,7 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -657,7 +927,25 @@
      "group": "",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "arched",
+     "name": "Arched",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "unibrow",
+     "name": "Unibrow",
+     "group": "",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     }
    ]
@@ -671,7 +959,7 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": true,
      "mesh": ""
     },
     {
@@ -680,7 +968,7 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": true,
      "mesh": ""
     },
     {
@@ -689,7 +977,7 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -698,7 +986,7 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -707,7 +995,7 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -716,7 +1004,52 @@
      "group": "Painted",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "tonsure",
+     "name": "Balding crown",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "mohawk-flat",
+     "name": "Mohawk strip",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "short-curls",
+     "name": "Short curls",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "cornrows",
+     "name": "Cornrows",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": ""
+    },
+    {
+     "id": "fade",
+     "name": "Fade",
+     "group": "Painted",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
      "mesh": ""
     },
     {
@@ -725,7 +1058,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": true,
+     "nape": true,
      "mesh": "original-long"
     },
     {
@@ -734,7 +1067,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "long-straight"
     },
     {
@@ -743,7 +1076,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "bob"
     },
     {
@@ -752,7 +1085,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "ponytail"
     },
     {
@@ -761,7 +1094,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "topknot"
     },
     {
@@ -770,7 +1103,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "low-bun"
     },
     {
@@ -779,7 +1112,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "back-braid"
     },
     {
@@ -788,7 +1121,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "twin-braids"
     },
     {
@@ -797,7 +1130,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "mohawk"
     },
     {
@@ -806,7 +1139,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "shaggy"
     },
     {
@@ -815,7 +1148,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "swept-back"
     },
     {
@@ -824,7 +1157,7 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "afro"
     },
     {
@@ -833,8 +1166,26 @@
      "group": "Modelled",
      "sexes": "MF",
      "over": false,
-     "shell": false,
+     "nape": false,
      "mesh": "locs"
+    },
+    {
+     "id": "crown-braid",
+     "name": "Crown braid",
+     "group": "Modelled",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": "crown-braid"
+    },
+    {
+     "id": "side-swept",
+     "name": "Side-swept long",
+     "group": "Modelled",
+     "sexes": "MF",
+     "over": false,
+     "nape": false,
+     "mesh": "side-swept"
     }
    ]
   }

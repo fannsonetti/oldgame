@@ -108,7 +108,7 @@ namespace Primal.Gameplay
                 about = "Quilted trousers under steel thigh plates, knee cops and shin plates. Heavy and stiff." },
             new Info { name = "Heavy assault boots", maxStack = 1, tint = new Color(.3f, .22f, .15f), kind = "Clothing", wear = Wear.Feet,
                 about = "Thick-soled leather boots with steel toe caps and shin plates." },
-            // Age I modelled sets (Modeling/Clothing): woven fibre and thatch, hide, carved wood, fur. Stats in AgeIClothing.
+            // Age I modelled sets (Modeling/Gear/Clothing): woven fibre and thatch, hide, carved wood, fur. Stats in AgeIClothing.
             new Info { name = "Woven grass top", maxStack = 1, tint = new Color(.62f, .6f, .36f), kind = "Clothing", wear = Wear.Torso,
                 about = "A sleeveless wrap of rough plant weave, held up by braided cords over the shoulders. Cool and light; it takes the sting out of a glancing blow." },
             new Info { name = "Thatch skirt", maxStack = 1, tint = new Color(.66f, .6f, .34f), kind = "Clothing", wear = Wear.Legs,

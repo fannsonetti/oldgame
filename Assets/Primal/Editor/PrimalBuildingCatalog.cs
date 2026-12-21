@@ -152,7 +152,7 @@ namespace Primal.EditorTools
             d.id = id; d.name = id; d.displayName = name; d.description = about; d.category = category; d.order = order;
             d.maxHealth = health; d.parts = new List<BuildPart>(parts).ToArray();
             d.sockets = sockets == null ? new BuildSocket[0] : new List<BuildSocket>(sockets).ToArray();
-            // the modelled piece, when Modeling/Camp has exported one (Camp/<id>_PS1, one <id>_c<N> child per component)
+            // the modelled piece, when Modeling/Places/Camp has exported one (Camp/<id>_PS1, one <id>_c<N> child per component)
             if (File.Exists("Assets/Primal/Resources/Camp/" + id + "_PS1.fbx"))
             {
                 d.model = "Camp/" + id + "_PS1";
@@ -348,7 +348,7 @@ namespace Primal.EditorTools
                 new[] { Box(V(0, .11f, 0), V(1.04f, .2f, 2.0f), LogTint, ItemId.Stick, 4), Box(V(0, .29f, 0), V(1.0f, .16f, 1.88f), ThatchTint, ItemId.Thatch, 8) }, null);
             bed.maxSlope = 15; bed.maxGap = .2f; bed.insulation = .4f; bed.sleepQuality = .85f; bed.model = "Camp/bed_PS1"; bed.modelTexture = "Camp/camp_tex"; yield return bed;
 
-            // the drying rack (Modeling/Camp, drying_rack_c0..c3): crossed posts at each end, the ridge pole in their forks, the bars and
+            // the drying rack (Modeling/Places/Camp, drying_rack_c0..c3): crossed posts at each end, the ridge pole in their forks, the bars and
             // foot rail that brace them, then the hooks. The hooks stay last and under 2 m: a longer last component takes another
             // blow, and racks finished in older saves would come back loose. Hook positions are in DryingRack.
             BuildPart Rod(Vector3 from, Vector3 to, float girth, Color col, int sticks = 0)
@@ -376,7 +376,7 @@ namespace Primal.EditorTools
             var drying = Def("drying_rack", "Drying rack", "Hang fresh meat and pelts on its three hooks to air-dry.", BuildCategory.Camp, 3, 120, rackParts, null);
             drying.maxSlope = 15; drying.maxGap = .2f; drying.research = "hide_curing"; yield return drying;
 
-            // the shelved frame (Modeling/Camp, storage_rack_c0..c3): four leaning posts, then a shelf each. Shelves and clearances
+            // the shelved frame (Modeling/Places/Camp, storage_rack_c0..c3): four leaning posts, then a shelf each. Shelves and clearances
             // for what lies on them are the asset's `bay`.
             float postLean = Mathf.Atan2(.1f, 1.62f) * Mathf.Rad2Deg;
             var shelfParts = new List<BuildPart>();
@@ -390,7 +390,7 @@ namespace Primal.EditorTools
             var rack = Def("storage_rack", "Storage rack", "Lay logs and carcasses on its shelves, as many as will fit.", BuildCategory.Camp, 11, 150, shelfParts, null);
             rack.maxSlope = 15; rack.maxGap = .2f; rack.research = "storage_rack"; yield return rack;
 
-            // the log holder (Modeling/Camp, log_holder_c0..c5): two sleepers, four bearers across them, a row of stakes driven in
+            // the log holder (Modeling/Places/Camp, log_holder_c0..c5): two sleepers, four bearers across them, a row of stakes driven in
             // along each side, a rail lashed outside each row, the lashings. Logs lie along x on the bearers (LogHolder, `bay`).
             var holderParts = new List<BuildPart> { Box(V(0, .075f, -.66f), V(1.84f, .15f, .17f), LogTint, ItemId.Log, 1), Box(V(0, .075f, .66f), V(1.84f, .15f, .17f), LogTint, ItemId.Log, 1) };
             float[] stakeX = { -.72f, -.2f, .2f, .72f };
@@ -438,7 +438,7 @@ namespace Primal.EditorTools
             var table = Def("butchering_table", "Butchering table", "A heavy board for cutting carcasses into joints and joints into portions.", BuildCategory.Camp, 6, 180, tableParts, null);
             table.maxSlope = 10; table.maxGap = .15f; table.model = "Camp/butchering_table_PS1"; table.modelTexture = "Items/items_tex"; yield return table;
 
-            // storage chest (Modeling/Camp/storage_chest.py): corner posts, the plank body, the lashings, then the lid, which
+            // storage chest (Modeling/Places/Camp/storage_chest.py): corner posts, the plank body, the lashings, then the lid, which
             // swings about its back edge (hinge) when someone opens the chest; the front faces the builder (-z)
             var chestParts = new List<BuildPart>();
             for (int i = 0; i < 4; i++) { var c = V(i % 2 == 0 ? -.47f : .47f, .25f, i < 2 ? -.27f : .27f); chestParts.Add(i == 0 ? Box(c, V(.1f, .5f, .1f), LogTint, ItemId.Wood, 2) : Join(c, V(.1f, .5f, .1f), LogTint)); }

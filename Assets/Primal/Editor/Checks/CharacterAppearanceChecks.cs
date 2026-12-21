@@ -43,8 +43,11 @@ namespace Primal.EditorTools
             CheckCreatorPages();
             CheckHeadAtlas();
             CheckNames();
+            CheckIdentity();
+            CheckEyelids();
+            CheckPreviews();
             CheckClothes();
-            Debug.Log("[Character variants] PASS: " + count + " appearance selections, customization parts, creator pages, head atlas, names, import settings, appearance codes, save roundtrip, bounds and legacy saves.");
+            Debug.Log("[Character variants] PASS: " + count + " appearance selections, customization parts, creator pages, head atlas, names, identity, eyelids, previews, import settings, appearance codes, save roundtrip, bounds and legacy saves.");
         }
         static void CheckParts()
         {
@@ -67,12 +70,18 @@ namespace Primal.EditorTools
             var pages = SurvivorCreator.Pages;
             var full = default(CharacterAppearance);
             Require(pages.pages.Select(p => p.id).Distinct().Count() == pages.pages.Length, "Page ids are unique");
-            Require(pages.pages.Count(p => p.sections.Any(s => s.kind == "name")) == 1, "One page holds the name");
+            Require(pages.pages.Select(p => p.title).SequenceEqual(new[] { "Body", "Skin", "Hair", "Facial Hair", "Eyes & Eyebrows", "Nose & Mouth", "Facial Details", "Identity" }), "The creator's categories");
+            Require(pages.pages.SelectMany(p => p.tabs).Count(t => t.sections.Any(s => s.kind == "name")) == 1, "One tab holds the name");
+            foreach (var category in SurvivorParts.Data.categories) Require(pages.pages.SelectMany(p => p.tabs).SelectMany(t => t.sections).Count(s => s.category == category.id) == 1, "Every category has one place: " + category.id);
+            foreach (var palette in SurvivorParts.Data.palettes) Require(pages.pages.SelectMany(p => p.tabs).SelectMany(t => t.sections).Any(s => s.palette == palette.id), "Every palette is offered: " + palette.id);
+            var tones = SurvivorCreator.SwatchesOf("skin");
+            Require(tones.Length == SurvivorParts.PaletteOf("skin").colours.Length && tones[0].id == "porcelain" && tones.Last().id == "ebony", "Skin runs from the lightest to the darkest");
             foreach (var page in pages.pages)
             {
                 var icon = Resources.Load<Texture2D>("Findings/Creator/" + page.icon);
                 Require(icon && icon.filterMode == FilterMode.Point, "Page icon: " + page.id);
-                foreach (var s in page.sections)
+                foreach (var tab in page.tabs) Require(SoulStage.Frames(tab.focus) && (page.tabs.Length == 1 || !string.IsNullOrEmpty(tab.title)), "Tab: " + page.id + " " + tab.title);
+                foreach (var s in page.tabs.SelectMany(t => t.sections))
                 {
                     if (s.kind == "swatches")
                     {
@@ -94,9 +103,6 @@ namespace Primal.EditorTools
                         {
                             if (!SurvivorParts.Offered(item, female)) continue;
                             Require(SurvivorParts.Find(female, s.category, item.id) != null, "Layer: " + s.category + "/" + item.id);
-                            var picture = SurvivorParts.Thumbnail(s.category, item.id, default, female);
-                            Require(picture && new Vector2Int(picture.width, picture.height) == SurvivorParts.ThumbnailSize(s.category, item.id, female), "Thumbnail: " + s.category + "/" + item.id);
-                            UnityEngine.Object.DestroyImmediate(picture);
                         }
                     }
                     full = full.With(s.category, s.many ? string.Join(",", category.items.Select(i => i.id)) : category.items.OrderBy(i => i.id.Length).Last().id);
@@ -135,6 +141,55 @@ namespace Primal.EditorTools
                     for (int i = 0; i < uv.Length; i++) Require((new Vector2(uv[i].x, uv[i].y * rows) - was[i]).sqrMagnitude < 1e-8f, "A survivor without parts keeps its UVs: " + kind);
                     look.Dress(new CharacterAppearance(2, 0, 0).With("skin-tone", SurvivorParts.PaletteOf("skin").colours[0].id));
                     Require(!renderer.sharedMesh.uv.SequenceEqual(uv), "A survivor with parts uses the head atlas: " + kind);
+
+                    // every modelled style sits on the head, and goes again with the next one
+                    var weights = source.boneWeights; int headBone = Array.FindIndex(renderer.bones, b => b.name == "Head");
+                    foreach (var (category, name) in new[] { ("hair", "Hair"), ("beards", "Beard") })
+                    {
+                        Transform Worn() => renderer.transform.Cast<Transform>().FirstOrDefault(t => t.name == name && t.gameObject.activeSelf);
+                        foreach (var item in SurvivorParts.CategoryOf(category).items)
+                        {
+                            var chosen = new CharacterAppearance(2, 0, 0).With("hair", SurvivorParts.None).With("beards", SurvivorParts.None).With(category, item.id);
+                            look.Dress(chosen);
+                            Require(Worn() == (item.mesh != ""), "Modelled styles have their shape: " + item.id + " " + kind);
+                            if (item.mesh == "") continue;
+                            Require(item.group == "Modelled", "Modelled styles are grouped as such: " + item.id);
+                            var shape = Worn().GetComponent<SkinnedMeshRenderer>().sharedMesh;
+                            var skull = renderer.sharedMesh.vertices.Where((v, i) => weights[i].weight0 > .9f && weights[i].boneIndex0 == headBone).Distinct().ToArray();
+                            Require(shape.vertices.Min(v => skull.Min(p => (p - v).magnitude)) < .03f, "The style touches the head: " + item.id + " " + kind);
+                            chosen.dHeight = 40; look.Dress(chosen);
+                            Require(shape == Worn().GetComponent<SkinnedMeshRenderer>().sharedMesh && shape.bounds.max.z > .8f * renderer.sharedMesh.bounds.max.z, "The style follows the body's shape: " + item.id + " " + kind);
+                        }
+                    }
+
+                    var inWorld = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Characters/Original/Original_" + (female ? "Female" : "Male"))); var worldPaint = new Material(renderer.sharedMaterial);
+                    try
+                    {
+                        var skinned = inWorld.AddComponent<OriginalSurvivorLook>(); var its = inWorld.GetComponentInChildren<SkinnedMeshRenderer>();
+                        skinned.Init(its, worldPaint, Resources.Load<Texture2D>("Characters/Original/Original_" + (female ? "Female" : "Male") + "_ClosedEyes"), kind, true);
+                        skinned.Dress(new CharacterAppearance(2, 0, 0).With("hair", "locs"));
+                        Require(its.transform.Find("Hair").GetComponent<SkinnedMeshRenderer>().sharedMesh.colors.All(c => c == Color.white), "The world shader tints by vertex colour: modelled hair must not be black: " + kind);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(inWorld); UnityEngine.Object.DestroyImmediate(worldPaint); }
+
+                    // every complexion reaches the body, not only the head
+                    Color32[] previous = null;
+                    foreach (var item in SurvivorParts.CategoryOf("skins").items)
+                    {
+                        Require(SurvivorParts.Find(female, "body", item.id)?.index.Length > 3000, "Complexion covers the body: " + item.id + " " + kind);
+                        var fresh = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Characters/Original/Original_" + (female ? "Female" : "Male")));
+                        var paint = new Material(renderer.sharedMaterial) { mainTexture = Resources.Load<Texture2D>("Characters/Original/Original_" + (female ? "Female" : "Male") + "_ClosedEyes") };
+                        try
+                        {
+                            var skinned = fresh.AddComponent<OriginalSurvivorLook>();
+                            skinned.Init(fresh.GetComponentInChildren<SkinnedMeshRenderer>(), paint, (Texture2D)paint.mainTexture, kind);
+                            skinned.Dress(new CharacterAppearance(2, 0, 0).With("skins", item.id));
+                            var now = ((Texture2D)paint.mainTexture).GetPixels32().Take(original.Length).ToArray();
+                            Require(previous == null || now.Where((c, i) => !c.Equals(previous[i])).Count() > 1000, "Complexions differ on the body: " + item.id + " " + kind);
+                            previous = now;
+                        }
+                        finally { UnityEngine.Object.DestroyImmediate(fresh); UnityEngine.Object.DestroyImmediate(paint); }
+                    }
                 }
                 finally { UnityEngine.Object.DestroyImmediate(body); UnityEngine.Object.DestroyImmediate(material); }
             }
@@ -147,6 +202,81 @@ namespace Primal.EditorTools
             Require(SurvivorCreator.NameProblem("ash ", "new", survivors) != null && SurvivorCreator.NameProblem("Ash", "b", survivors) != null, "Names are not shared");
             Require(SurvivorCreator.NameProblem("Ash", "a", survivors) == null && SurvivorCreator.NameProblem("", "b", survivors) == null, "A survivor may keep its own name");
             Require(SurvivorCreator.NameProblem("Fern", "new", survivors) == null, "A free name is accepted");
+        }
+
+        static void CheckIdentity()
+        {
+            var old = JsonUtility.FromJson<SurvivorProfile>("{\"id\":\"a\",\"name\":\"Old\"}").identity;
+            Require(old != null && old.temperament == "neutral" && old.biography == "" && old.traits.Count == 0 && old.voice == "" && old.pitch == 100, "Survivors saved before identities get a plain one");
+            var mine = new SurvivorIdentity { temperament = "stoic", biography = "Line one\nLine \"two\"", voice = "later-voice", pitch = 91 }; mine.traits.Add("later-trait");
+            var back = JsonUtility.FromJson<SurvivorProfile>(JsonUtility.ToJson(new SurvivorProfile { identity = mine })).identity;
+            Require(JsonUtility.ToJson(back) == JsonUtility.ToJson(mine), "Identities are saved whole, with ids this build does not know");
+            var copy = mine.Copy(); copy.traits.Clear();
+            Require(mine.traits.Count == 1, "A draft does not touch the saved identity");
+            Require(new SurvivorIdentity { pitch = 900, biography = new string('x', 5000) }.Copy() is SurvivorIdentity c && c.pitch == SurvivorIdentity.HighestPitch && c.biography.Length == SurvivorIdentity.BiographyLength, "Edited files stay within limits");
+            var choices = SurvivorIdentity.Choices;
+            Require(choices.temperaments.Select(t => t.name).SequenceEqual(new[] { "Neutral", "Confident", "Aggressive", "Cautious", "Relaxed", "Stoic", "Energetic" }), "Temperaments");
+            Require(choices.traits.Select(t => t.id).Distinct().Count() == choices.traits.Length && choices.traits.All(t => choices.traitKinds.Any(k => k.id == t.kind)), "Traits have unique ids and a known kind");
+            foreach (var v in choices.voices) foreach (var r in v.recordings) Require(choices.sounds.Any(s => s.id == r.sound) && Resources.Load<AudioClip>(r.clip), "Recording: " + v.id + "/" + r.sound);
+            Require(SurvivorIdentity.Clip("", "grunt") == null && SurvivorIdentity.Clip("nobody", "grunt") == null, "No voice, no sound");
+            var all = new[] { new SurvivorIdentity.Trait { id = "a", conflicts = new[] { "b" } }, new SurvivorIdentity.Trait { id = "b" }, new SurvivorIdentity.Trait { id = "c" } };
+            var chosen = new List<string>();
+            SurvivorIdentity.Toggle(chosen, "a", all); SurvivorIdentity.Toggle(chosen, "c", all); SurvivorIdentity.Toggle(chosen, "b", all);
+            Require(chosen.SequenceEqual(new[] { "c", "b" }), "A trait replaces what conflicts with it");
+            SurvivorIdentity.Toggle(chosen, "b", all); SurvivorIdentity.Toggle(chosen, "a", all); SurvivorIdentity.Toggle(chosen, "a", all);
+            Require(chosen.SequenceEqual(new[] { "c" }), "Choosing a trait again gives it up");
+        }
+
+        // Opening the eyes changes lid texels only, and closing them brings the same face back.
+        static void CheckEyelids()
+        {
+            foreach (var kind in new[] { CharacterKind.Caveman, CharacterKind.Cavewoman })
+            {
+                var body = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Characters/Original/Original_" + (kind == CharacterKind.Cavewoman ? "Female" : "Male"))); var renderer = body.GetComponentInChildren<SkinnedMeshRenderer>(); var paint = new Material(renderer.sharedMaterial);
+                try
+                {
+                    var look = body.AddComponent<OriginalSurvivorLook>();
+                    look.Init(renderer, paint, Resources.Load<Texture2D>("Characters/Original/Original_" + (kind == CharacterKind.Cavewoman ? "Female" : "Male") + "_ClosedEyes"), kind);
+                    foreach (var eye in SurvivorParts.CategoryOf("eyes").items)
+                    {
+                        Color32[] Now() => ((Texture2D)paint.mainTexture).GetPixels32();
+                        look.Dress(new CharacterAppearance(2, 0, 0).With("eyes", eye.id)); look.Settle();
+                        var shut = Now();
+                        look.SetOpen(true);
+                        Require(!look.Active, "Blinking has no resonance glow: " + eye.id);
+                        look.Settle(); var opened = Now();
+                        int moved = shut.Where((c, i) => !c.Equals(opened[i])).Count();
+                        Require(moved > 0 && moved <= 40, "Only the eyes open: " + eye.id + " " + kind + " " + moved);
+                        look.SetOpen(false); look.Settle();
+                        Require(Now().SequenceEqual(shut), "The eyes close again: " + eye.id + " " + kind);
+                    }
+                }
+                finally { UnityEngine.Object.DestroyImmediate(body); UnityEngine.Object.DestroyImmediate(paint); }
+            }
+        }
+
+        // Every choice has a picture of its own on a transparent background.
+        static void CheckPreviews()
+        {
+            var go = new GameObject("Preview check"); var previews = go.AddComponent<SurvivorPreviews>();
+            var picture = SurvivorPreviews.Picture(); var read = new Texture2D(picture.width, picture.height, TextureFormat.RGBA32, false);
+            try
+            {
+                foreach (var kind in new[] { CharacterKind.Caveman, CharacterKind.Cavewoman })
+                foreach (var category in SurvivorParts.Data.categories)
+                {
+                    var seen = new HashSet<string>();
+                    foreach (var item in category.items)
+                    {
+                        previews.Render(picture, category.id, item.id, new CharacterAppearance(2, 0, 0), kind);
+                        RenderTexture.active = picture; read.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0); RenderTexture.active = null;
+                        var pixels = read.GetPixels32();
+                        Require(pixels.Count(p => p.a > 200) > pixels.Length / 10, "Preview shows something: " + category.id + "/" + item.id + " " + kind);
+                        Require(seen.Add(Hash128.Compute(read.GetRawTextureData()).ToString()), "Preview differs from its neighbours: " + category.id + "/" + item.id + " " + kind);
+                    }
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(picture); UnityEngine.Object.DestroyImmediate(read); }
         }
 
         static void CheckClothes()

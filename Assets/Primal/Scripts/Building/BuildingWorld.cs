@@ -122,57 +122,10 @@ namespace Primal.Gameplay
                     if (Spawn(record, true) is var stood && stood) seeded.Add(stood);
                 }
                 Recompute();
-                SeedStarterCamp(save);
                 session?.MarkDirty();
             }
             // the scene's copies only show where things go: what stands in the world is the save's
             foreach (var old in FindObjectsOfType<AbandonedStructure>()) old.gameObject.SetActive(false);
-        }
-
-        const string StarterCampKey = "starter_camp";
-        // where a new world's survivors wake, in metres from the first arrival point (they stand in a row 6 m along x, facing +z)
-        /// <summary>The fire's spot relative to the first arrival point.</summary>
-        public static readonly Vector3 CampFire = new Vector3(3.4f, 0, 5.2f);
-        // Captured from the hand-edited Props in Assets/Scenes/MainMenu.unity, relative to the fire.
-        static readonly (string def, Vector3 at, Vector3 angles)[] Camp =
-        {
-            ("campfire", new Vector3(0, -.11f, 0), Vector3.zero),
-            ("lean_to", new Vector3(-2.060f, -.040f, 4.090f), new Vector3(0, 218.26f, 0)),
-            ("lean_to", new Vector3(-3.256f, -.040f, 2.135f), new Vector3(0, 43.43f, 0)),
-            ("bed", new Vector3(-2.283f, -.078f, 3.596f), new Vector3(.04f, 124.52f, .05f)),
-            ("bed", new Vector3(-2.842f, -.078f, 2.373f), new Vector3(0, 311.32f, 0)),
-            ("crafting_station", new Vector3(2.200f, -.017f, 2.319f), new Vector3(0, 235f, 0)),
-            ("drying_rack", new Vector3(2.245f, -.025f, 2.777f), new Vector3(0, 55.18f, 0)),
-        };
-
-        /// <summary>Lay out the menu camp once per new world. Worlds that already built are left alone.</summary>
-        void SeedStarterCamp(SaveData save)
-        {
-            if (save.seededStocks.Contains(StarterCampKey)) return;
-            save.seededStocks.Add(StarterCampKey);
-            if (save.buildings.Exists(b => !b.abandoned)) return;
-            var arrival = session && session.spawnPoints != null && session.spawnPoints.Length > 0 && session.spawnPoints[0] ? session.spawnPoints[0].position : Vector3.zero;
-            var land = World.Current;
-            Vector3 Ground(Vector3 offset) { var at = arrival + offset; if (land.GroundAt(at.x, at.z, out float y)) at.y = y + offset.y; return at; }
-            foreach (var (name, offset, angles) in Camp)
-            {
-                var def = BuildingDefinition.Find(name);
-                if (!def) continue;
-                uint id = save.nextBuilding++;
-                while (id == 0 || pieces.ContainsKey(id)) id = save.nextBuilding++;
-                var record = new BuildingRecord { id = id, def = def.id, position = Ground(CampFire + offset), rotation = Quaternion.Euler(angles), health = def.maxHealth, separateSpit = def.fuelled,
-                    placed = def.Components.Length, seated = def.Components.Length > 0 ? def.Components[def.Components.Length - 1].hits : 0 };
-                if (name == "drying_rack")
-                {
-                    var species = new[] { "Wolf", "Rabbit", "Sheep" };
-                    record.drying = new DryingLoad[species.Length];
-                    for (int i = 0; i < species.Length; i++)
-                        record.drying[i] = new DryingLoad { id = save.nextFood++, input = new ItemStack { item = ItemId.Pelt, count = 1, food = new FoodData { species = species[i], skinned = true } }, remaining = 1 };
-                }
-                save.buildings.Add(record);
-                var piece = SpawnSeeded(record);
-                if (piece) StarterFuel(piece);
-            }
         }
 
         internal BuildingPiece SpawnSeeded(BuildingRecord record) { var piece = Spawn(record, true); Recompute(); if (piece) seeded.Add(piece); return piece; }

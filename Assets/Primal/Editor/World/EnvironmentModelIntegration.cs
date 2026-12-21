@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace Primal.EditorTools
 {
     /// <summary>
-    /// Puts the Blender-modelled trees, stumps, rocks and the five notable oaks (Modeling/Environment) in the authored world without moving anything.
+    /// Puts the Blender-modelled trees, stumps, rocks and the five notable oaks (Modeling/World/Environment) in the authored world without moving anything.
     /// 1. <see cref="WritePrefabs"/>: every authored scatter prefab slot (World/ScatterPrefabs/Kind_N) is rewritten in place to the model
     ///    <see cref="EnvironmentModels"/> names for that slot. The root, its Transform and its ScatterAuthoringItem are kept, so every placed
     ///    instance keeps its position, scale, id and original position.
