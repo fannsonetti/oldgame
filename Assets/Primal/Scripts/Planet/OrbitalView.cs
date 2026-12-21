@@ -193,7 +193,7 @@ namespace Primal.Planet
             globe.Material.SetVector("_CloudSeed", new Vector4(
                 (float)GenNoise.Unit(seed, 0, 0) * 31f,
                 (float)GenNoise.Unit(seed, 1, 0) * 31f,
-                (float)GenNoise.Unit(seed, 2, 0) * 31f, 0));
+                (float)GenNoise.Unit(seed, 2, 0) * 31f, world.Plan.Settings.Overworld ? 6 : 0));
             var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere); ball.name = "Orbital Air"; Destroy(ball.GetComponent<Collider>()); ball.transform.SetParent(transform, false);
             airLook = new Material(Shader.Find("Primal/Orbital Atmosphere")) { name = "Orbital air" }; var r = ball.GetComponent<MeshRenderer>(); r.sharedMaterial = airLook; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             shell = ball.transform; ball.SetActive(false);

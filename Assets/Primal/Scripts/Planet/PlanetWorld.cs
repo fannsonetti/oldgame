@@ -156,6 +156,8 @@ namespace Primal.Planet
 
         internal Color32 Colour(byte paint, int salt) { var c = Biomes.All[paint].color * (.92f + .12f * (float)GenNoise.Unit(5, salt, paint)); c.a = 1; return c; }
 
+        static Color32 Solid(Color c) { c.a = 1; return c; }
+
         PlanetRegion NewRegion(double x, double z)
         {
             for (int k = 0; ; k++)
@@ -513,7 +515,7 @@ namespace Primal.Planet
                 for (int i = 0; i < n; i++)
                 {
                     double x = (i - half + .5) * c, z = (j - half + .5) * c; int cell = Plan.Index(ox + sign * x, oz + sign * z), k = j * n + i; double d = Math.Max(Math.Abs(x), Math.Abs(z));
-                    points[k] = new Vector3((float)x, (float)(Plan.Metres(cell) - (d < 120 ? 60 : 3)), (float)z); colours[k] = Colour(Plan.region[cell] == WorldPlan.SeaRegion ? (byte)Biomes.Sand : Plan.region[cell], k);
+                    points[k] = new Vector3((float)x, (float)(Plan.Metres(cell) - (d < 120 ? 60 : 3)), (float)z); colours[k] = Plan.Settings.Overworld && !Plan.IsSea(cell) ? Solid(Palette.Cell(Plan, cell)) : Colour(Plan.region[cell] == WorldPlan.SeaRegion ? (byte)Biomes.Sand : Plan.region[cell], k);
                 }
             for (int j = 1; j < n - 1; j++) for (int i = 1; i < n - 1; i++) { int k = j * n + i; normals[k] = new Vector3(points[k - 1].y - points[k + 1].y, 2 * c, points[k - n].y - points[k + n].y).normalized; }
             for (int k = 0; k < normals.Length; k++) if (normals[k] == Vector3.zero) normals[k] = Vector3.up; return (points, normals, colours);

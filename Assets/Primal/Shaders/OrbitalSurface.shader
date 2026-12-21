@@ -34,7 +34,7 @@ Shader "Primal/Orbital Surface"
             float4 _Look;                  // x: how far towards space (atmosphere rim), y: land is cut away inside this many metres (0: never), for the tiles
             float4 _Atmo;                  // the air's colour
             float4 _OrbitalSun;            // true sun direction, including when WorldSky uses moonlight on flat ground
-            float4 _CloudSeed;
+            float4 _CloudSeed;             // w: how much finer clouds get towards the poles, where only the coarse axes of the bands lie along the ground
             float4 _Tide[3];               // the tide as a form of the direction (Tides.Upload)
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float4 place : TEXCOORD0; float2 uv : TEXCOORD1; };
@@ -110,7 +110,7 @@ Shader "Primal/Orbital Surface"
                 float s, c;
                 sincos(angle, s, c);
                 p.xy = float2(c * p.x - s * p.y, s * p.x + c * p.y);
-                p *= float3(6, 6, 11);
+                p *= float3((6 + _CloudSeed.w * p.z * p.z).xx, 11);
                 p += _CloudSeed.xyz;
                 float front = CloudNoise(p * .46);
                 float cover = CloudNoise(p + front * 2.4) * .60

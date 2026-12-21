@@ -2,7 +2,8 @@ Shader "Vestige/Planetary Resonance"
 {
     Properties
     {
-        _MainTex ("Height, temperature, moisture, ice", 2D) = "gray" {}
+        _MainTex ("Height, temperature, moisture, ice; or colour and height", 2D) = "gray" {}
+        _Painted ("The map holds natural colours", Float) = 0
         _Previous ("Previous geography", 2D) = "gray" {}
         _PreviousSurvey ("Previous survey", 2D) = "gray" {}
         _SurveyReshaping ("Reshape survey", Float) = 0
@@ -24,7 +25,7 @@ Shader "Vestige/Planetary Resonance"
         #include "UnityCG.cginc"
         sampler2D _MainTex, _Fine, _Previous, _Survey, _PreviousSurvey;
         float _Reshaping, _Surveying, _SurveyReshaping;
-        float _FineBlend, _Coverage, _Disc;
+        float _FineBlend, _Coverage, _Disc, _Painted;
         // Perspective impostors use the same object-space normal and photosphere
         // as the sphere. A zero radius retains the menu's original vertex path.
         float3 centreOfBody() { return unity_ObjectToWorld._m03_m13_m23; }
@@ -160,18 +161,22 @@ Shader "Vestige/Planetary Resonance"
                 if (_Reshaping>0)
                     data=lerp(tex2Dlod(_Previous,float4(uv,0,mip)),data,smoothstep(-.08,.08,front));
                 float grain=field(q*8);
-                float h=lerp(field(q)-.51,data.r-.5,_Mapped);
-                float temp=lerp(1-abs(p.y),data.g,_Mapped);
-                float wet=lerp(.52,data.b,_Mapped);
+                // Painted maps (overworld planets, see Palette.cs) hold the land's own colours and need no climate. Until one
+                // arrives the stand-in planet has ragged ice, not a round cap.
+                float climate=_Mapped*(1-_Painted);
+                float h=lerp(field(q)-.51,lerp(data.r,data.a,_Painted)-.5,_Mapped);
+                float temp=lerp(1-abs(p.y)+_Painted*(1.1*field(q*.7)-.55),data.g,climate);
+                float wet=lerp(.52,data.b,climate);
                 float sea=1-smoothstep(-.003,.003,h);
                 float3 stone=lerp(float3(.29,.21,.13),float3(.56,.50,.39),grain);
                 float3 vegetation=lerp(float3(.58,.39,.20),float3(.065,.21,.115),smoothstep(.1,.66,wet));
                 float3 land=lerp(vegetation,stone,smoothstep(.08,.28,h+grain*.06));
                 float3 ocean=lerp(float3(.008,.045,.105),float3(.027,.26,.32),exp(min(0,h)*38));
                 float3 base=lerp(land,ocean,sea);
-                float snow=max(data.a*_Mapped,1-smoothstep(.08,.26,temp-.42*max(h,0)+.08*grain));
+                float snow=max(data.a*climate,1-smoothstep(.08,.26,temp-.42*max(h,0)+.08*grain));
                 base=lerp(base,float3(.82,.87,.9),snow);
                 base*=.8+.4*grain;
+                base=lerp(base,solarColor(data.rgb)*(.9+.2*grain),_Mapped*_Painted);
                 if (_Surveying>0)
                 {
                     base=tex2Dlod(_Survey,float4(uv,0,mip)).rgb;

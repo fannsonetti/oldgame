@@ -190,6 +190,11 @@ namespace Primal.Planet
                 for (int i = 0; i < b.tw; i++)
                 {
                     double x = c.x0 + (i + .5) * tx, z = c.z0 + (j + .5) * tz, hgt = ground.Height(x, z, out double wet);
+                    if (ground.Plan.Settings.Overworld)
+                    {
+                        double ex = ground.Height(x + 2, z, out _) - hgt, ez = ground.Height(x, z + 2, out _) - hgt;
+                        b.px[j * b.tw + i] = Palette.Place(ground, x, z, hgt, wet, Math.Sqrt(ex * ex + ez * ez) / 2); continue;
+                    }
                     int gx = (int)Math.Floor(x / 4), gz = (int)Math.Floor(z / 4), n = PlanetGround.Colours, salt = (gz % n) * n + gx % n + gx / n * 31 + gz / n * 17;
                     Color colour = world.Colour(ground.Paint(x, z, hgt, wet), salt);
                     if (hgt < 0 && double.IsNaN(wet)) colour = Color.Lerp(Color.Lerp(colour, water, .72f), new Color(.04f, .12f, .3f), Mathf.Clamp01((float)(-hgt / 60)) * .6f); // the sea over its floor
@@ -240,7 +245,13 @@ namespace Primal.Planet
 
                     var surfaceSample = SamplePlan(plan, x, z);
                     Color colour;
-                    if (sea)
+                    if (plan.Settings.Overworld)
+                    {
+                        double Top(int at) => Math.Max(samples[at].bed, double.IsNaN(samples[at].water) ? 0 : samples[at].water);
+                        double ex = (Top(k + 1) - Top(k - 1)) / (2 * tx), ez = (Top(k + stride) - Top(k - stride)) / (2 * tz);
+                        colour = Palette.Place(ground, x, z, sample.bed, sample.water, Math.Sqrt(ex * ex + ez * ez));
+                    }
+                    else if (sea)
                     {
                         float depth = (float)-sample.bed;
                         colour = Color.Lerp(new Color(.24f, .52f, .49f), new Color(.062f, .26f, .36f), Smooth(1, 46, depth));
@@ -263,7 +274,7 @@ namespace Primal.Planet
                         colour = Color.Lerp(colour, Biomes.All[Biomes.Sand].color, beach * .7f);
                     }
                     // Alpha is open ocean coverage. It is sampled per texel, independent of the mesh triangles.
-                    colour.a = sea ? 1 : 0;
+                    if (!plan.Settings.Overworld) colour.a = sea ? 1 : 0; // the palette fills it in, and dulls the shine of sea ice
                     b.px[index] = colour;
                     b.surfaceDetail[index] = new Color(normal.x * .5f + .5f, normal.y * .5f + .5f, normal.z * .5f + .5f, surfaceSample.humidity);
                 }
