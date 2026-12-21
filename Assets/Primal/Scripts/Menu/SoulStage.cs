@@ -450,9 +450,13 @@ namespace Primal
             body.pivot.rotation=Quaternion.Euler(attitude.x, body.yaw + attitude.y + Mathf.Sin(Time.unscaledTime*.21f+s.phase)*4f, attitude.z);
             if (s.portrait>0 && body.look.Head(out var centre,out var facing,out var up,out _))
             {
-                // The head relative to the pivot, turned upright towards the viewer.
-                var local=Quaternion.Inverse(body.pivot.rotation)*Quaternion.LookRotation(facing,up);
-                var turned=Quaternion.LookRotation(s.viewer-centre,Vector3.up)*Quaternion.Inverse(local);
+                // The head relative to the pivot, turned upright towards the viewer. Turning also moves the head, so aim again from there.
+                var back=Quaternion.Inverse(body.pivot.rotation);
+                var local=back*Quaternion.LookRotation(facing,up);
+                var offset=back*(centre-body.pivot.position);
+                var turned=body.pivot.rotation;
+                for (int i=0;i<3;i++)
+                    turned=Quaternion.LookRotation(s.viewer-body.pivot.position-turned*offset,Vector3.up)*Quaternion.Inverse(local);
                 body.pivot.rotation=Quaternion.Slerp(body.pivot.rotation,turned,Mathf.SmoothStep(0,1,s.portrait));
             }
             var mat=s.manifest>=1 && body.surface==null && !body.look.Active ? body.bodyMat : body.forming;

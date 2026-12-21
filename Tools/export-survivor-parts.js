@@ -86,12 +86,19 @@ function thumbnail(sex, cat, item, texels) {
 // ------------------------------------------------------------------ catalogue
 const previous = fs.existsSync(path.join(OUT, 'Catalogue.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'Catalogue.json'))) : { palettes: [] };
 const clean = s => s.replace(/\s*\(.*\)\s*$/, ''), slug = s => clean(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// The library numbers the body's vertices in its own order, so the head's are found in the game's mesh by position.
+const GAME = Object.fromEntries(['M', 'F'].map(s => [s, JSON.parse(fs.readFileSync(path.join(OUT, `../Adult${s === 'F' ? 'Female' : 'Male'}.json`))).points]));
+function gameVertex(sex, v) {
+  const at = models[SEXES[sex]].parts.Body.base.slice(v * 3, v * 3 + 3), all = GAME[sex];
+  for (let i = 0; i < all.length; i += 3) if (Math.hypot(...at.map((c, k) => c - all[i + k])) < 1e-4) return i / 3;
+  throw new Error(`head vertex ${v} of ${sex} is not in the game's mesh`);
+}
 const catalogue = { atlasWidth: AW, atlasHeight: AH, front: [FX, FY, FW, FH], thumb: THUMB, roles: ROLES, base: ROLES.flatMap(r => C.BASE[r]), heads: [], categories: [], palettes: [], aging: [] };
 const layers = {}, add = (key, texels) => { if (texels.length) layers[key] = texels; return texels.length > 0; };
 
 for (const sex in SEXES) {
   const tris = models[SEXES[sex]].parts.Body.tris.head;
-  catalogue.heads.push({ sex, eyeRow: F[sex].eye, points: tris.flatMap(t => t.slice(0, 3)), uv: tris.flatMap(t => t.slice(3, 9)),
+  catalogue.heads.push({ sex, eyeRow: F[sex].eye, points: tris.flatMap(t => t.slice(0, 3).map(v => gameVertex(sex, v))), uv: tris.flatMap(t => t.slice(3, 9)),
     defaults: Object.keys(CATEGORIES).map(id => ({ id, item: (lib[id].find(i => i.id === 'original-' + sex.toLowerCase()) || lib[id].find(i => i.map && lib.maps[i.map].frame === sex) || {}).id || '' })).filter(d => d.item) });
 }
 for (const id in CATEGORIES) {

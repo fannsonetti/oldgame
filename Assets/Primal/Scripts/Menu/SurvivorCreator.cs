@@ -64,6 +64,11 @@ namespace Primal
 
         void Build()
         {
+            // keeps the page readable where a close-up of the survivor reaches under it
+            var shade = UIFactory.Image(transform, "Shade", Color.black);
+            shade.sprite = UIFactory.Fade; shade.raycastTarget = false;
+            shade.rectTransform.anchorMin = shade.rectTransform.pivot = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0, 1);
+            shade.rectTransform.anchoredPosition = Vector2.zero; shade.rectTransform.sizeDelta = new Vector2(1000, 0);
             title = UIFactory.Label(transform, "", Theme.Navigation, 44, Theme.Text, TextAnchor.UpperLeft, 2);
             Place(title.rectTransform, Left, -58, Column, 60);
 
@@ -222,6 +227,7 @@ namespace Primal
                 var slider = UIFactory.Slider(content, p.label, p.normal, p.min, p.max, 1, null, v => Mathf.RoundToInt(v).ToString());
                 slider.EnableNumericEntry(p.normal, 1);
                 Place((RectTransform)slider.transform, -UIFactory.Inset, -y, UIFactory.ColumnWidth, UIFactory.RowHeight);
+                slider.valueText.rectTransform.anchoredPosition -= new Vector2(20, 0); // the shared row is wider than this column
                 y += UIFactory.RowHeight;
                 var visual = slider.GetComponent<RowVisual>();
                 visual.bar.gameObject.SetActive(false);
@@ -345,7 +351,7 @@ namespace Primal
         void Update()
         {
             var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-            var over = icons.Find(i => i.gameObject == selected);
+            var over = icons.Find(i => i.gameObject == selected && !i.chosen); // the open page already has its title
             if (tipBox.gameObject.activeSelf != (bool)over) tipBox.gameObject.SetActive(over);
             if (over)
             {
