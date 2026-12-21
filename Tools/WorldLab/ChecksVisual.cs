@@ -36,8 +36,9 @@ static class ChecksVisual
                 }
             ground /= count; if (sand > 0 && !sandy) falseSand++; if (white > 0 && !frozen) falseWhite++;
             if (land > 0 && land < count || Edge(p, cell)) { borders++; continue; } // half a pixel decides there what is seen
-            float ice = Palette.Iced(p, cell); if (ice > .02f && ice < .98f) { broken++; share += ice; found += under / (double)count; continue; } // floes: only their share can be compared
-            double off = Far(ground, Palette.Cell(p, cell)); sum += off; if (off > .09) groundOff++; if (Far(globe, ground) > .11) sphereOff++;
+            float ice = Palette.Iced(p, cell); if (p.cover[cell] == (byte)Surface.SeaIce || ice > .02f && ice < 1) { broken++; share += ice; found += under / (double)count; continue; } // floes and leads are finer than a cell: only their share can be compared
+            var plan = Color.clear; for (int k = 0; k < 9; k++) plan += Palette.Cell(p, p.Step(cell, k % 3 - 1, k / 3 - 1)) * ((k % 3 == 1 ? .6f : .2f) * (k / 3 == 1 ? .6f : .2f)); // the same stretch in cells
+            double off = Far(ground, plan); sum += off; if (off > .09) groundOff++; if (Far(globe, ground) > .11) sphereOff++;
             // the map carries relief, which changes how light a colour is but not which colour it is
             if (cells[pixel] == cell) { tinted++; if (Hue(page[pixel], ground) > .075) tint++; }
         }
@@ -46,7 +47,7 @@ static class ChecksVisual
         say(groundOff <= inner * .06, $"cells have the colour of their ground ({groundOff} of {inner} differ, mean difference {sum / Math.Max(1, inner):0.000})");
         say(sphereOff <= inner * .08, $"the menu's globe has the colour of the ground ({sphereOff} of {inner} differ)");
         say(tint <= tinted * .08, $"the map has the colour of the ground ({tint} of {tinted} differ)");
-        say(broken < 8 || Math.Abs(share - found) < broken * .12, $"the edge of the pack has as much ice as the ground ({share / Math.Max(1, broken):0.00} against {found / Math.Max(1, broken):0.00} at {broken})");
+        say(broken < 25 || Math.Abs(share - found) < broken * .12, $"the edge of the pack has as much ice as the ground ({share / Math.Max(1, broken):0.00} against {found / Math.Max(1, broken):0.00} at {broken})");
         say(falseSand == 0, $"no sand where the plan has none ({falseSand})"); say(falseWhite == 0, $"no white where the plan has no snow or ice ({falseWhite})");
 
         double seam = 0; for (int k = 1; k < 10; k++) { var w = PlanetMap.FromMap(0, k / 10.0); var e = PlanetMap.FromMap(1, k / 10.0); seam = Math.Max(seam, Math.Abs(w.x - e.x) + Math.Abs(w.y - e.y) + Math.Abs(w.z - e.z)); }

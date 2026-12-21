@@ -17,9 +17,7 @@ namespace Primal.WorldGen
         static Color C(float r, float g, float b) => new Color(r, g, b);
         static readonly Color Straw = C(.60f, .53f, .32f), Lush = C(.20f, .39f, .15f), Needles = C(.12f, .21f, .15f), Leaves = C(.15f, .28f, .11f), Jungle = C(.07f, .23f, .10f), Marsh = C(.27f, .32f, .19f);
         static readonly Color Shore = C(.21f, .41f, .44f), Tropic = C(.20f, .49f, .50f), Shelf = C(.11f, .28f, .36f), Deep = C(.045f, .125f, .21f), Fresh = C(.25f, .45f, .53f), FreshDeep = C(.12f, .29f, .41f);
-        static readonly Color Snow = C(.91f, .93f, .96f), Sheet = C(.84f, .90f, .95f), Glacier = C(.70f, .82f, .90f), ShelfIce = C(.77f, .87f, .93f), Pack = C(.83f, .88f, .91f), Slush = C(.50f, .64f, .70f), LakeIce = C(.66f, .77f, .83f), Ocean = C(.12f, .33f, .55f), Frost = C(.63f, .62f, .56f);
-        /// <summary>Temperature under which rivers and lakes freeze; keep equal to the ground's own (PlanetGround.cs).</summary>
-        const int Freezing = 52, Floe = 1501;
+        static readonly Color Snow = C(.91f, .93f, .96f), Sheet = C(.84f, .90f, .95f), Glacier = C(.70f, .82f, .90f), ShelfIce = C(.77f, .87f, .93f), Pack = C(.83f, .88f, .91f), Slush = C(.50f, .64f, .70f), LakeIce = C(.54f, .70f, .80f), Ocean = C(.12f, .33f, .55f), Frost = C(.63f, .62f, .56f);
         /// <summary>By <see cref="Rock"/>.</summary>
         static readonly Color[] Rocks = { C(.49f, .42f, .33f), C(.62f, .43f, .29f), C(.69f, .67f, .60f), C(.49f, .46f, .44f), C(.24f, .23f, .24f) };
 
@@ -77,30 +75,30 @@ namespace Primal.WorldGen
 
         static Color Water(double depth) => Color.Lerp(Fresh, FreshDeep, Smooth(0, 7, depth));
 
-        /// <summary>How much of a sea cell is under ice, 0..1. <see cref="PlanetGround.Frozen"/> breaks the edge of the pack into floes; this is their share.</summary>
-        public static float Iced(WorldPlan p, int i) => p.ice == null || !p.IsSea(i) ? 0 : p.cover != null && p.cover[i] == (byte)Surface.IceShelf ? 1 : Smooth(.14, .46, p.ice[i] / 255.0);
+        /// <summary>Whether pack ice or a shelf closes this sea cell. Under it <see cref="WorldPlan.ice"/> may still hold loose floes, which count as open water.</summary>
+        public static bool Closed(WorldPlan p, int i) => p.cover[i] == (byte)Surface.SeaIce || p.cover[i] == (byte)Surface.IceShelf;
 
-        static Color Ice(WorldPlan p, int i, double firm) => p.cover[i] == (byte)Surface.IceShelf ? ShelfIce : Color.Lerp(Slush, Pack, Smooth(0, .4, firm));
+        /// <summary>How white a sea cell looks, 0..1: all of a shelf, most of the pack, and a hint where floes drift.</summary>
+        public static float Iced(WorldPlan p, int i)
+        {
+            if (!p.IsSea(i) || p.cover[i] == (byte)Surface.IceShelf) return p.IsSea(i) ? 1 : 0;
+            float share = Smooth(.14, .46, p.ice[i] / 255.0); return Closed(p, i) ? .42f + .46f * share : .4f * share; // leads finer than a cell keep the pack from closing
+        }
+
+        static Color Ice(bool shelf, double firm) => shelf ? ShelfIce : Color.Lerp(Slush, Pack, Smooth(0, .4, firm));
 
         // ------------------------------------------------------------------ a whole cell
         /// <summary>A cell without the river that may cross it.</summary>
         static Color Ground(WorldPlan p, int i)
         {
-            if (p.IsSea(i)) { var sea = Sea(p, i, -p.Metres(i)); float ice = Floes(p, i); return ice > 0 ? Color.Lerp(sea, Ice(p, i, p.ice[i] / 255.0 - .25), ice) : sea; }
+            if (p.IsSea(i)) { var sea = Sea(p, i, -p.Metres(i)); float ice = Iced(p, i); return ice > 0 ? Color.Lerp(sea, Ice(p.cover[i] == (byte)Surface.IceShelf, p.ice[i] / 255.0 - .25), ice) : sea; }
             if (p.IsLake(i)) return Fluid(p, i);
             double dx = p.Metres(p.Step(i, 1, 0)) - p.Metres(p.Step(i, -1, 0)), dz = p.Metres(p.Step(i, 0, 1)) - p.Metres(p.Step(i, 0, -1));
             return Steep(Land(p, i, p.region[i], p.Metres(i)), p, i, Math.Sqrt(dx * dx + dz * dz) / (2 * WorldPlan.Cell));
         }
 
-        /// <summary>The same share as whole floes: open water and ice side by side instead of a haze, as the pack looks from above.</summary>
-        internal static float Floes(WorldPlan p, int i)
-        {
-            float share = Iced(p, i); if (share <= 0 || share >= 1) return share; double s = p.Globe / 85;
-            return Smooth(.42, .58, share + .8 * GenNoise.Fbm(GenNoise.Stream(p.Seed, Floe), p.dirX[i] * s, p.dirY[i] * s, p.dirZ[i] * s, 2));
-        }
-
         /// <summary>The lake or river of a cell.</summary>
-        internal static Color Fluid(WorldPlan p, int i) => p.cover[i] == (byte)Surface.FrozenWater || p.temperature[i] < Freezing ? LakeIce : Water((p.water[i] - p.height[i]) / (double)WorldPlan.Steps);
+        internal static Color Fluid(WorldPlan p, int i) => p.cover[i] == (byte)Surface.FrozenWater ? LakeIce : Water((p.water[i] - p.height[i]) / (double)WorldPlan.Steps);
 
         /// <summary>How strongly a river shows in a picture of 16 m cells, 0 to 1: its share of the cell, but never so little that the line is lost.</summary>
         internal static float Stream(WorldPlan p, int i) => p.river[i] == 0 ? 0 : .4f + .6f * Math.Min(1, p.river[i] / (float)WorldPlan.Cell);
@@ -119,8 +117,8 @@ namespace Primal.WorldGen
         /// <summary>The biome map's colour: one plain colour for each kind of land, sea and ice.</summary>
         public static Color Legend(WorldPlan p, int i)
         {
-            if (p.IsSea(i)) return Iced(p, i) >= .5f ? p.cover[i] == (byte)Surface.IceShelf ? ShelfIce : Pack : Color.Lerp(MarineRules.All[p.marine[i]].color, Ocean, .5f); // kelp and reefs must not read as land
-            if (p.water[i] != WorldPlan.Dry) return p.IsLake(i) || p.river[i] >= 6 ? Fluid(p, i) : Fresh;
+            if (p.IsSea(i)) return Closed(p, i) ? p.cover[i] == (byte)Surface.IceShelf ? ShelfIce : Pack : Color.Lerp(MarineRules.All[p.marine[i]].color, Ocean, .5f); // kelp and reefs must not read as land
+            if (p.water[i] != WorldPlan.Dry) return p.cover[i] == (byte)Surface.FrozenWater ? LakeIce : Fresh;
             return p.cover[i] == (byte)Surface.Glacier ? Glacier : p.cover[i] == (byte)Surface.IceSheet ? Sheet : Biomes.All[p.region[i]].color;
         }
 
@@ -135,7 +133,7 @@ namespace Primal.WorldGen
             var p = ground.Plan; int i = p.Index(x, z); bool fresh = water > bed;
             if (fresh || bed < 0 && double.IsNaN(water))
             {
-                float firm = ground.Frozen(x, z, water); if (firm > 0) return fresh ? With(LakeIce, 0) : With(Ice(p, i, firm), .6f);
+                float firm = ground.Frozen(x, z, water); if (firm > 0) return fresh ? With(LakeIce, 0) : With(Ice(firm > 1, firm), .6f);
                 return fresh ? With(Color.Lerp(Biomes.All[Biomes.Riverbed].color, Water(water - bed), Smooth(0, .8, water - bed)), 0) : With(Sea(p, i, -bed), 1);
             }
             double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5; int ix = (int)Math.Floor(gx), iz = (int)Math.Floor(gz); float u = (float)(gx - ix), v = (float)(gz - iz), all = 0, most = 0; var c = Color.clear;

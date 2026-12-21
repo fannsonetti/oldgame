@@ -169,7 +169,7 @@ namespace Primal.WorldGen
                         {
                             float w = (float)((1 - Math.Abs(i - gx) / reach) * (1 - Math.Abs(j - gz) / reach)); if (w <= 0) continue;
                             int c = p.At(i, j); var q = paint[c]; var part = new Vector4(q.r * w, q.g * w, q.b * w, w);
-                            if (p.IsSea(c)) { sea += part; seaTop += w * (float)p.Metres(c); ice += w * Palette.Floes(p, c); continue; }
+                            if (p.IsSea(c)) { sea += part; seaTop += w * (float)p.Metres(c); ice += w * (Palette.Closed(p, c) ? 1 : 0); continue; }
                             land += part; landTop += w * (float)p.Metres(c); float s = Palette.Stream(p, c) * Math.Min(1, 1.6f * w); if (s > stream) { stream = s; river = c; }
                         }
                     bool dry = land.w >= .42f * (land.w + sea.w); var sum = dry ? land : sea; Color colour = new Color(sum.x, sum.y, sum.z) / (255 * sum.w); float top = (dry ? landTop : seaTop) / sum.w;
