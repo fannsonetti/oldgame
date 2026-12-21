@@ -19,7 +19,7 @@ namespace Primal.WorldGen
                 new Skin(Biomes.DrySoil, .6f, s => Math.Max(s.soil, .8f * Spot.Ramp(.6f, .85f, s.broad))),
                 new Skin(Biomes.Grassland, .3f, s => s.edge * s.scrub),
             },
-            grassInterior = .18f, grassEdge = .24f, grassOpen = .27f, grassHeight = 1.25f,
+            grassInterior = .18f, grassEdge = .24f, grassOpen = .27f, grassHeight = 1.25f, grassTint = new UnityEngine.Color(.57f, .53f, .31f), // straw, as the ground shader paints savanna on overworlds
 
             plants = new[]
             {
