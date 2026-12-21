@@ -58,7 +58,14 @@ namespace Primal.Planet
             var clock = System.Diagnostics.Stopwatch.StartNew(); var save = SaveSystem.Current; bool saved = save != null && save.IsPlanet;
             WorldPlan plan;
             if (saved) plan = Prepare(save).Result; // the menu has usually made it already, and checked its land
-            else { var settings = WorldSettings.ProceduralPlanet(); settings.sizeKm2 = sizeKm2; plan = WorldGenerator.Build(seed, settings); }
+            else
+            {
+                var settings = WorldSettings.ProceduralPlanet(); settings.sizeKm2 = sizeKm2;
+#if UNITY_EDITOR
+                PlanetViewTrial.Choose(ref seed, ref settings);
+#endif
+                plan = WorldGenerator.Build(seed, settings);
+            }
             making = null; madeFor = null;
             if (saved && string.IsNullOrEmpty(save.land)) save.land = LandOf(plan);
 
