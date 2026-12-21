@@ -26,19 +26,6 @@ namespace Primal.Planet
             public readonly List<int> Lips = new List<int>();
         }
 
-        /// <summary>
-        /// Whether fresh water really stands or runs at a point of the tile's 4 m lattice. <see cref="Tile.Water"/> also gives a lake's level beyond its bank,
-        /// where the ground may fall away below it; nothing holds water there.
-        /// </summary>
-        public bool Held(Tile tile, int tx, int tz, int k)
-        {
-            if (float.IsNaN(tile.Water[k])) return false; if (tile.Streams[k].speed > 0) return true;
-            double gx = (tx * (double)PlanetSurface.Tile + k % WaterSamples * 4) / WorldPlan.Cell - .5, gz = (tz * (double)PlanetSurface.Tile + k / WaterSamples * 4) / WorldPlan.Cell - .5;
-            // the lake cell itself and the way up to the middle of its bank, that middle included
-            for (int z = (int)Math.Ceiling(gz) - 1; z <= (int)Math.Floor(gz) + 1; z++) for (int x = (int)Math.Ceiling(gx) - 1; x <= (int)Math.Floor(gx) + 1; x++) if (Plan.IsLake(Plan.At(x, z))) return true;
-            return false;
-        }
-
         /// <summary>How high the sea's ice stands out of the still sea: shelves tall, the pack low with ridges where floes were pressed together. An overworld's only.</summary>
         float Stand(double x, double z, float ice, double height)
         {
@@ -53,7 +40,7 @@ namespace Primal.Planet
         /// <param name="sea">The sea's ice, which rises and falls with the tide, or that of rivers and lakes.</param>
         public IceSheet Ice(Tile tile, int tx, int tz, bool turned, bool sea)
         {
-            const int n = WaterSamples; bool over2 = Plan.cover != null; double x0 = tx * (double)PlanetSurface.Tile, z0 = tz * (double)PlanetSurface.Tile;
+            const int n = WaterSamples; bool own = Plan.cover != null; double x0 = tx * (double)PlanetSurface.Tile, z0 = tz * (double)PlanetSurface.Tile;
             var sheet = new IceSheet(); var points = sheet.Points; var faces = sheet.Faces; var corners = new (Vector3 at, float ice, float ground, bool fresh, int k)[4]; var cut = new List<(Vector3 at, bool edge, int k)>(); float[] tops = null;
             for (int j = 0; j < n - 1; j++)
                 for (int i = 0; i < n - 1; i++)
@@ -63,18 +50,25 @@ namespace Primal.Planet
                         int ci = i + (k >= 2 ? 1 : 0), cj = j + (k == 1 || k == 2 ? 1 : 0), w = cj * n + ci, h = cj * 4 * Samples + ci * 4; // clockwise from above
                         if (turned) { w = n * n - 1 - w; h = Samples * Samples - 1 - h; }
                         bool fresh = !float.IsNaN(tile.Water[w]); float ice = tile.Ice[w];
-                        if (over2 && fresh && !Held(tile, tx, tz, w)) { fresh = false; ice = tile.Heights[h] < Washed ? Frozen(x0 + w % n * 4, z0 + w / n * 4, double.NaN) : -1; }
                         float level = fresh ? tile.Water[w] + Freeboard : Stand(x0 + w % n * 4, z0 + w / n * 4, ice, tile.Heights[h]); corners[k] = (new Vector3(ci * 4, level, cj * 4), ice, tile.Heights[h] - level, fresh, w);
                     }
                     // a river's level is known for a few metres beyond its water: carry it on under the bank, so the sheet runs into the ground there
-                    int wet = -1; for (int k = 0; k < 4; k++) if (corners[k].fresh) wet = k;
+                    int wet = -1; for (int k = 0; k < 4; k++) if (corners[k].fresh && (wet < 0 || !own || (corners[k].at.y, corners[k].ice).CompareTo((corners[wet].at.y, corners[wet].ice)) < 0)) wet = k; // the lowest, so that a half-turned tile picks the same
                     if (wet >= 0) for (int k = 0; k < 4; k++) if (!corners[k].fresh)
                     {
-                        float rise = corners[k].ground + corners[k].at.y - corners[wet].at.y; if (rise < (over2 ? -Hang : 0)) continue; // ground above the sheet
+                        float rise = corners[k].ground + corners[k].at.y - corners[wet].at.y; if (rise < (own ? -Hang : 0)) continue; // ground above the sheet
                         corners[k] = (new Vector3(corners[k].at.x, corners[wet].at.y, corners[k].at.z), corners[wet].ice, rise, true, corners[k].k);
                     }
                     bool any = false, over = false; foreach (var c in corners) { any |= c.ice > 0; over |= c.ground < (sea ? 1.5f : 0); }
-                    if (!any || !over || corners[0].fresh == sea || corners[0].fresh != corners[1].fresh || corners[1].fresh != corners[2].fresh || corners[2].fresh != corners[3].fresh) continue;
+                    over |= own && !sea && tile.Open(i, j, turned); // a creek may run between the corners
+                    bool mixed = corners[0].fresh != corners[1].fresh || corners[1].fresh != corners[2].fresh || corners[2].fresh != corners[3].fresh;
+                    if (mixed && own && sea)
+                    {
+                        // where a stream runs out under the sea's ice the two sheets are joined; anywhere else the fresh one ends on its bank
+                        bool mouth = false, dry = false; foreach (var c in corners) if (!c.fresh) { float h = c.ground + c.at.y; mouth |= h < 0; dry |= h >= Washed; } mixed = !mouth || dry;
+                    }
+                    else mixed |= corners[0].fresh == sea;
+                    if (!any || !over || mixed) continue;
                     cut.Clear();
                     for (int k = 0; k < 4; k++)
                     {
@@ -82,21 +76,50 @@ namespace Primal.Planet
                         if (a.ice > 0 == b.ice > 0) continue; var iced = a.ice > 0 ? a : b; var rim = Vector3.Lerp(a.at, b.at, a.ice / (a.ice - b.ice)); if (sea) rim.y = iced.at.y; cut.Add((rim, true, iced.k)); // a shelf ends in a wall
                     }
                     int first = points.Count; foreach (var c in cut) points.Add(c.at); for (int k = 2; k < cut.Count; k++) { faces.Add(first); faces.Add(first + k - 1); faces.Add(first + k); }
-                    if (over2)
+                    if (own)
                     {
-                        if (sea) tops ??= Tops(tile, tx, tz); var flat = cut.Count < 3 ? Vector3.up : Vector3.Cross(cut[1].at - cut[0].at, cut[2].at - cut[0].at).normalized;
+                        if (sea) tops ??= Tops(tile, tx, tz); var flat = Vector3.zero; for (int k = 2; k < cut.Count; k++) flat += Vector3.Cross(cut[k - 1].at - cut[0].at, cut[k].at - cut[0].at); flat = flat.normalized;
                         foreach (var c in cut) { sheet.Normals.Add(sea ? Lean(tops, c.k, turned) : flat.y > .1f ? flat : Vector3.up); sheet.Shelf.Add(sea ? Mathf.Clamp01(tile.Ice[c.k] - 1) : 0); }
                     }
                     for (int k = 0; k < cut.Count; k++)
                     {
                         var a = cut[k]; var b = cut[(k + 1) % cut.Count]; if (!a.edge || !b.edge || cut.Count < 3) continue;
-                        Vector3 under = a.at + Vector3.down * Lip, beside = b.at + Vector3.down * Lip; if (sea) under.y = beside.y = Freeboard - Lip;
-                        int at = points.Count; points.Add(a.at); points.Add(b.at); points.Add(under); points.Add(beside); sheet.Lips.Add(at);
-                        faces.Add(at); faces.Add(at + 2); faces.Add(at + 1); faces.Add(at + 1); faces.Add(at + 2); faces.Add(at + 3);
-                        if (over2) { var side = Vector3.Cross(under - a.at, b.at - a.at).normalized; for (int q = 0; q < 4; q++) { sheet.Normals.Add(side); sheet.Shelf.Add(sea ? Mathf.Clamp01(tile.Ice[a.k] - 1) : 0); } }
+                        Wall(sheet, a.at, b.at, sea, own, sea ? Mathf.Clamp01(tile.Ice[a.k] - 1) : 0);
                     }
                 }
-            return points.Count == 0 ? null : sheet;
+            if (points.Count == 0) return null; if (own) Close(sheet, tile, turned, sea); return sheet;
+        }
+
+        /// <summary>A side below an edge of the sheet, given in the order of the face it belongs to. At sea it goes down into the water.</summary>
+        static void Wall(IceSheet sheet, Vector3 a, Vector3 b, bool sea, bool own, float shelf)
+        {
+            Vector3 under = a + Vector3.down * Lip, beside = b + Vector3.down * Lip; if (sea) under.y = beside.y = Freeboard - Lip; var points = sheet.Points; var faces = sheet.Faces;
+            int at = points.Count; points.Add(a); points.Add(b); points.Add(under); points.Add(beside); sheet.Lips.Add(at);
+            faces.Add(at); faces.Add(at + 2); faces.Add(at + 1); faces.Add(at + 1); faces.Add(at + 2); faces.Add(at + 3);
+            if (own) { var side = Vector3.Cross(under - a, b - a).normalized; for (int q = 0; q < 4; q++) { sheet.Normals.Add(side); sheet.Shelf.Add(shelf); } }
+        }
+
+        /// <summary>
+        /// Gives a side to every edge that still stands over the ground, such as a shelf's beside the mouth of a stream, where squares are left out.
+        /// Edges on the tile's border are left to the neighbour, whose ice normally goes on from there.
+        /// </summary>
+        static void Close(IceSheet sheet, Tile tile, bool turned, bool sea)
+        {
+            static (int, int, int) Key(Vector3 v) => (Mathf.RoundToInt(v.x * 1000), Mathf.RoundToInt(v.y * 1000), Mathf.RoundToInt(v.z * 1000));
+            float Over(Vector3 v) { int h = Mathf.RoundToInt(v.z) * Samples + Mathf.RoundToInt(v.x); if (turned) h = Samples * Samples - 1 - h; return v.y - (sea ? Mathf.Max(tile.Heights[h], 0) : tile.Heights[h]); }
+            var edges = new Dictionary<((int, int, int), (int, int, int)), (int a, int b)>(); var points = sheet.Points; var faces = sheet.Faces;
+            for (int f = 0; f < faces.Count; f++)
+            {
+                int a = faces[f], b = faces[f % 3 == 2 ? f - 2 : f + 1]; var from = Key(points[a]); var to = Key(points[b]); if (from == to) continue;
+                if (!edges.Remove((to, from))) edges[(from, to)] = (a, b); // the faces on both sides run along a shared edge in opposite ways
+            }
+            var open = new List<(int a, int b)>(edges.Values); open.Sort(); const float end = PlanetSurface.Tile;
+            var lips = new HashSet<int>(); foreach (int l in sheet.Lips) for (int q = 0; q < 4; q++) lips.Add(l + q);
+            foreach (var (i, j) in open)
+            {
+                Vector3 a = points[i], b = points[j]; if (lips.Contains(i) || a.x == b.x && (a.x == 0 || a.x == end) || a.z == b.z && (a.z == 0 || a.z == end)) continue;
+                if (Over(a) > .15f || Over(b) > .15f || Over((a + b) / 2) > .15f) Wall(sheet, a, b, sea, true, sheet.Shelf[i]);
+            }
         }
 
         /// <summary>Heights of the sea's ice on the tile's 4 m lattice and one step beyond it on every side, so that slopes agree on both sides of a tile's edge. NaN where there is none.</summary>

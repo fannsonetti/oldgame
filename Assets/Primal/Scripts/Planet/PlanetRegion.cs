@@ -168,7 +168,7 @@ namespace Primal.Planet
             /// <summary>Hands the terrain its own maps; again after a move, since the water map lies at a world position.</summary>
             internal void Dress()
             {
-                if (dress == null) return; var p = Root.transform.position;
+                if (dress == null) return; var p = Root.transform.position; dress.SetFloat("_SnowCalm", world.Plan.Settings.Overworld ? 1 : 0); // PrimalGroundAlbedo: snow without the soil's grain
                 dress.SetVector("_PrimalWaterRect", level ? new Vector4(p.x, p.z, 1f / Tile, 1f / Tile) : Vector4.zero); terrain.SetSplatMaterialPropertyBlock(dress); DressMines();
             }
 
