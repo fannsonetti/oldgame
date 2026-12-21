@@ -33,8 +33,8 @@ namespace Primal.Planet
             if (ribs > 0) { double s = 0; for (int k = -1; k <= 1; k++) s += GenNoise.Gradient(rib, (px + k * ax) / 13, (py + k * ay) / 13, (pz + k * az) / 13); add += ribs * (.45 - Math.Abs(s)); }
             // The plan spreads a cliff over two or three cells. Pull its foot and its edge apart, so the face between them stands steeper.
             if (face > 0 && top - low > 1) { double t = GridTools.Clamp01((height - low) / (top - low)); add += Math.Max(-5, Math.Min(5, face * (GridTools.Smooth(.2, .8, t) - t) * (top - low))); }
-            // Ledges where harder beds come out of the slope, slightly tilted.
-            if (beds > 0) { double at = (height + add * .5 + 9 * GenNoise.Gradient(bed, px / 210, py / 210, pz / 210)) / Ledge, n = Math.Floor(at), t = at - n; add += beds * (.25 + GenNoise.Unit(bed, (int)n, 0)) * (GridTools.Smooth(.28, .8, t) - t) * Ledge; }
+            // Ledges where harder beds come out of the slope, slightly tilted, here and there along a slope.
+            if (beds > 0) { beds *= GridTools.Smooth(-.35, .3, GenNoise.Gradient(bed + 1, px / 38, py / 38, pz / 38)); double at = (height + add * .5 + 9 * GenNoise.Gradient(bed, px / 210, py / 210, pz / 210)) / Ledge, n = Math.Floor(at), t = at - n; add += beds * (.25 + GenNoise.Unit(bed, (int)n, 0)) * (GridTools.Smooth(.28, .8, t) - t) * Ledge; }
             return Math.Max(add, -height * .6);
         }
 
@@ -56,8 +56,8 @@ namespace Primal.Planet
                                 if (dx != 0 && dz != 0) continue; sx += (p.dirX[j] - p.dirX[i]) * (here - h); sy += (p.dirY[j] - p.dirY[i]) * (here - h); sz += (p.dirZ[j] - p.dirZ[i]) * (here - h);
                             }
                         double len = Math.Sqrt(sx * sx + sy * sy + sz * sz), rise = TerrainForms.Rise(p, i), steep = GridTools.Smooth(.3, .75, rise); int r = p.rock[i]; if (len > 0) len = 10 / len;
-                        // Ice buries all of it.
-                        double bare = p.cover[i] == (byte)Surface.IceSheet || p.cover[i] == (byte)Surface.Glacier || p.cover[i] == (byte)Surface.IceShelf ? .15 : 1;
+                        // Ice buries the rock, and wind smooths the ice.
+                        double bare = p.cover[i] == (byte)Surface.IceSheet || p.cover[i] == (byte)Surface.Glacier || p.cover[i] == (byte)Surface.IceShelf ? 0 : 1;
                         bool sand = r == (int)Rock.Sandstone, lime = r == (int)Rock.Limestone, basalt = r == (int)Rock.Basalt, granite = r == (int)Rock.Granite; var form = (Landform)p.landform[i];
                         all[i] = new Grain
                         {
@@ -65,7 +65,7 @@ namespace Primal.Planet
                             face = (float)(bare * GridTools.Smooth(.4, .8, rise) * (r == (int)Rock.Sediment ? .35 : granite ? .6 : 1)),
                             beds = (float)(bare * steep * (sand ? 1 : lime ? .8 : basalt ? .95 : granite ? .15 : 0)),
                             ribs = (float)(bare * steep * rugged * (granite ? 3 : basalt ? 1.8 : sand ? 1.7 : lime ? 2 : 2.4)),
-                            mounds = (float)(bare * (form == Landform.Plain || form == Landform.Floodplain || form == Landform.Delta ? .6 : form == Landform.Plateau ? .8 : 1.5 + .7 * steep) * (.5 + 1.1 * p.Settings.roughness / 100.0)),
+                            mounds = (float)(Math.Max(.12, bare) * (form == Landform.Plain || form == Landform.Floodplain || form == Landform.Delta ? .6 : form == Landform.Plateau ? .8 : 1.5 + .7 * steep) * (.5 + 1.1 * p.Settings.roughness / 100.0)),
                             hollows = (float)(lime ? bare * 1.7 * (1 - GridTools.Smooth(.12, .3, rise)) * GridTools.Smooth(4, 9, here) : 0),
                         };
                     }

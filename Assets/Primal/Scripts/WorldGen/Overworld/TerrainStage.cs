@@ -48,6 +48,7 @@ namespace Primal.WorldGen
                         double x = p.dirX[i] * globe, y = p.dirY[i] * globe, z = p.dirZ[i] * globe, d = p.ShoreMetres(i);
                         double N(int s, double wave, int layers) => GenNoise.Fbm(s, x / wave, y / wave, z / wave, layers);
                         if (p.lift[i] < 0) { h[i] = SeaFloor(N, d); continue; }
+                        double worn = 1 - .45 * Smooth(.75, .93, Math.Abs(p.dirZ[i])); // old ice has ground the poles down
                         double inland = Smooth(10, 190, d), heart = Smooth(0, 30, p.lift[i]), kind = N(country, wide, 2) + .12 * mountains * heart, calm = Smooth(.12, -.08, kind), high = Smooth(-.02, .28, kind);
 
                         // Ranges follow long lines inside belts. Along the line the crest rises to summits and sinks to passes.
@@ -70,21 +71,21 @@ namespace Primal.WorldGen
                         // Tables: irregular outlines, sheer in some places and a walkable ramp in others.
                         double gentle = Smooth(.06, .26, N(ramp, 260, 2)), firm = Math.Max(basalt, Math.Max(sand, .8 * lime)), edge = N(table, wide * .55, 4) + .1 * firm;
                         double top = Smooth(.09 - .15 * gentle, .12 + .13 * gentle, edge) * (.25 + .75 * firm) * (1 - calm * .75) * (1 - .8 * granite);
-                        v += inland * stand * top * (30 + 34 * N(tall, 600, 2));
+                        v += inland * stand * worn * top * (30 + 34 * N(tall, 600, 2));
                         // Hills of a few hundred metres, and long low ridge lines with saddles in them.
                         double roll = N(hill, 250, 2), back = Math.Max(0, 1 - Math.Abs(N(crest, 430, 3)) / .2);
-                        v += inland * relief * (1 - .8 * top) * ((3 + 22 * high * (1 - .4 * bedded)) * (roll + .25) + 34 * high * back * back * Clamp01(.5 + 1.6 * N(crest + 7, 330, 2)));
+                        v += inland * relief * (1 - .8 * top) * ((3 + 19 * high * (1 - .4 * bedded)) * (roll + .25) + 30 * high * back * back * Clamp01(.5 + 1.6 * N(crest + 7, 330, 2)));
                         // Scarps: a long gentle back that breaks off along a line.
                         double tilt = N(scarp, wide * .75, 4) + .02, face = .03 + .16 * gentle;
                         double cuesta = tilt < 0 ? Smooth(-.42, 0, tilt) : Smooth(face, 0, tilt);
-                        v += inland * stand * cuesta * cuesta * (.35 + .65 * bedded) * (1 - top) * (1 - .9 * calm) * (1 - Smooth(.1, .4, m)) * Math.Max(0, 34 + 46 * N(tall + 3, 420, 2));
+                        v += inland * stand * worn * cuesta * cuesta * (.35 + .65 * bedded) * (1 - top) * (1 - .9 * calm) * (1 - Smooth(.1, .4, m)) * Math.Max(0, 34 + 46 * N(tall + 3, 420, 2));
                         // Old granite stands in rounded domes.
                         if (granite > 0) { double b = Clamp01((N(dome, 175, 2) - .02) / .4); v += inland * granite * relief * 26 * b * (2 - b); }
                         // Foothills climb in steps before the slope to the crest.
-                        if (m > 0) v += peak * (.13 * Smooth(.02, .14, m + .12 * roll * (1 - m)) + .15 * Smooth(.24, .36, m + .14 * roll) + .72 * m * m) * (.8 + .75 * N(pass, 330, 3));
+                        if (m > 0) v += peak * worn * (.13 * Smooth(.02, .14, m + .12 * roll * (1 - m)) + .15 * Smooth(.24, .36, m + .14 * roll) + .72 * m * m) * (.8 + .75 * N(pass, 330, 3));
                         // Hard rock and high ground meet the sea in cliffs and headlands, the rest shelves gently.
                         double hard = .95 * granite + basalt + .85 * lime + .6 * sand, bold = Smooth(.1, .32, N(cliff, 520, 3) + .34 * hard - .06 + .25 * m - .2 * calm);
-                        v += bold * (7 + 12 * hard) * (.7 + .5 * rough) * Smooth(2, 24, d);
+                        v += bold * worn * (7 + 12 * hard) * (.7 + .5 * rough) * Smooth(2, 24, d);
                         h[i] = Math.Max(.5, v); soft[i] = (float)((1 + .55 * N(knoll + 5, 70, 1)) * (1.3 * loose + .95 * sand + .75 * lime + .62 * granite + .62 * basalt)); // patchy, so that streams bend
                         steps[i] = (float)((sand + .55 * lime + .9 * basalt) * Clamp01(.4 + rough) * Smooth(20, 90, d) * (1 - Smooth(.35, .6, m) * .6));
                     }
@@ -129,7 +130,7 @@ namespace Primal.WorldGen
 
             public void Finish(CancellationToken cancel)
             {
-                int bedding = S(Bedding), hollow = S(Hollow), country = S(Country);
+                int bedding = S(Bedding), hollow = S(Hollow);
                 Rows(p.Rows, cancel, row =>
                 {
                     for (int i = row * p.N; i < (row + 1) * p.N; i++)
@@ -145,8 +146,8 @@ namespace Primal.WorldGen
                                 v += steps[i] * (Smooth(.3, .82, t) - t) * thick * .85;
                             }
                             // Here and there a wide shallow bowl in the plains can hold a lake.
-                            double bowl = GenNoise.Fbm(hollow, x / 420, y / 420, z / 420, 2) - .36;
-                            if (bowl > 0 && p.rock[i] == (byte)Rock.Sediment) v -= Math.Min(6, bowl * 45) * Smooth(60, 160, p.ShoreMetres(i));
+                            double bowl = GenNoise.Fbm(hollow, x / 380, y / 380, z / 380, 2) - .27;
+                            if (bowl > 0 && v < 32) v -= Math.Min(6, bowl * 60) * Smooth(60, 160, p.ShoreMetres(i)) * Smooth(32, 22, v);
                             h[i] = Math.Max(.5, v);
                         }
                         p.height[i] = WorldPlan.Quantise(h[i]);
