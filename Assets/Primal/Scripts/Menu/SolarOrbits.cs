@@ -89,6 +89,8 @@ namespace Primal
             public float[] offsets, lunarOffsets;
             public int[] identities, sizes;
             public string[] maps;
+            /// <summary>1 where a map holds natural colours and height (overworld planets) instead of climate channels. Null from older hosts.</summary>
+            public int[] painted;
 
             public bool Valid()
             {
@@ -99,6 +101,7 @@ namespace Primal
                 if (lunarOffsets != null && lunarOffsets.Length != 0 && lunarOffsets.Length != n) return false;
                 if (lunarOffsets != null) foreach (float angle in lunarOffsets)
                     if (float.IsNaN(angle) || float.IsInfinity(angle)) return false;
+                if (painted != null && painted.Length != 0 && painted.Length != n) return false;
                 if (offsets != null && offsets.Length != 0 && offsets.Length != n) return false;
                 if (offsets != null) foreach (float angle in offsets)
                     if (float.IsNaN(angle) || float.IsInfinity(angle)) return false;
@@ -142,7 +145,7 @@ namespace Primal
             clock.Begin(save);
             var data = new SkyData {
                 occupied = index-first, epoch = Math.Max(menuTime,save.solarTime), start = clock.Day+clock.Phase,
-                lunarOffsets = new float[count], offsets = new float[count], identities = new int[count], sizes = new int[count], maps = new string[count]
+                lunarOffsets = new float[count], offsets = new float[count], identities = new int[count], sizes = new int[count], maps = new string[count], painted = new int[count]
             };
             for (int i=0;i<count;i++)
             {
@@ -151,6 +154,7 @@ namespace Primal
                 data.lunarOffsets[i] = i == data.occupied ? save.lunarRotation : s.lunarRotation;
                 data.offsets[i] = i == data.occupied ? save.solarRotation : s.solarRotation;
                 data.sizes[i] = s.world?.sizeKm2 ?? 0;
+                data.painted[i] = s.world != null && s.world.Overworld ? 1 : 0;
                 if (i != data.occupied) previews.TryGetValue(s.id,out data.maps[i]);
             }
             save.sky = data;
@@ -203,6 +207,7 @@ namespace Primal
                 var b = planets[i];
                 if (data.lunarOffsets?.Length == data.identities.Length) b.lunarOffset = data.lunarOffsets[i];
                 if (data.offsets?.Length == data.identities.Length) b.offset = data.offsets[i];
+                b.surface.SetFloat("_Painted",data.painted?.Length == data.identities.Length ? data.painted[i] : 0);
                 if (!string.IsNullOrEmpty(data.maps[i]))
                 {
                     b.map = new Texture2D(PreviewWidth,PreviewWidth/2,TextureFormat.RGBA32,true,true)
@@ -415,6 +420,7 @@ namespace Primal
             SetOrbit(b,slot);
             b.planet = BodyMesh(save.worldName,0,Next()*60,out b.surface);
             b.planet.localScale = Vector3.one*b.radius;
+            b.surface.SetFloat("_Painted",save.world != null && save.world.Overworld ? 1 : 0);
             var air = Child("Upper atmosphere");
             air.transform.SetParent(b.planet,false);
             air.transform.localScale = Vector3.one*1.09f;
@@ -546,18 +552,21 @@ namespace Primal
 
         internal static Color32[][] SampleDraft(WorldPlan world)
         {
-            var maps = new[] { new Color32[Width*Height], new Color32[Width*Height],
+            var maps = new[] { null, new Color32[Width*Height],
                 new Color32[Width*Height], new Color32[Width*Height] };
             Sample(world,Width,maps);
             return maps;
         }
 
-        // Store physical channels, not map colours. The shader lights the rotating sphere.
+        // Older planets store physical channels, from which the shader makes colours. Overworld planets store the
+        // colours of their map and globe (Palette.cs) with the height in alpha. The shader lights the rotating sphere.
         static (Color32[],int) Sample(WorldPlan world, int width=Width, Color32[][] maps=null)
         {
             int rows = width/2;
-            var pixels = maps == null ? new Color32[width*rows] : maps[0];
-            for (int y=0; y<rows; y++)
+            bool painted = world.Settings.Overworld;
+            var pixels = painted ? PlanetMap.Sphere(world,width) : new Color32[width*rows];
+            if (maps != null) maps[0] = pixels;
+            if (!painted || maps != null) Parallel.For(0,rows,y =>
             {
                 double lat = Math.PI*((y+.5)/rows-.5);
                 for (int x=0; x<width; x++)
@@ -566,13 +575,13 @@ namespace Primal
                     var p = world.Surface.Locate(Math.Cos(lon)*Math.Cos(lat),Math.Sin(lon)*Math.Cos(lat),Math.Sin(lat));
                     int i = world.Index(p.x,p.z);
                     int height = (int)Math.Round(128+world.Metres(i)*.44);
-                    pixels[y*width+x] = new Color32((byte)Math.Min(255,Math.Max(0,height)),
+                    if (!painted) pixels[y*width+x] = new Color32((byte)Math.Min(255,Math.Max(0,height)),
                         world.temperature[i],world.moisture[i],world.ice?[i] ?? 0);
                     if (maps != null)
                         for (int mode=1; mode<maps.Length; mode++)
                             maps[mode][y*width+x] = PlanPainter.Colour(world,i,(PreviewMode)mode);
                 }
-            }
+            });
             return (pixels,(int)Math.Round(world.SeaShare*100));
         }
 

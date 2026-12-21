@@ -117,6 +117,7 @@ namespace Primal.WorldGen
         {
             var cells = cellsOut = new int[places.Length]; double period = p.Surface.Period; var pixels = new Color32[places.Length];
             Parallel.For(0, height, y => { for (int k = y * width; k < (y + 1) * width; k++) cells[k] = light != null && light[k] < 0 ? -1 : p.Index(places[k].x * period, places[k].z * period); });
+            if (mode == PreviewMode.Natural && p.Settings.Overworld) { Natural(p, places, cells, pixels, width, height, wraps, metresPerPixel, light); return pixels; }
             Parallel.For(0, height, y =>
             {
                 double metres = metresPerPixel(y);
@@ -132,6 +133,64 @@ namespace Primal.WorldGen
                 }
             });
             return pixels;
+        }
+
+        /// <summary>The planet by longitude (columns, from 180 degrees west) and latitude (rows, from the south pole) for a picture that is lit elsewhere: natural
+        /// colours, and in alpha the height, over 128 on land and on ice, in steps of 2.3 m. Overworld planets only.</summary>
+        public static Color32[] Sphere(WorldPlan p, int width)
+        {
+            int rows = width / 2; (float, float)[] Places()
+            {
+                var made = new (float, float)[width * rows];
+                Parallel.For(0, rows, y => { double lat = Math.PI * ((y + .5) / rows - .5), c = Math.Cos(lat), s = Math.Sin(lat); for (int x = 0; x < width; x++) { double lon = 2 * Math.PI * ((x + .5) / width - .5); made[y * width + x] = Share(c * Math.Cos(lon), c * Math.Sin(lon), s); } });
+                return made;
+            }
+            var places = width > 512 ? Places() : maps.GetOrAdd(-width, _ => Places()); // the large one is drawn once for a landing: not worth keeping
+            var pixels = new Color32[places.Length]; Natural(p, places, null, pixels, width, rows, true, _ => Math.PI * p.Globe / rows, null); return pixels;
+        }
+
+        /// <summary>
+        /// Overworld planets from above. A pixel is the mean of the cells it covers, or a blend of the nearest ones where it is finer than a cell, so a small
+        /// picture neither flickers nor shows the grid. Land and sea are averaged apart, which keeps coasts sharp; rivers are laid over the mean, which keeps
+        /// them in one piece. Without <paramref name="cells"/> it makes a <see cref="Sphere"/>.
+        /// </summary>
+        static void Natural(WorldPlan p, (float x, float z)[] places, int[] cells, Color32[] pixels, int width, int height, bool wraps, Func<int, double> metresPerPixel, float[] light)
+        {
+            var paint = Palette.Cells(p); double period = p.Surface.Period; var tops = new float[places.Length];
+            Parallel.For(0, height, y =>
+            {
+                double reach = Math.Min(3, Math.Max(1, metresPerPixel(y) * .8 / WorldPlan.Cell)); // a metre on the globe is about .8 of a metre walked
+                for (int k = y * width; k < (y + 1) * width; k++)
+                {
+                    if (light != null && light[k] < 0) continue;
+                    double gx = places[k].x * period / WorldPlan.Cell - .5, gz = places[k].z * period / WorldPlan.Cell - .5; var land = default(Vector4); var sea = land; float landTop = 0, seaTop = 0, ice = 0, stream = 0; int river = -1;
+                    for (int j = (int)Math.Ceiling(gz - reach); j <= gz + reach; j++)
+                        for (int i = (int)Math.Ceiling(gx - reach); i <= gx + reach; i++)
+                        {
+                            float w = (float)((1 - Math.Abs(i - gx) / reach) * (1 - Math.Abs(j - gz) / reach)); if (w <= 0) continue;
+                            int c = p.At(i, j); var q = paint[c]; var part = new Vector4(q.r * w, q.g * w, q.b * w, w);
+                            if (p.IsSea(c)) { sea += part; seaTop += w * (float)p.Metres(c); ice += w * (Palette.Closed(p, c) ? 1 : 0); continue; }
+                            land += part; landTop += w * (float)p.Metres(c); float s = Palette.Stream(p, c) * Math.Min(1, 1.6f * w); if (s > stream) { stream = s; river = c; }
+                        }
+                    bool dry = land.w >= .42f * (land.w + sea.w); var sum = dry ? land : sea; Color colour = new Color(sum.x, sum.y, sum.z) / (255 * sum.w); float top = (dry ? landTop : seaTop) / sum.w;
+                    if (dry && river >= 0) colour = Color.Lerp(colour, Palette.Fluid(p, river), stream);
+                    tops[k] = dry ? top : 0; colour.a = 1;
+                    if (cells == null) { int level = (int)Math.Round(128 + top * .44); colour.a = (dry ? Math.Min(255, Math.Max(130, level)) : ice > .5f * sea.w ? 130 : Math.Min(126, Math.Max(0, level))) / 255f; }
+                    pixels[k] = colour;
+                }
+            });
+            if (cells == null) return;
+            Parallel.For(0, height, y =>
+            {
+                double metres = metresPerPixel(y);
+                for (int x = 0; x < width; x++)
+                {
+                    int k = y * width + x; if (cells[k] < 0) continue;
+                    float At(int ax, int ay) { ax = wraps ? (ax + width) % width : Math.Min(Math.Max(ax, 0), width - 1); int j = Math.Min(Math.Max(ay, 0), height - 1) * width + ax; return cells[j] < 0 ? tops[k] : tops[j]; }
+                    double rise = tops[k] <= 0 ? 0 : (At(x + 1, y) - At(x - 1, y) - At(x, y + 1) + At(x, y - 1)) / (2 * Math.Max(metres, WorldPlan.Cell)); // light from the north-west
+                    float l = (light != null ? light[k] : 1) * Mathf.Clamp(1 + (float)rise * .7f, .66f, 1.25f); Color c = pixels[k]; pixels[k] = new Color(c.r * l, c.g * l, c.b * l, 1);
+                }
+            });
         }
     }
 }
