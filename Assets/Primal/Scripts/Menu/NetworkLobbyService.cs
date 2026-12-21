@@ -163,7 +163,7 @@ namespace Primal
         }
 
         /// <summary>Who is here and as whom; an offer is only good while this is unchanged.</summary>
-        string Roster() => string.Join(",", Members.Select(m => m.id + ":" + (int)m.character + ":" + m.appearance.Code).OrderBy(s => s, StringComparer.Ordinal));
+        string Roster() => string.Join(",", Members.Select(m => m.id + ":" + (int)m.character + ":" + m.appearance.Wire).OrderBy(s => s, StringComparer.Ordinal));
 
         void SendWorld(string to, SaveData save, string[] party, int rev, bool live = false)
         {

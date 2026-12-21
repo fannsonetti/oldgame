@@ -15,7 +15,7 @@ namespace Primal
         /// <summary>PlayerPrefs switch for the offline test lobby (menu PRIMAL/Use Local Test Lobby).</summary>
         public const string LocalTestKey = "Primal.LocalTestLobby";
         // everyone testing with app 480 shares it, so a lobby must name this game and protocol
-        const string GameKey = "primal", Protocol = "7", HostKey = "host";
+        const string GameKey = "primal", Protocol = "8", HostKey = "host";
 
         readonly List<LobbyMember> members = new List<LobbyMember>();
         readonly Dictionary<ulong, Texture2D> avatars = new Dictionary<ulong, Texture2D>();
@@ -155,7 +155,7 @@ namespace Primal
                 username = id == SteamUser.GetSteamID() ? SteamFriends.GetPersonaName() : SteamFriends.GetFriendPersonaName(id),
                 avatar = Avatar(id), character = saved?.character ?? kind, ready = isReady,
                 survivor = id == SteamUser.GetSteamID() ? PlayerPrefs.GetString("Primal.Survivor", "") : lobby.IsValid() ? SteamMatchmaking.GetLobbyMemberData(lobby, id, "survivor") : "",
-                appearance = saved?.appearance ?? (id == SteamUser.GetSteamID() ? CharacterAppearance.Preference : CharacterAppearance.FromCode(int.TryParse(SteamMatchmaking.GetLobbyMemberData(lobby, id, "appearance"), out var code) ? code : 0)),
+                appearance = saved?.appearance ?? (id == SteamUser.GetSteamID() ? CharacterAppearance.Preference : CharacterAppearance.FromWire(SteamMatchmaking.GetLobbyMemberData(lobby, id, "appearance"))),
             };
         }
 
@@ -180,7 +180,7 @@ namespace Primal
                 SteamMatchmaking.SetLobbyMemberData(lobby, "character", PlayerPrefs.GetInt("Primal.Character", 0).ToString());
                 SteamMatchmaking.SetLobbyMemberData(lobby, "survivor", PlayerPrefs.GetString("Primal.Survivor", ""));
                 SteamMatchmaking.SetLobbyMemberData(lobby, "ready", ready ? "1" : "0");
-                SteamMatchmaking.SetLobbyMemberData(lobby, "appearance", CharacterAppearance.Preference.Code.ToString());
+                SteamMatchmaking.SetLobbyMemberData(lobby, "appearance", CharacterAppearance.Preference.Wire);
             }
             Rebuild();
         }
