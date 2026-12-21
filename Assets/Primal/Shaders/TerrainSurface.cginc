@@ -90,9 +90,30 @@ float PrimalDryness(float4 a,float4 e,float3 world,out float riparian)
     float paint=saturate(e.a*1.6+a.b*1.2);
     return saturate(smoothstep(.34,.66,f)*.85+paint-riparian*.9);
 }
+// Overworld planets (set by WorldScatter): savanna is dry straw and olive, and steep rock shows its beds. 0 everywhere else, which leaves both as they were.
+float _PrimalBeds;
+// Steep faces of the rock layers: beds of uneven thickness with a dark seam under each, and joints across them. Drawn on the face
+// itself, by height, so nothing smears down a cliff. Granite has no beds, only blocks.
+float3 PrimalStrata(float3 col,float4 b,float4 c,float4 d,float4 e,float3 world)
+{
+    float beds=c.g+c.a+d.g+e.g, rock=saturate(beds+b.a); if(_PrimalBeds<=0 || rock<.05) return col;
+    float3 n=cross(ddy(world),ddx(world)); n=abs(n)/max(length(n),1e-6);
+    float steep=smoothstep(.1,.26,1-n.y)*rock; if(steep<.01) return col;
+    const float texel=.09; float2 place=PrimalPlace(world.xz); float along=(floor((n.x>n.z ? place.y : place.x)/texel)+.5)*texel, up=(floor(world.y/texel)+.5)*texel;
+    float away=distance(world,_WorldSpaceCameraPos), fine=saturate(1-away/70), bedded=saturate(beds/rock);
+    float y=up+1.6*PrimalValueNoise(place/31+float2(7.7,3.1))+.3*PrimalValueNoise(float2(along/2.3,up/3.1))+.14*PrimalValueNoise(float2(along/.45,up/.9)); // beds dip and swell, and their edges are broken
+    float thick=PrimalHash(float2(floor(y/4.3),3),21)<.5 ? .85 : 1.45, bed=floor(y/thick), at=frac(y/thick);
+    float tone=1+bedded*((PrimalHash(float2(bed,1),22)-.5)*.42+(PrimalHash(float2(floor(y/4.3),2),23)-.5)*.3);
+    // Cracks run ragged through several beds and only here and there: even joints would read as masonry. Where a bed is whole its seam closes.
+    float crack=along/3.7+.55*PrimalValueNoise(float2(along/1.9,up/1.3))+.2*PrimalValueNoise(float2(along/.4,up/.35)), column=floor(crack);
+    float seam=at*thick<.05+.16*PrimalValueNoise(float2(along/1.7,bed*3.3)) && PrimalValueNoise(float2(along/2.9,bed*5.7))>.38 ? .62 : 1, joint=frac(crack)<.03 && PrimalValueNoise(float2(column*7.3,up/2.6))>.5 ? .62 : 1;
+    float grain=dot(tex2Dlod(_Detail,float4(float2(along,up)/_DetailTile,0,0)).rgb,float3(.299,.587,.114))/max(_DetailMean,1e-3);
+    tone*=lerp(1,seam*joint*lerp(1,clamp(grain,.6,1.4),.5)*(.9+.2*PrimalValueNoise(float2(along/.8,up/.5))),fine);
+    return col*lerp(1,tone,steep);
+}
 float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 world)
 {
-    float3 col=a.r*_Color0.rgb+a.g*_Color1.rgb+a.b*_Color2.rgb+a.a*_Color3.rgb
+    float3 col=a.r*_Color0.rgb+a.g*_Color1.rgb+a.b*(_PrimalBeds>0 ? float3(.27,.235,.08) : _Color2.rgb)+a.a*_Color3.rgb
               +b.r*_Color4.rgb+b.g*_Color5.rgb+b.b*_Color6.rgb+b.a*_Color7.rgb
               +c.r*_Color8.rgb+c.g*_Color9.rgb+c.b*_Color10.rgb+c.a*_Color11.rgb
               +d.r*_Color12.rgb+d.g*_Color13.rgb+d.b*_Color14.rgb+d.a*_Color15.rgb

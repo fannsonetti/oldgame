@@ -13,6 +13,7 @@ It compiles the game's own scripts from `Assets/Primal/Scripts`; nothing here sh
 | `stats seeds=1,2` | Shares of land, biomes, slopes and streams, and the time taken. |
 | `map seeds=1 modes=Natural,Biomes,landform` | Mercator map per mode. |
 | `globe ...` | Five views: longitudes 0, 120, 240, then the north and the south pole. |
+| `plants seeds=1 cell=123 span=384 px=4 tag=x` | Ground and plants from above, plants per hectare, and times for a chunk and a ground tile. Without `cell` the arrival. Outcrops are dark, trees green, coral pink. |
 | `view seeds=1 cell=123 looks=3 range=700` | What a person sees from a cell: ground, water and ice, without plants. Without `cell` it stands at the arrival. |
 | `find seeds=1 landform=6 count=8` | Cells to look at, by region, landform, cover, coast, rock, river, lake, high. |
 

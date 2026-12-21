@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace Primal.Gameplay
 {
+    using Kind = Primal.WorldGen.PlantKind;
+
     /// <summary>
     /// The scatter on a planet. A local chunk is one 64 m square of the local player's frame; it shows one canonical chunk of the planet,
     /// possibly half-turned. What grows there, its ids and every random draw and noise come from the canonical chunk and canonical
@@ -48,6 +50,7 @@ namespace Primal.Gameplay
             Remember();
             origin = world.Regions.Count > 0 ? world.Regions[0].Frame.Bay : Vector3.zero; origin.y = 0; across = PlanetAcross; // chunks line up with the ground's tiles
             var camp = World.Current.Send(environment.transform.position, out _); campX = camp.x; campZ = camp.z;
+            Shader.SetGlobalFloat("_PrimalBeds", Overworld ? 1 : 0); // TerrainSurface.cginc: layered rock on steep ground
             BuildPrototypes();
             Plan(start);
             while (work.Count > 0) Do(work.Dequeue());

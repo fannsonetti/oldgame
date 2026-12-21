@@ -13,7 +13,7 @@ static partial class Program
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         foreach (var s in a.Skip(1)) { int e = s.IndexOf('='); if (e > 0) opt[s.Substring(0, e)] = s.Substring(e + 1); }
-        switch (a.Length > 0 ? a[0] : "") { case "baseline": return Baseline(); case "map": return Map(false); case "globe": return Map(true); case "view": return View(); case "check": return Check(); case "stats": return Stats(); case "find": return Find(); }
+        switch (a.Length > 0 ? a[0] : "") { case "baseline": return Baseline(); case "map": return Map(false); case "globe": return Map(true); case "view": return View(); case "check": return Check(); case "stats": return Stats(); case "find": return Find(); case "plants": return Plants(); }
         Console.WriteLine(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "README.md"))); return 1;
     }
 

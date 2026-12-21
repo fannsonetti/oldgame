@@ -7,6 +7,8 @@ using Debug = UnityEngine.Debug;
 
 namespace Primal.Gameplay
 {
+    using Kind = Primal.WorldGen.PlantKind;
+
     [System.Serializable]
     public sealed class GatheredPlant
     {
@@ -27,7 +29,6 @@ namespace Primal.Gameplay
         const float ClusterSpread = 3; // 1.5x further apart, on top of the doubled mushroom size
 
         // what grows where: one row per terrain layer, in Primal.Biomes
-        enum Kind : byte { Pine, Broadleaf, Dead, Bush, Berry, Rock, Stick, Flint, Acacia, Tall, Fern, Reed, Shrub, Cactus, Roots, Flower, Mushroom, TallGrass, Stump, Log, Bone, Cattail, Sedge, Lily, Herb }
         /// <summary>Plants that are scenery only: no gathering, no source.</summary>
         static bool Decor(Kind k) => k >= Kind.Fern && k != Kind.Bone && PlantItem(k) == ItemId.None;
         /// <summary>What a gatherable plant gives when picked (remembered in the save so it stays picked): reeds cut for thatch,
@@ -227,7 +228,7 @@ namespace Primal.Gameplay
             {
                 var item = entry;
                 if (Drowned(item)) continue;
-                if (item.kind == Kind.Bush || item.kind == Kind.Berry)
+                if (!Overworld && (item.kind == Kind.Bush || item.kind == Kind.Berry))
                 {
                     if (!item.authored || !item.authored.GetComponent<BushView>())
                     {
@@ -306,6 +307,7 @@ namespace Primal.Gameplay
 
         void OnDestroy()
         {
+            Shader.SetGlobalFloat("_PrimalBeds", 0);
             if (field) field.Used -= RememberPlant;
             if (planetGrass) Destroy(planetGrass);
             foreach (var cell in cells.Values) if (cell.formation) Destroy(cell.formation);
@@ -606,6 +608,7 @@ namespace Primal.Gameplay
 
         Item[] Grow(Cell c)
         {
+            if (Overworld) return GrowOverworld(c);
             var data = OnPlanet ? null : terrain.terrainData; var splat = Splat(c, out int res); int chunk = ChunkId(c);
             var items = new List<Item>(); const float step = Chunk / Grid, area = step * step / 100;
             var habitats = Habitats;
@@ -971,6 +974,7 @@ namespace Primal.Gameplay
                 foreach (var r in lily.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = lilyTint;
                 Add(Kind.Lily, lily, 0);
             }
+            if (Overworld) MarinePrototypes(Add);
         }
         /// <summary>Modelled bushes. Berry variants: red, blue, black, white. Plain: mound, tall, wispy, dead.</summary>
         void BuildBushes(System.Action<Kind, GameObject, float> add)
@@ -1373,7 +1377,8 @@ namespace Primal.Gameplay
                 planetGrass = new Material(env.GrassMaterial);
                 planetGrass.SetFloat("_PlanetCards", 1);
             }
-            for (int n=0;n<1100;n++)
+            if (Overworld) GrassOverworld(c, b);
+            else for (int n=0;n<1100;n++)
             {
                 float u=(float)rng.NextDouble(), v=(float)rng.NextDouble(), roll=(float)rng.NextDouble(), size=(float)rng.NextDouble(), yaw=(float)rng.NextDouble()*180;
                 int sx=Mathf.Min((int)(u*res),res-1), sz=Mathf.Min((int)(v*res),res-1);
