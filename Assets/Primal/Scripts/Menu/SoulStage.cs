@@ -447,12 +447,11 @@ namespace Primal
             body.look.SetOpen(s.open);
             body.pivot.position=s.root.position;
             var attitude = Attitudes[s.slot];
-            var posed = body.pivot.rotation;
             body.pivot.rotation=Quaternion.Euler(attitude.x, body.yaw + attitude.y + Mathf.Sin(Time.unscaledTime*.21f+s.phase)*4f, attitude.z);
             if (s.portrait>0 && body.look.Head(out var centre,out var facing,out var up,out _))
             {
-                // The head as last posed, relative to the pivot, turned upright towards the viewer.
-                var local=Quaternion.Inverse(posed)*Quaternion.LookRotation(facing,up);
+                // The head relative to the pivot, turned upright towards the viewer.
+                var local=Quaternion.Inverse(body.pivot.rotation)*Quaternion.LookRotation(facing,up);
                 var turned=Quaternion.LookRotation(s.viewer-centre,Vector3.up)*Quaternion.Inverse(local);
                 body.pivot.rotation=Quaternion.Slerp(body.pivot.rotation,turned,Mathf.SmoothStep(0,1,s.portrait));
             }
