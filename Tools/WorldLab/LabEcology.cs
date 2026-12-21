@@ -27,7 +27,8 @@ static partial class Program
                 for (int b = (int)((z - r) * px); b <= (z + r) * px; b++) for (int a = (int)((x - r) * px); a <= (x + r) * px; a++)
                 { float dx = (a + .5f) / px - x, dz = (b + .5f) / px - z, d = dx * dx + dz * dz; if (a < 0 || b < 0 || a >= w || b >= w || d > r * r) continue; image[b * w + a] = Color.Lerp(colour, Color.black, r > 1 && d > r * r * .75f ? .45f : 0); }
             string file = Out($"plants-s{seed}-c{cell}{Get("tag", "")}"); Png.Save(file, image, w, w);
-            Console.WriteLine($"{file}  {(p.IsSea(cell) ? "sea, " + MarineRules.All[p.marine[cell]].name : BiomeProfiles.All[BiomeProfiles.Of(p.region[cell])].name)}, {1000.0 * ticks / System.Diagnostics.Stopwatch.Frequency / (chunks * chunks):0.0} ms a chunk; per hectare: " + string.Join(", ", count.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value / (span * span / 10000.0):0}")));
+            var tile = System.Diagnostics.Stopwatch.StartNew(); for (int k = 0; k < 8; k++) g.Build((cx / 2 + k % 4) % g.TilesAround, Math.Min(cz / 2 + k / 4, g.TilesAround / 2 - 1)); tile.Stop();
+            Console.WriteLine($"{file}  {(p.IsSea(cell) ? "sea, " + MarineRules.All[p.marine[cell]].name : BiomeProfiles.All[BiomeProfiles.Of(p.region[cell])].name)}, {1000.0 * ticks / System.Diagnostics.Stopwatch.Frequency / (chunks * chunks):0.0} ms a chunk, tiles {tile.ElapsedMilliseconds / 8.0:0} ms; per hectare: " + string.Join(", ", count.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value / (span * span / 10000.0):0}")));
         }
         return 0;
     }
