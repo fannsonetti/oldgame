@@ -102,6 +102,7 @@ namespace Primal.Planet
         {
             double mid = Level(x, z, out double water); if (mid < .4 || !double.IsNaN(water)) return;
             double r = (large ? LargeHalf : Half) * size, under = Math.Min(Math.Min(Level(x + ax * r, z + az * r), Level(x - ax * r, z - az * r)), Math.Min(Level(x - az * r * .8, z + ax * r * .8), Level(x + az * r * .8, z - ax * r * .8)));
+            for (int k = 0; k < 4; k++) { double a = (k & 1) == 0 ? .6 * r : -.6 * r, b = k < 2 ? .6 * r : -.6 * r; under = Math.Min(under, Level(x + ax * a - az * b, z + az * a + ax * b)); } // and at its corners, which may lie further down the slope
             double sink = Math.Max(.1 * size, mid - under - Under * size * .6); if (sink > .72 * size * (large ? 2 : 1)) return;
             uint pick = GenNoise.Hash(place, c, draw + 500);
             int slot = large ? Large + (int)(pick % 3) : rock == Rock.Sandstone ? Sandstone + (int)(pick % 2) : rock == Rock.Limestone ? Limestone + (int)(pick % 2) : rock == Rock.Basalt ? Basalt + (int)(pick % 2) : Boulder + (int)(pick % 5);

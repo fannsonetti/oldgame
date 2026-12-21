@@ -173,8 +173,9 @@ namespace Primal.Planet
                         run = new Stream { x = (float)(dirX / l), z = (float)(dirZ / l), speed = (float)(r.plunge > 0 && along < r.ramp ? .9 : r.speed) };
                     }
                 }
-            height = Math.Min(height, gorge); if (best >= Bank) return height;
-            double top = levels / sum, from = double.IsNaN(water) ? 0 : Math.Max(0, water), under = Math.Max(0, Math.Min(1, (from - height) / .8)); bool drowned = height < 0 || height < water; // the bed of the sea or of a lake: cut into it, and raise it no more than meets the bank
+            double from = double.IsNaN(water) ? 0 : Math.Max(0, water), under = Math.Max(0, Math.Min(1, (from - height) / .8)); bool drowned = height < 0 || height < water; // the bed of the sea or of a lake: cut into it, and raise it no more than meets the bank
+            height = Math.Min(height, gorge); if (best >= Aware && !drowned && height < water) water = double.NaN; // a lake's outlet has cut its shore below the lake: the lake ends at that shore
+            if (best >= Bank) return height; double top = levels / sum;
             if (best < 0)
             {
                 var g = surface.Direction(x, z); double s = globe / Math.Max(12, 4 * wide), bed = top - .04 - deep * (1 + .35 * GenNoise.Gradient(pools, g.x * s, g.y * s, g.z * s)); // pools and riffles
