@@ -41,7 +41,7 @@ static class ChecksHydrology
                         // ground lower than this is left to the sea's own sheet and waves
                         if (!shown) { hole++; Note(0, x0 + i, z0 + j, h, water); } else if (sheet < h && water > h + .1) { hole++; Note(1, x0 + i, z0 + j, h, water); } }
                     else if (shown && !double.IsNaN(sheet) && sheet > h + .3 && h > .1 && !under) { air++; highest = Math.Max(highest, sheet - h); Note(2, x0 + i, z0 + j, h, sheet); }
-                    double h2 = g.Height(x0 + i + 1, z0 + j, out double w2, out var run2); if (Math.Abs(h2 - h) > wall) { wall = Math.Abs(h2 - h); steepest = (x0 + i, z0 + j); } if (under && h > .4) { if (double.IsNaN(w2) && h2 > 0) { spill++; Note(3, x0 + i, z0 + j, h, water); } else if (Math.Abs(w2 - water) > .8 && Math.Max(run.speed, run2.speed) < .85) step++; }
+                    double h2 = g.Height(x0 + i + 1, z0 + j, out double w2, out var run2); if (Math.Abs(h2 - h) > wall) { wall = Math.Abs(h2 - h); steepest = (x0 + i, z0 + j); } if (under && h > .4) { if (double.IsNaN(w2) && h2 > 0) { spill++; Note(3, x0 + i, z0 + j, h, water); } else if (Math.Abs(w2 - water) > .8 && Math.Max(run.speed, run2.speed) < .85) { step++; Note(3, x0 + i, z0 + j, h, water); } }
                 }
             var right = g.Key(tx + 1, tz); var r = g.Build(right.x, right.z); for (int k = 0; k < side; k++) { float a = t.Water[k * side + side - 1], b = right.turned ? r.Water[(side - 1 - k) * side + side - 1] : r.Water[k * side]; if (a != b && !(float.IsNaN(a) && float.IsNaN(b))) torn++; }
         }
