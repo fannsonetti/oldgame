@@ -87,8 +87,8 @@ namespace Primal.WorldGen
                             double far = x / reach; int to = bed[i] + rise + (int)((x * (.05 + .42 * (1 - level) + .004 * x) + 30 * far * far * far * far) * Metre); if (ground[j] > to) ground[j] = to;
                             var form = (Landform)p.landform[j]; if (form == Landform.Delta || form == Landform.Floodplain || was[j] > to + 40 * Metre) continue;
                             if (plain && x <= 0 && ground[j] < bed[i] + 2 * Metre) p.landform[j] = (byte)Landform.Floodplain;
-                            else if (x <= 24 && grade > .1 && was[j] - bed[i] > 3 * Metre) p.landform[j] = (byte)Landform.Ravine;
-                            else if (x <= 24 && form != Landform.Ravine && (d < Cell || was[j] - bed[i] < 12 * Metre)) p.landform[j] = (byte)Landform.Valley;
+                            else if (x <= 16 && grade > .1 && was[j] - bed[i] > 3 * Metre) p.landform[j] = (byte)Landform.Ravine;
+                            else if (x <= (w < 5 ? 10 : 24) && form != Landform.Ravine && (d < Cell || was[j] - bed[i] < 12 * Metre)) p.landform[j] = (byte)Landform.Valley;
                         }
                 }
                 for (int i = 0; i < cells; i++) if (Land(i) && (p.IsLake(i) || hollow[i] && p.landform[i] <= (byte)Landform.Rolling)) p.landform[i] = (byte)Landform.Basin;

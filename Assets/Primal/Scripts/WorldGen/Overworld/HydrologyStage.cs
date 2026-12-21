@@ -69,7 +69,7 @@ namespace Primal.WorldGen
                 if (density == 0) return; int seed = GenNoise.Stream(p.Seed, Ponds);
                 for (int i = 0; i < cells; i++)
                 {
-                    if (!Land(i) || Ice(i) || GenNoise.Unit(seed, i, 0) > .0034 * Math.Min(1.6, density / 50.0) * Smooth(45, 150, p.rain[i])) continue;
+                    if (!Land(i) || Ice(i) || GenNoise.Unit(seed, i, 0) > .006 * Math.Min(1.6, density / 50.0) * Smooth(45, 150, p.rain[i])) continue;
                     double size = GenNoise.Unit(seed, i, 1), r = 1.8 + 5.5 * size * size * size; int far = (int)r + 2, low = int.MaxValue, high = 0; bool free = true;
                     for (int dz = -far; dz <= far && free; dz++)
                         for (int dx = -far; dx <= far; dx++)

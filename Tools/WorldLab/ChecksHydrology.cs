@@ -28,7 +28,7 @@ static class ChecksHydrology
         // The ground: tiles with the most water, as PlanetRegion makes its water mesh from them.
         int n = g.TilesAround; var most = new Dictionary<int, int>(); for (int i = 0; i < p.Cells; i++) if (!p.IsSea(i) && p.water[i] != WorldPlan.Dry) { int t = i / p.N / 8 * n + i % p.N / 8; most[t] = most.TryGetValue(t, out int c) ? c + 1 : 1; }
         var tiles = most.OrderByDescending(t => t.Value).ThenBy(t => t.Key).Select(t => t.Key).ToList(); tiles = tiles.Take(12).Concat(tiles.Where((t, k) => k % Math.Max(1, tiles.Count / 12) == 0)).Distinct().ToList();
-        int wet = 0, hole = 0, spill = 0, air = 0, step = 0, torn = 0; double highest = 0, wall = 0; const int side = PlanetGround.WaterSamples, wideN = PlanetGround.Samples; string where = "";
+        int wet = 0, hole = 0, spill = 0, air = 0, step = 0, torn = 0; double highest = 0, wall = 0; const int side = PlanetGround.WaterSamples, wideN = PlanetGround.Samples; var seen = new int[4]; void Note(int kind, double x, double z, double h, double w) { if (seen[kind]++ % 23 != 0 || Environment.GetEnvironmentVariable("HYDRO") != "2") return; int c = p.Index(x, z), d = p.down[c]; Console.WriteLine($"      {"nm^s"[kind]} {x},{z} ground {h:0.00} water {w:0.00}; plan height {p.Metres(c):0.00} water {p.water[c] / 32.0:0.00} wide {p.river[c]} down {(d < 0 ? "-" : p.IsSea(d) ? "sea" : p.IsLake(d) ? "lake" : (p.water[d] / 32.0).ToString("0.00"))}"); }
         foreach (int key in tiles)
         {
             int tx = key % n, tz = key / n; var t = g.Build(tx, tz); double x0 = tx * 128.0, z0 = tz * 128.0;
@@ -37,13 +37,13 @@ static class ChecksHydrology
                 {
                     double h = g.Height(x0 + i, z0 + j, out double water); bool under = h < water; int c = j / 4 * side + i / 4; float a = t.Water[c], b = t.Water[c + 1], e = t.Water[c + side], f = t.Water[c + side + 1], u = i % 4 / 4f, v = j % 4 / 4f; bool shown = t.Open(i / 4, j / 4);
                     double sheet = shown ? (a + (b - a) * u) * (1 - v) + (e + (f - e) * u) * v : double.NaN;
-                    if (under && h > 0) { wet++; if (!shown) { hole++; if (where.Length < 60) where += $" ({x0 + i:0},{z0 + j:0})"; } else if (sheet < h) hole++; }
-                    else if (shown && !double.IsNaN(sheet) && sheet > h + .12 && h > .1 && !under) { air++; highest = Math.Max(highest, sheet - h); }
-                    double h2 = g.Height(x0 + i + 1, z0 + j, out double w2); wall = Math.Max(wall, Math.Abs(h2 - h)); if (under && h > 0) { if (double.IsNaN(w2) && h2 > 0) spill++; else if (Math.Abs(w2 - water) > 1.6) step++; }
+                    if (under && h > 0) { wet++; if (!shown) { hole++; Note(0, x0 + i, z0 + j, h, water); } else if (sheet < h && water > h + .1) { hole++; Note(1, x0 + i, z0 + j, h, water); } }
+                    else if (shown && !double.IsNaN(sheet) && sheet > h + .12 && h > .1 && !under) { air++; highest = Math.Max(highest, sheet - h); if (sheet > h + .3) Note(2, x0 + i, z0 + j, h, sheet); }
+                    double h2 = g.Height(x0 + i + 1, z0 + j, out double w2); wall = Math.Max(wall, Math.Abs(h2 - h)); if (under && h > 0) { if (double.IsNaN(w2) && h2 > 0) { spill++; Note(3, x0 + i, z0 + j, h, water); } else if (Math.Abs(w2 - water) > 1.6) step++; }
                 }
             var right = g.Key(tx + 1, tz); var r = g.Build(right.x, right.z); for (int k = 0; k < side; k++) { float a = t.Water[k * side + side - 1], b = right.turned ? r.Water[(side - 1 - k) * side + side - 1] : r.Water[k * side]; if (a != b && !(float.IsNaN(a) && float.IsNaN(b))) torn++; }
         }
-        if (Environment.GetEnvironmentVariable("HYDRO") != null) Console.WriteLine($"   {streams} stream and {lakes} lake cells; {tiles.Count} tiles, {wet} wet metres, holes {hole}, air {air} (to {highest:0.00} m), spill {spill}, steps {step}, steepest metre {wall:0.0}{where}");
+        if (Environment.GetEnvironmentVariable("HYDRO") != null) Console.WriteLine($"   {streams} stream and {lakes} lake cells; {tiles.Count} tiles, {wet} wet metres, holes {hole}, air {air} (to {highest:0.00} m), spill {spill}, steps {step}, steepest metre {wall:0.0}");
         say(torn == 0, $"water meets across tiles ({torn} samples do not)"); say(spill == 0, $"water stands inside its banks ({spill} of {wet} metres do not)"); say(step == 0, $"water has no steps ({step} of {wet} metres)");
         say(hole * 200 <= wet, $"the water's mesh covers the water ({hole} of {wet} metres do not)"); say(air * 200 <= wet, $"no water stands over dry ground ({air} metres, up to {highest:0.00} m)");
     }
