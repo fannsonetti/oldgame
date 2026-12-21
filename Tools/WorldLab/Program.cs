@@ -150,7 +150,7 @@ static partial class Program
                 for (int k = 0; k <= last; k++) { float h = dx == 1 ? a[k, last] : dx == -1 ? a[k, 0] : dz == 1 ? a[last, k] : a[0, k], t = dx == 1 ? b[k, 0] : dx == -1 ? b[k, last] : dz == 1 ? b[0, k] : b[last, k]; if (h != t) torn++; if (float.IsNaN(h)) odd++; }
             }
             Say(torn == 0 && odd == 0, at + $"tiles meet exactly, across folds too ({torn} samples do not)");
-            foreach (var m in typeof(Program).Assembly.GetTypes().Where(t => t.Name.StartsWith("Checks"))) m.GetMethod("Run").Invoke(null, new object[] { p, g, (Action<bool, string>)((ok, what) => Say(ok, at + what)) });
+            if (p.rock != null) foreach (var m in typeof(Program).Assembly.GetTypes().Where(t => t.Name.StartsWith("Checks"))) m.GetMethod("Run").Invoke(null, new object[] { p, g, (Action<bool, string>)((ok, what) => Say(ok, at + what)) });
         }
         Console.WriteLine($"{all} checks; failures: {bad}"); return bad == 0 ? 0 : 1;
     }

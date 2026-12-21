@@ -17,6 +17,7 @@
     <Compile Include="$(Scripts)\WorldGen\**\*.cs" />
     <Compile Include="$(Scripts)\Environment\Biomes.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetGround*.cs" />
+    <Compile Include="$(Scripts)\Planet\Outcrop*.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetHabitats.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetEdits.cs" />
     <Compile Include="$(Scripts)\Planet\PlanetFrame.cs" />

@@ -212,13 +212,11 @@ namespace Primal.Planet
             {
                 const int n = PlanetGround.WaterSamples; var points = new List<Vector3>(); var faces = new List<int>(); var depths = new List<Vector4>(); var solids = new List<Vector4>(); var flows = new List<Vector2>(); var tints = new List<Color>(); float down = (float)-PlanetGround.Lowest;
                 int W(int i, int j) => Turned ? n * n - 1 - (j * n + i) : j * n + i; int H(int i, int j) { int k = j * 4 * PlanetGround.Samples + i * 4; return Turned ? PlanetGround.Samples * PlanetGround.Samples - 1 - k : k; }
-                bool Spilt(int i, int j) => tile.Heights[H(i, j)] < tile.Water[W(i, j)] && !world.Ground.Held(tile, X, Z, W(i, j)); // a lake's level carried past its bank, over lower ground
                 for (int j = 0; j < n - 1; j++)
                     for (int i = 0; i < n - 1; i++)
                     {
                         float a = tile.Water[W(i, j)], b = tile.Water[W(i + 1, j)], c = tile.Water[W(i, j + 1)], d = tile.Water[W(i + 1, j + 1)]; if (float.IsNaN(a + b + c + d)) continue;
-                        if (world.Plan.Settings.Overworld && (Spilt(i, j) || Spilt(i + 1, j) || Spilt(i, j + 1) || Spilt(i + 1, j + 1))) continue;
-                        if (tile.Heights[H(i, j)] >= a && tile.Heights[H(i + 1, j)] >= b && tile.Heights[H(i, j + 1)] >= c && tile.Heights[H(i + 1, j + 1)] >= d) continue;
+                        if (!tile.Open(i, j, Turned)) continue;
                         if (world.iceMaterial && tile.Ice[W(i, j)] > 0 && tile.Ice[W(i + 1, j)] > 0 && tile.Ice[W(i, j + 1)] > 0 && tile.Ice[W(i + 1, j + 1)] > 0) continue; // under ice
                         for (int k = 0; k < 4; k++)
                         {
