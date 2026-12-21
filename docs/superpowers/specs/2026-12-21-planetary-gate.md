@@ -7,7 +7,7 @@ The shared planetary systems for overworld planets (environment revision 2), int
 | What | How | Result |
 |---|---|---|
 | Old worlds unchanged | lab `baseline` | 36 of 36 |
-| 4, 8, 16, 32, 64, 128 km2; 3 to 8 seeds each at 4–32, 2 to 4 above | lab `check` | 10 failures in 1,850 checks, single points |
+| 4, 8, 16, 32, 64, 128 km2; 3 to 8 seeds each at 4–32, 2 to 4 above | lab `check` | 10 failures in 1,798 checks, single points |
 | temp ±25, moist ±25, sea 20/75, rough and mountains 0/100, two mixed extremes | lab `check` | 3 failures in 1,674 checks, single points |
 | Planet surface, planet ground, world generator (revision 1) | Unity menu PRIMAL/World | 109 checks, 0 failures |
 | Every biome, coast, ice, river, lake and cliff on the ground | PRIMAL/World/Take Planet Views | 7 to 18 ms a frame in the editor |
@@ -28,7 +28,7 @@ Existing models cover every biome so far: spruce, pines, oak, birch, willow, pal
 
 ## Known limits
 
-- 13 single-point failures: ice edges that meet a neighbour tile one point off, one water step, one outcrop rock, one sand point.
+- 13 single-point failures in the sweep. The water step and the outcrop rock are fixed since; ice edges one point off a neighbour tile or its bank, and one sand point, remain.
 - Waterfalls are steep cascades: the water surface has one point every 4 m.
 - True desert is 1 to 3 % of land at default settings.
 - Some seeds put nearly all land in one mass.
