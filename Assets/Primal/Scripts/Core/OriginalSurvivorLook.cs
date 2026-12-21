@@ -381,7 +381,7 @@ namespace Primal
             else
             {
                 Color tone = SurvivorParts.AgeSkin(SurvivorParts.Pigment(look, "skin-tone"), look.Age), baseSkin = SurvivorParts.Base(0);
-                Color pigment = SurvivorParts.Pigment(look, "hair-tone"), original = SurvivorPalette.Hair[0];
+                Color pigment = SurvivorParts.Pigment(look, "hair-tone"), original = SurvivorParts.Base(8); // the base the atlas hair is relative to
                 for (int i=0;i<body;i++)
                 {
                     Color32 c = gameplay ? basePixels[i] : brown[i];
@@ -394,17 +394,18 @@ namespace Primal
             return paint;
         }
 
-        /// <summary>The head in world space: centre, the way the face looks, and its height. False before the survivor is dressed.</summary>
-        public bool Head(out Vector3 centre, out Vector3 facing, out float height)
+        /// <summary>The head in world space: centre, the way the face looks, the way its crown points, and its height. False before the survivor is dressed.</summary>
+        public bool Head(out Vector3 centre, out Vector3 facing, out Vector3 up, out float height)
         {
-            centre = facing = Vector3.zero; height = 0;
+            centre = facing = up = Vector3.zero; height = 0;
             if (!dressed || head < 0 || headVertices.Count == 0) return false;
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (int v in headVertices) { centre += vertices[v]; lo = Mathf.Min(lo, vertices[v].z); hi = Mathf.Max(hi, vertices[v].z); }
             centre /= headVertices.Count;
             var m = joints[head].localToWorldMatrix * bind[head];
             facing = m.MultiplyVector(Vector3.down).normalized; // the rig faces -Y
-            height = (hi - lo) * m.MultiplyVector(Vector3.forward).magnitude;
+            up = m.MultiplyVector(Vector3.forward);
+            height = (hi - lo) * up.magnitude;
             centre = m.MultiplyPoint3x4(centre);
             return true;
         }

@@ -52,6 +52,10 @@ namespace Primal
             public int slot;
             public CharacterAppearance wantedLook, shownLook; // skin, hair and shape: re-applied live without re-forming the body
             public OriginalSurvivorLook look;
+            // customization: eyes open, and how far the head has turned from the drifting pose to look into the camera
+            public bool open;
+            public float portrait;
+            public Vector3 viewer;
         }
 
         const float FaceYaw = 145f; // FaceYaw: world heading of the body, right of screen turned 55 deg towards the camera
@@ -81,6 +85,9 @@ namespace Primal
         const string IntensityKey = "Vestige.Unoccupied.Intensity", SpeedKey = "Vestige.Unoccupied.Speed";
         float instability = .72f, instabilitySpeed = 1;
         public void FocusLocal(bool focus) { focused = focus; }
+        bool face;
+        /// <summary>While the local survivor is focused: frame the head instead of the whole body.</summary>
+        public void FocusFace(bool on) { face = on; }
         static readonly string[] ColorNames = { "Blue", "Amber", "Green", "Violet", "Rose", "Custom" };
 
         public Camera Camera => cam;
@@ -437,9 +444,18 @@ namespace Primal
                 body.look.Dress(s.wantedLook);
                 body.shownLook=s.wantedLook;
             }
+            body.look.SetOpen(s.open);
             body.pivot.position=s.root.position;
             var attitude = Attitudes[s.slot];
+            var posed = body.pivot.rotation;
             body.pivot.rotation=Quaternion.Euler(attitude.x, body.yaw + attitude.y + Mathf.Sin(Time.unscaledTime*.21f+s.phase)*4f, attitude.z);
+            if (s.portrait>0 && body.look.Head(out var centre,out var facing,out var up,out _))
+            {
+                // The head as last posed, relative to the pivot, turned upright towards the viewer.
+                var local=Quaternion.Inverse(posed)*Quaternion.LookRotation(facing,up);
+                var turned=Quaternion.LookRotation(s.viewer-centre,Vector3.up)*Quaternion.Inverse(local);
+                body.pivot.rotation=Quaternion.Slerp(body.pivot.rotation,turned,Mathf.SmoothStep(0,1,s.portrait));
+            }
             var mat=s.manifest>=1 && body.surface==null && !body.look.Active ? body.bodyMat : body.forming;
             if (body.skin.sharedMaterial!=mat) body.skin.sharedMaterial=mat;
         }
@@ -614,6 +630,9 @@ namespace Primal
                 s.root.localPosition = Vector3.Lerp(s.root.localPosition, s.target + bob, 1 - Mathf.Exp(-dt * 3f));
                 s.root.rotation = cam.transform.rotation; // billboards
                 bool inbound = Arriving && pair.Key == lobby.LocalId;
+                s.open = focused && pair.Key == lobby.LocalId;
+                s.portrait = Mathf.MoveTowards(s.portrait, s.open && face ? 1 : 0, dt / .7f);
+                s.viewer = cam.transform.position;
                 if (inbound)
                 {
                     float merge = Mathf.Clamp01((Contact-arrival)/.54f);

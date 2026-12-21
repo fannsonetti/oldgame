@@ -24,6 +24,7 @@ namespace Primal
         CanvasGroup partyControls;
         RectTransform customization;
         readonly Vector3[] customizationCorners = new Vector3[4];
+        const float HeadShare = .44f; // of the screen height, on the face pages
         static readonly Vector3 GlobeCentre = new Vector3(0, -12000, 0);
 
         public void SetCustomizationBounds(RectTransform bounds, CanvasGroup controls)
@@ -201,6 +202,9 @@ namespace Primal
                 if (local.next != null && local.next.skin) body.Encapsulate(local.next.skin.bounds);
                 if ((body.center - local.root.position).sqrMagnitude < 4) bounds = body;
             }
+            Vector3 crown = Vector3.zero;
+            float head = 0;
+            bool portrait = face && local.look && local.look.Head(out crown, out _, out _, out head);
             float left = 0;
             if (customization)
             {
@@ -218,6 +222,7 @@ namespace Primal
             float fittingDistance = Mathf.Max(width / (.82f * Mathf.Max(.05f, 1 - left) * horizontalSlope),
                 bounds.extents.y / (.82f * verticalSlope)) + bounds.extents.z;
             float distance = Mathf.Clamp(fittingDistance, 4.35f, 24f);
+            if (portrait) { bounds.center = crown; distance = head / (2 * verticalSlope * HeadShare); }
             float halfHeight = verticalSlope * distance;
             float horizontal = left * halfHeight * cam.aspect;
             Vector3 worldCamera = bounds.center - cam.transform.rotation * new Vector3(horizontal, 0, distance);

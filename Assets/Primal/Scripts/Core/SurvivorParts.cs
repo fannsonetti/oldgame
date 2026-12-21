@@ -68,9 +68,9 @@ namespace Primal
             if (chosen == None) return null;
             var item = Array.Find(CategoryOf(category)?.items ?? new Item[0], i => i.id == chosen);
             if (item != null && Offered(item, female)) return chosen;
-            return Default(female, category);
+            return Original(female, category);
         }
-        public static string Default(bool female, string category) => Array.Find(HeadOf(female).defaults, d => d.id == category)?.item;
+        public static string Original(bool female, string category) => Array.Find(HeadOf(female).defaults, d => d.id == category)?.item;
         public static Item ItemOf(string category, string id) => id == null ? null : Array.Find(CategoryOf(category)?.items ?? new Item[0], i => i.id == id);
 
         // ------------------------------------------------------------------ pigments
@@ -213,7 +213,23 @@ namespace Primal
             if (category != "skins") lone = lone.With("skins", Resolve(look, female, "skins"));
             var atlas = new Color32[Width * Height];
             Compose(atlas, Width, 0, lone, female, true);
-            // bounds of what the part drew, within the front chart
+            var at = Bounds(category, id, female);
+            if (at.width == 0) return null;
+            int x0 = at.x, y0 = at.y, w = at.width, h = at.height;
+            var crop = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    crop[y * w + x] = atlas[(Height - 1 - (y0 + h - 1 - y)) * Width + x0 + x];
+            return Texture(crop, w, h);
+        }
+
+        /// <summary>The size <see cref="Thumbnail"/> will have, without drawing it.</summary>
+        public static Vector2Int ThumbnailSize(string category, string id, bool female)
+            => Find(female, category, id, "/thumb") != null ? new Vector2Int(Data.thumb, Data.thumb) : Bounds(category, id, female).size;
+
+        /// <summary>What a part draws within the face chart, one texel wider all round; the whole chart for skins and details.</summary>
+        static RectInt Bounds(string category, string id, bool female)
+        {
             int fx = Data.front[0], fy = Data.front[1], fw = Data.front[2], fh = Data.front[3];
             int x0 = fx, y0 = fy, x1 = fx + fw - 1, y1 = fy + fh - 1;
             if (category != "skins" && category != "details")
@@ -229,15 +245,10 @@ namespace Primal
                         x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y);
                     }
                 }
-                if (x1 < 0) return null;
+                if (x1 < 0) return default;
                 x0 = Mathf.Max(fx, x0 - 1); y0 = Mathf.Max(fy, y0 - 1); x1 = Mathf.Min(fx + fw - 1, x1 + 1); y1 = Mathf.Min(fy + fh - 1, y1 + 1);
             }
-            int w = x1 - x0 + 1, h = y1 - y0 + 1;
-            var crop = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    crop[y * w + x] = atlas[(Height - 1 - (y0 + h - 1 - y)) * Width + x0 + x];
-            return Texture(crop, w, h);
+            return new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
         }
 
         static Texture2D Texture(Color32[] px, int w, int h)
