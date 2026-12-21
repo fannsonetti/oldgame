@@ -37,6 +37,8 @@ namespace Primal.Planet
         public bool placed;
         /// <summary>The canonical tiles whose animals have been stocked once; after that they only refill (see AnimalField's planet part).</summary>
         public List<int> animalTiles = new List<int>();
+        /// <summary>What players made of the ground: heights moved (PlanetEdits) and rock dug out (PlanetMines), each a record a changed tile.</summary>
+        public List<GroundRecord> ground = new List<GroundRecord>(), mines = new List<GroundRecord>();
     }
 
     /// <summary>
@@ -44,7 +46,7 @@ namespace Primal.Planet
     /// a region's origin lies, or which copy of the ground it shows, never matters to another machine or to a save.
     /// </summary>
     [DefaultExecutionOrder(50)]
-    public sealed class PlanetWorld : MonoBehaviour
+    public sealed partial class PlanetWorld : MonoBehaviour
     {
         public const int TreesPerTile = 8;
         /// <summary>Metres from its bay at which a region moves its origin back under its players, and metres within which things have a view.</summary>
@@ -138,7 +140,7 @@ namespace Primal.Planet
         public void Open(WorldPlan plan)
         {
             Freezes = iceMaterial; if (Freezes) IceColour = iceMaterial.color;
-            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); Waves = new SeaWaves(plan.Seed); Tides = new Tides(plan);
+            Plan = plan; Ground = new PlanetGround(plan); Tiles = new PlanetTiles(Ground); OpenMines(); Waves = new SeaWaves(plan.Seed); Tides = new Tides(plan);
             // Five players in a row must not be able to close a ring round the planet, or one copy of the ground could not hold them all.
             Part = Mathf.Min(760, plan.Surface.Period / 5f - 8); Meet = Part * .74f;
             Material Look(float r, float g, float b) => new Material(objectMaterial) { color = new Color(r, g, b) };
@@ -278,9 +280,9 @@ namespace Primal.Planet
             {
                 if (!Streaming && Local != null && r == Local.Region) { if (r.Patches > 0) r.Stream(nowhere, 0); continue; } // too high for ground: nothing stays loaded behind
                 points.Clear(); foreach (var p in Players) { if (p.Region == r && (Authority || p.Local)) points.Add(p.At); else if (p.next == r) points.Add(Arrival(p)); }
-                if (points.Count > 0) { Missing += r.Stream(points, budget); r.Rise(); }
+                if (points.Count > 0) { Missing += r.Stream(points, budget); TendMines(r); r.Rise(); }
             }
-            MoveThings(); View();
+            RestMines(); MoveThings(); View();
         }
 
         static float Flat(Vector3 v) => Mathf.Max(Mathf.Abs(v.x), Mathf.Abs(v.z));
@@ -480,6 +482,7 @@ namespace Primal.Planet
                 if (farHidden) { view.SetActive(false); sea.gameObject.SetActive(false); }
             }
             if (!Streaming) return;
+            if (!farHidden) { bool under = Local.At.y < HeightAt(Local.Place.x, Local.Place.z) - 40; if (view.activeSelf == under) view.SetActive(!under); } // it is sunk under the real ground, where a deep mine would meet it
             sea.Follow(Local);
             if (viewTask != null && viewTask.IsCompleted)
             {

@@ -556,6 +556,9 @@ namespace Primal.Gameplay
         public static void Hit(Vector3 at) { Play(knock ??= Synth("Hammer knock", 210, .16f, 34), at, .8f); Burst(at, 7); }
         public static void Place(Vector3 at) => Play(thud ??= Synth("Building thud", 95, .22f, 22), at, .55f);
 
+        /// <summary>A blow into soil: a dull thud and a spray of earth.</summary>
+        public static void Earth(Vector3 at) { Place(at); Burst(at, 14, new Color(.30f, .22f, .14f), new Color(.52f, .40f, .26f), 1.4f); }
+
         static AudioClip clack, crumble;
         /// <summary>A blow on a boulder, or the heavier sound and spray of it coming apart.</summary>
         public static void Stone(Vector3 at, bool broke)

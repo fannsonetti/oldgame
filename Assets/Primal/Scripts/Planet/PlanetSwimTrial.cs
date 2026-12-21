@@ -38,6 +38,7 @@ namespace Primal.Planet
             input = planet.Local.Body.GetComponent<LocalPlayerInput>(); yield return Rest(3);
             if (Sea) yield return TheTide();
             if (Swim) yield return InTheWater();
+            if (Dives) yield return FromTheEdge();
             Finish();
         }
         void Finish() { Done = true; Write(); }

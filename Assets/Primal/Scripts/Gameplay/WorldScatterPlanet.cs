@@ -156,10 +156,14 @@ namespace Primal.Gameplay
             return Mathf.Atan(Mathf.Sqrt(gx * gx + gz * gz)) * Mathf.Rad2Deg;
         }
 
-        float PlanetHeight(float x, float z) => World.Current.GroundAt(x, z, out float h) ? h : (float)WorldPlan.SeaLevel - 10;
+        float PlanetHeight(float x, float z)
+        {
+            if (growing && World.Current.Covers(new Vector3(x, 0, z))) { var n = World.Current.Send(new Vector3(x, 0, z), out _); return (float)(planet.Ground.Generated(n.x, n.z, out _, out _) + WorldPlan.SeaLevel); }
+            return World.Current.GroundAt(x, z, out float h) ? h : (float)WorldPlan.SeaLevel - 10;
+        }
 
         int PlanetBiome(float x, float z) { var n = World.Current.Send(new Vector3(x, 0, z), out _); return CanonicalBiome(n.x, n.z); }
-        int CanonicalBiome(double x, double z) { double h = planet.Ground.Height(x, z, out double water); return planet.Ground.Paint(x, z, h, water); }
+        int CanonicalBiome(double x, double z) { double h = planet.Ground.Generated(x, z, out double water, out _); return planet.Ground.Paint(x, z, h, water); }
 
         /// <summary>The biome of every 4 m of a chunk's canonical ground, as a terrain's paint would weigh it, indexed [v, u, layer].</summary>
         float[,,] PlanetSplat(Cell c, out int resolution)

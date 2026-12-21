@@ -130,7 +130,7 @@ namespace Primal.Gameplay
             // looking down bends the neck out over the chest, so the body and feet come into view instead of the collar
             float bow = Mathf.SmoothStep(0, .2f, Mathf.InverseLerp(15, 70, pitch));
             var at = eyes + heading * new Vector3(0, -.2f * bow, .1f + bow) * target.BodySize;
-            var lean = Vector3.ClampMagnitude(new Vector3(at.x, 0, at.z), (target.Swimming ? Mathf.Lerp(.7f, SwimReach, target.Dive) : EyeReach) * target.BodySize);
+            var lean = Vector3.ClampMagnitude(new Vector3(at.x, 0, at.z), (target.Swimming || target.Diving ? Mathf.Lerp(target.Diving ? EyeReach : .7f, SwimReach, target.Dive) : EyeReach) * target.BodySize);
             var from = new Vector3(feet.x, pivot.y - target.CameraHeight + at.y, feet.z);
             float length = lean.magnitude;
             if (length > .001f) lean *= Clear(from, lean / length, length, solidMask, EyeRadius, .02f) / length;

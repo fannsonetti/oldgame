@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Primal.Gameplay
@@ -801,6 +801,24 @@ namespace Primal.Gameplay
                 p.transform.SetPositionAndRotation(m.to, m.Rotation(p.transform.rotation));
                 p.OriginMoved(m.to - was);
                 foreach (var s in field.sources) if (s.timber == p) s.position = m.Point(s.position);
+            }
+        }
+
+        /// <summary>The ground was worked: a stump goes with it; a trunk or log over it loses its rest and falls again, where the authority decides.</summary>
+        internal void Reworked(System.Func<Vector3, float> by, System.Func<Vector3, float, bool> near)
+        {
+            foreach (var p in new List<TimberPiece>(pieces.Values))
+            {
+                if (!p || !near(p.Centre, p.Length * .5f + .5f)) continue;
+                var foot = p.stump ? p.Point(p.y0) : p.Centre; float up = by(foot);
+                if (p.stump)
+                {
+                    if (up == 0) continue; p.transform.position += Vector3.up * up; p.OriginMoved(Vector3.up * up);
+                    foreach (var s in field.sources) if (s.timber == p) s.position += Vector3.up * up;
+                    if (Authority) Rested?.Invoke(p); continue;
+                }
+                if (!p.Settled || !Authority || p.Upright) continue;
+                if (up > 0) p.transform.position += Vector3.up * up; p.Loosen(Vector3.zero);
             }
         }
 

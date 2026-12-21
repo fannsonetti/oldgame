@@ -7,7 +7,7 @@ namespace Primal.Planet
     /// <summary>
     /// The walkable ground of a planet: the plan's 16 m cells smoothed, roughened by fine solid noise, and cut by river channels.
     /// A height depends on the canonical place alone, so tiles may be built in any order, on any thread and on any machine, and
-    /// tiles on either side of a fold share their edges bit for bit.
+    /// tiles on either side of a fold share their edges bit for bit. What players dig and heap up is laid over that (<see cref="PlanetEdits"/>).
     /// </summary>
     public sealed class PlanetGround
     {
@@ -25,6 +25,8 @@ namespace Primal.Planet
 
         public readonly WorldPlan Plan;
         public readonly PlanetHabitats Habitats;
+        /// <summary>How far players have moved the ground. Every height here includes it, except <see cref="Generated"/>.</summary>
+        public readonly PlanetEdits Edits;
         public int TilesAround => Plan.Surface.Period / PlanetSurface.Tile;
         readonly PlanetSurface surface; readonly int rough, rougher, edge, floes; readonly double globe;
         /// <summary>1 where the plan is followed exactly: coasts, lakes and their shores. 2 where a river may reach.</summary>
@@ -36,6 +38,7 @@ namespace Primal.Planet
         {
             Plan = plan; surface = plan.Surface; globe = surface.Radius; rough = GenNoise.Stream(plan.Seed, Rough); rougher = GenNoise.Stream(plan.Seed, Rougher); edge = GenNoise.Stream(plan.Seed, Edge); floes = GenNoise.Stream(plan.Seed, Floes);
             if (plan.Settings.Habitats) Habitats = new PlanetHabitats(plan);
+            Edits = new PlanetEdits(surface);
             near = new byte[plan.Cells]; way = new byte[plan.Cells];
             for (int i = 0; i < plan.Cells; i++)
             {
@@ -59,6 +62,13 @@ namespace Primal.Planet
 
         /// <summary>As above, and how the water there runs.</summary>
         public double Height(double x, double z, out double water, out Stream stream)
+        {
+            double height = Generated(x, z, out water, out stream); if (!Edits.Any) return height;
+            var f = surface.Fold(x, z); return height + Edits.At(f.x, f.z);
+        }
+
+        /// <summary>The ground as the world's seed made it, before anyone dug in it.</summary>
+        public double Generated(double x, double z, out double water, out Stream stream)
         {
             var f = surface.Fold(x, z); x = f.x; z = f.z; water = double.NaN; stream = default;
             double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5, fx = Math.Floor(gx), fz = Math.Floor(gz); int ix = (int)fx, iz = (int)fz; double u = gx - fx, v = gz - fz;
@@ -166,9 +176,31 @@ namespace Primal.Planet
         /// <summary>Builds a canonical tile. Safe on any thread.</summary>
         public Tile Build(int tx, int tz)
         {
-            var t = new Tile(); double x0 = tx * (double)PlanetSurface.Tile, z0 = tz * (double)PlanetSurface.Tile;
-            for (int j = 0; j < Samples; j++)
-                for (int i = 0; i < Samples; i++)
+            var t = new Tile(); double x0 = tx * (double)PlanetSurface.Tile, z0 = tz * (double)PlanetSurface.Tile; const int last = Samples - 1;
+            Fill(t, x0, z0, 0, 0, last, last);
+            for (int j = 0; j < WaterSamples; j++) for (int i = 0; i < WaterSamples; i++) Cover(t, x0, z0, i, j);
+            if (t.Level != null) Margin(t, x0, z0, 0, 0, last, last);
+            return t;
+        }
+
+        /// <summary>Metres round moved ground within which a tile's water, soil and slopes may look different.</summary>
+        public const int Around = 4;
+
+        /// <summary>Works a built tile over again where the ground was moved: samples i0..i1, j0..j1, with <see cref="Around"/> already added. Not while another thread builds it.</summary>
+        public void Refresh(Tile t, int tx, int tz, int i0, int j0, int i1, int j1)
+        {
+            double x0 = tx * (double)PlanetSurface.Tile, z0 = tz * (double)PlanetSurface.Tile; const int last = Samples - 1;
+            i0 = Math.Max(0, i0); j0 = Math.Max(0, j0); i1 = Math.Min(last, i1); j1 = Math.Min(last, j1); if (i1 < i0 || j1 < j0) return;
+            Fill(t, x0, z0, i0, j0, i1, j1);
+            for (int j = (j0 + 3) / 4; j <= j1 / 4; j++)
+                for (int i = (i0 + 3) / 4; i <= i1 / 4; i++) { foreach (var c in t.Control) c[j * WaterSamples + i] = default; Cover(t, x0, z0, i, j); }
+            if (t.Level != null) Margin(t, x0, z0, i0, j0, i1, j1);
+        }
+
+        void Fill(Tile t, double x0, double z0, int i0, int j0, int i1, int j1)
+        {
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
                 {
                     double h = Height(x0 + i, z0 + j, out double water, out var stream); t.Heights[j * Samples + i] = (float)h;
                     if (!double.IsNaN(water) && i < PlanetSurface.Tile && j < PlanetSurface.Tile) (t.Level ??= new Color32[PlanetSurface.Tile * PlanetSurface.Tile])[j * PlanetSurface.Tile + i] = Texel(water + WorldPlan.SeaLevel, stream.speed, h < water);
@@ -179,23 +211,21 @@ namespace Primal.Planet
                     }
                     if (i % 4 == 2 && j % 4 == 2) t.Paint[j / 4 * Colours + i / 4] = Paint(x0 + i, z0 + j, h, water);
                 }
-            for (int j = 0; j < WaterSamples; j++) for (int i = 0; i < WaterSamples; i++) Cover(t, x0, z0, i, j);
-            if (t.Level != null) Margin(t, x0, z0);
-            return t;
         }
 
         /// <summary>Keeps fresh water's surroundings to a margin of 4 m and sinks its level there step by step, so the damp bank fades out instead of ending where a plan cell does.</summary>
-        void Margin(Tile t, double x0, double z0)
+        void Margin(Tile t, double x0, double z0, int i0, int j0, int i1, int j1)
         {
-            const int n = PlanetSurface.Tile, m = 4, w = n + 2 * m; var open = new bool[w * w];
-            for (int j = -m; j < n + m; j++)
-                for (int i = -m; i < n + m; i++)
-                    open[(j + m) * w + i + m] = i >= 0 && j >= 0 && i < n && j < n ? t.Level[j * n + i].a == 255 : Height(x0 + i, z0 + j, out double water) < water;
-            for (int j = 0; j < n; j++)
-                for (int i = 0; i < n; i++)
+            const int n = PlanetSurface.Tile, m = 4; i0 = Math.Max(0, i0); j0 = Math.Max(0, j0); i1 = Math.Min(n - 1, i1); j1 = Math.Min(n - 1, j1); if (i1 < i0 || j1 < j0) return;
+            int w = i1 - i0 + 1 + 2 * m; var open = new bool[w * (j1 - j0 + 1 + 2 * m)];
+            for (int j = j0 - m; j <= j1 + m; j++)
+                for (int i = i0 - m; i <= i1 + m; i++)
+                    open[(j - j0 + m) * w + i - i0 + m] = i >= 0 && j >= 0 && i < n && j < n ? t.Level[j * n + i].a == 255 : Height(x0 + i, z0 + j, out double water) < water;
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
                 {
                     var c = t.Level[j * n + i]; if (c.a != 128) continue; int least = m * m + 1;
-                    for (int b = -m; b <= m; b++) for (int a = -m; a <= m; a++) if (a * a + b * b < least && open[(j + b + m) * w + i + a + m]) least = a * a + b * b;
+                    for (int b = -m; b <= m; b++) for (int a = -m; a <= m; a++) if (a * a + b * b < least && open[(j - j0 + b + m) * w + i - i0 + a + m]) least = a * a + b * b;
                     if (least > m * m) { t.Level[j * n + i] = default; continue; }
                     int v = Math.Max(0, (c.r << 8 | c.g) - (int)(.5 * Math.Sqrt(least) / m / WaterMap.LevelRange * 65535)); t.Level[j * n + i] = new Color32((byte)(v >> 8), (byte)(v & 255), c.b, c.a);
                 }
@@ -215,6 +245,8 @@ namespace Primal.Planet
             if (z == 0 || z == surface.Half) x = Math.Min(x, surface.Period - x); // the fold: both tiles ask about the same copy
             int biome = Paint(x, z, h, t.Water[at]); double gx = (H(mi + 1, mj) - H(mi - 1, mj)) / 2, gz = (H(mi, mj + 1) - H(mi, mj - 1)) / 2, steep = Math.Atan(Math.Sqrt(gx * gx + gz * gz)) * 180 / Math.PI;
             double cliff = h > .5 && biome != Biomes.Riverbed ? GridTools.Smooth(36, 43, steep) : 0, sand = biome == Biomes.Swamp || biome == Biomes.Riverbed || biome == Biomes.Snow ? 0 : 1 - GridTools.Smooth(.7, 1.7, h);
+            // worked ground shows its soil; where soil is the biome's own layer there is nothing to add
+            double bare = biome == Biomes.DrySoil || biome == Biomes.Riverbed ? 0 : Edits.Bare((int)x0 + mi, (int)z0 + mj);
             void Add(int layer, double part) { var c = t.Control[layer / 4][at]; byte b = (byte)(part * 255 + .5); switch (layer % 4) { case 0: c.r += b; break; case 1: c.g += b; break; case 2: c.b += b; break; default: c.a += b; break; } t.Control[layer / 4][at] = c; }
             if (Habitats != null && h > 1.7 && biome != Biomes.Riverbed && biome != Biomes.Snow && biome != Biomes.Sand)
             {
@@ -228,6 +260,7 @@ namespace Primal.Planet
                 // Don't write the base channel twice. Two rounded partial weights can overflow a byte.
                 if (biome == Biomes.MountainRock) gravel = 0;
                 if (biome == Biomes.DrySoil) soil = 0;
+                gravel *= 1 - bare; mud *= 1 - bare; soil += (1 - soil) * bare;
                 if (biome == Biomes.Woodland) moss = 0;
                 double left = 1 - cliff;
                 Add(Biomes.Cliff, cliff);
@@ -238,7 +271,9 @@ namespace Primal.Planet
                 Add(biome, left);
                 return;
             }
-            Add(Biomes.Cliff, cliff); if (biome == Biomes.Sand) Add(biome, 1 - cliff); else { Add(Biomes.Sand, (1 - cliff) * sand); Add(biome, (1 - cliff) * (1 - sand)); }
+            Add(Biomes.Cliff, cliff); double rest = 1 - cliff;
+            if (bare > 0) { Add(Biomes.DrySoil, rest * bare); rest *= 1 - bare; }
+            if (biome == Biomes.Sand) Add(biome, rest); else { Add(Biomes.Sand, rest * sand); Add(biome, rest * (1 - sand)); }
         }
 
         /// <summary>One 128 m square of ground in canonical orientation, rows from south to north.</summary>

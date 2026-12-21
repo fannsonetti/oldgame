@@ -6,7 +6,7 @@ namespace Primal.Gameplay
 {
     /// <summary>A source of a generated world that was used up: when it grows back (growth ticks), or 0 for never.</summary>
     [System.Serializable]
-    public struct SpentSource { public int id; public long regrow; }
+    public struct SpentSource { public int id; public long regrow; public int remaining; } // remaining: what is left of a part-chopped tree or part-broken boulder, 0 when it is all gone
     [System.Serializable]
     public sealed class LooseStack { public int id; public ItemStack stack; public Vector3 at; public float yaw; public Primal.Planet.Place place; }
 
@@ -436,6 +436,27 @@ namespace Primal.Gameplay
         }
 
         public Source Get(int id) => sources.Find(s => s.id == id);
+
+        /// <summary>Loose stacks that worked ground has moved, and how high they lie now: for players who join later.</summary>
+        internal readonly Dictionary<int, float> Moved = new Dictionary<int, float>();
+
+        /// <summary>The ground was worked: everything here that lies on it goes with it. The scatter's own and timber are moved by their owners.</summary>
+        internal void Reworked(System.Func<Vector3, float> by)
+        {
+            foreach (var s in sources)
+            {
+                if (s.timber || s.landmark != null || WorldScatter.Owns(s)) continue; float up = by(s.position); if (up != 0) Rest(s, s.position.y + up);
+            }
+        }
+
+        /// <summary>A guest who has just joined: where the host's copy lies.</summary>
+        internal void Rest(int id, float y) { var s = Get(id); if (s != null) Rest(s, y); }
+
+        void Rest(Source s, float y)
+        {
+            var step = Vector3.up * (y - s.position.y); s.position += step; if (s.visual) s.visual.transform.position += step;
+            if (loose.TryGetValue(s.id, out var l)) { l.at += step; Moved[s.id] = y; }
+        }
 
         /// <summary>
         /// Planets: the scene moved by this much. Sources and loose stacks follow it. A loose stack or a piece of timber that has come round
