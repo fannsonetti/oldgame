@@ -14,7 +14,7 @@ namespace Primal.WorldGen
         static float Lush(Spot s) => Math.Max(s.bank, Spot.Ramp(.4f, .75f, s.wetness));
 
         /// <summary>Where giants find deep damp soil: gentle valley ground and banks.</summary>
-        static float Deep(Spot s) => Math.Max(.25f * s.bank, Spot.Ramp(.58f, .78f, s.wetness)) * (1 - Spot.Ramp(9, 17, s.steep)) * (1 - s.stone);
+        static float Deep(Spot s) => Math.Max(.25f * s.bank, Spot.Ramp(.58f, .78f, s.wetness)) * (1 - Spot.Ramp(9, 17, s.steep)) * (1 - s.stone) * (1 - Spot.Ramp(.4f, .5f, s.broad)); // and in some valleys only
         /// <summary>1 in stands where palms rule, 0 where the slender trees do.</summary>
         static float Palms(Spot s) => Spot.Ramp(.46f, .62f, .75f * s.broad + .25f * s.patch + .12f * s.bank);
         // Undergrowth: ferns in one half of the patches, thickets in the lowest quarter, and between them ground to walk on.
@@ -44,11 +44,11 @@ namespace Primal.WorldGen
             plants = new[]
             {
                 // Three storeys of trees and no temperate ones. The smallest emergent, 14 to 20 m high and 8 m across, makes the roof; its trunk is thinner than that of an oak with such a crown.
-                new Plant("Emergent_A", 1.25f, .75f, .06f) { min = 1, max = 1.45f, steepest = 44, where = s => 1.25f - .75f * Palms(s) },
+                new Plant("Emergent_A", 1.35f, .8f, .06f) { min = 1.1f, max = 1.55f, steepest = 44, where = s => 1.25f - .75f * Palms(s) },
                 new Plant("Emergent_B", .55f, .2f, 0) { min = 1.1f, max = 1.5f, steepest = 20, span = 110, clump = 1, where = Deep }, // the giants
                 new Plant("Emergent_C", .4f, .1f, 0) { min = 1.05f, max = 1.5f, steepest = 20, span = 110, clump = 1, where = Deep },
                 new Plant("Palm", .85f, .8f, .12f) { min = 1.1f, max = 1.6f, steepest = 42, where = s => .4f + 1.3f * Palms(s) },
-                new Plant("Palm", .4f, .4f, .1f) { min = .35f, max = .65f, clump = .6f, span = 24, steepest = 42 }, // young ones: fans of leaves at head height
+                new Plant("Palm", .33f, .4f, .1f) { min = .35f, max = .65f, clump = .6f, span = 24, steepest = 42 }, // young ones: fans of leaves at head height
                 // Undergrowth, head high down to the ankle.
                 new Plant("Bush_Tall", .95f, 1.2f, .25f) { min = 1.1f, max = 1.8f, where = Thicket }, new Plant("Bush_Mound", .5f, .7f, .2f) { min = 1, max = 1.6f, where = Thicket },
                 new Plant("Berry_Black", .16f, .16f, .04f) { clump = .5f },

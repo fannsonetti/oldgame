@@ -36,9 +36,9 @@ namespace Primal.WorldGen
             plants = new[]
             {
                 // Trees gather in clusters whose crowns close, and leave aisles to look through: fewer trunks, not thinner woods.
-                new Plant("Oak", 1, .4f, .03f) { min = 1.15f, max = 1.7f, span = 40, clump = .85f, where = s => Old(s) * (1 - Thin(s)) },
-                new Plant("Oak", 1.15f, .6f, .04f) { min = .85f, max = 1.4f, span = 40, clump = .85f, where = s => (.05f + .95f * Oaks(s)) * (1 - .9f * Old(s)) * (1 - Thin(s)) },
-                new Plant("Birch", 1.45f, .85f, .05f) { min = .9f, max = 1.45f, span = 36, clump = .85f, where = s => (1 - .96f * Oaks(s)) * (1 - Thin(s)) },
+                new Plant("Oak", 1.15f, .4f, .03f) { min = 1.15f, max = 1.7f, span = 40, clump = .85f, where = s => Old(s) * (1 - Thin(s)) },
+                new Plant("Oak", 1.35f, .6f, .04f) { min = .85f, max = 1.4f, span = 40, clump = .85f, where = s => (.05f + .95f * Oaks(s)) * (1 - .9f * Old(s)) * (1 - Thin(s)) },
+                new Plant("Birch", 1.75f, .85f, .05f) { min = .9f, max = 1.45f, span = 36, clump = .85f, where = s => (1 - .96f * Oaks(s)) * (1 - Thin(s)) },
                 new Plant("ScotsPine", .9f, .6f, .05f) { min = .85f, max = 1.3f, span = 44, clump = .6f, where = Thin },
                 new Plant("Willow", 0, 0, 0) { bank = .6f, min = .75f, max = 1.25f, span = 40, clump = .6f, where = s => Spot.Ramp(.6f, .9f, s.bank) },
                 new Plant("DeadTree", .05f, .02f, 0) { min = .7f, max = 1.1f, where = s => .4f + 1.2f * Old(s) },
