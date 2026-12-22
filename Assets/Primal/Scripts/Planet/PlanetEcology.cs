@@ -109,6 +109,7 @@ namespace Primal.Planet
                 foreach (var skin in BiomeProfiles.Seabeds[s.marine].skins) Lay(skin.layer, skin.share * Clamp01(skin.where(s)), s.rock);
                 Lay(s.paint, 1, s.rock); return;
             }
+            if (s.biome == BiomeProfiles.Frozen) foreach (var skin in b.skins) Lay(skin.layer, skin.share * Clamp01(skin.where(s)), s.rock); // rock the wind keeps bare
             if (s.frozen > 0) Lay(Biomes.Snow, s.frozen * (1 - Smooth(44, 58, steep)), s.rock); // snow holds on longer than soil
             Lay(Skin.Bedrock, Smooth(b.cliffFrom, b.cliffTo, steep + 5 * (s.patch - .5)), s.rock); Lay(Biomes.DrySoil, bare, s.rock);
             Lay(Skin.Bedrock, .85 * s.swept, s.rock); Lay(Biomes.Tundra, .7 * s.frost * (1 - s.scrub * .5), s.rock);

@@ -129,7 +129,7 @@ namespace Primal.Planet
             float limit = p.Limit; d *= 1 - Spot.Ramp(limit - 9, limit, s.steep);
             if (!p.Find)
             {
-                d *= lush; if (s.metres >= 0) { d *= Math.Max(0, 1 - 2 * s.frozen) * (1 - s.swept); if (p.Tree) d *= Math.Max(0, 1 - 2 * s.frost); }
+                d *= lush; if (s.metres >= 0) { d *= (s.biome == BiomeProfiles.Frozen ? 1 : Math.Max(0, 1 - 2 * s.frozen)) * (1 - s.swept); if (p.Tree) d *= Math.Max(0, 1 - 2 * s.frost); }
                 if (!shore && s.coast != Coast.None && s.biome != BiomeProfiles.Coastal) { var c = BiomeProfiles.Shores[(int)s.coast]; d *= p.Tree ? c.trees : c.low; }
             }
             return d;

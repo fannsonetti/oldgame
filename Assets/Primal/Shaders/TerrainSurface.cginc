@@ -111,7 +111,8 @@ float3 PrimalStrata(float3 col,float4 b,float4 c,float4 d,float4 e,float3 world)
     tone*=lerp(1,seam*joint*lerp(1,clamp(grain,.6,1.4),.5)*(.9+.2*PrimalValueNoise(float2(along/.8,up/.5))),fine);
     return col*lerp(1,tone,steep);
 }
-// Overworld snow (set by PlanetRegion): cool and even, without the soil's grain. 0 leaves it as it was.
+// Overworld ground (set by PlanetRegion): snow is cool and even, without the soil's grain, and sunlit snow and sand keep their drawing
+// where the light would burn them out. 0 leaves both as they were.
 float _SnowCalm;
 float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 world)
 {
@@ -121,7 +122,8 @@ float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 wo
               +d.r*_Color12.rgb+d.g*_Color13.rgb+d.b*_Color14.rgb+d.a*_Color15.rgb
               +e.r*_Color16.rgb+e.g*_Color17.rgb+e.b*_Color18.rgb+e.a*_Color19.rgb;
     col/=max(dot(a,1)+dot(b,1)+dot(c,1)+dot(d,1)+dot(e,1),1e-3);
-    float snow=_SnowCalm*saturate(c.r); col*=lerp(1,float3(.40,.48,.62),snow);
+    float snow=_SnowCalm*saturate(c.r); col*=lerp(1,float3(.78,.87,1),snow);
+    if(snow>.01){ float2 q=PrimalPlace(world.xz); float r=.6*PrimalValueNoise(float2(dot(q,float2(.8,.6))/9,dot(q,float2(-.6,.8))/1.4))+.4*PrimalValueNoise(q/38); col*=lerp(1,lerp(float3(.82,.91,1),1,smoothstep(.25,.6,r)),snow*saturate(1-distance(world,_WorldSpaceCameraPos)/140)); } // wind ridges and blue hollows
     // meadow tone: lush deep green in damp drifts and along water, sun-bleached olive straw in dry drifts (never a hard edge)
     float meadow=saturate(a.g+a.a);
     if(meadow>.01)
@@ -146,6 +148,11 @@ float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 wo
     float grassy=PrimalGrassCover(a,b,c,d,e);
     float distant=dot(PrimalGroundDetail(PrimalPlace(world.xz)/(_DetailTile*5)),luma)/max(_DetailMean,1e-3);
     return col*lerp(1,clamp(distant,.65,1.35),grassy*.22*(1-near));
+}
+float3 PrimalSoftLight(float3 lit)
+{
+    float peak=max(lit.r,max(lit.g,lit.b)); if(_SnowCalm<=0 || peak<.3) return lit;
+    return lit*(.3+.5*(1-exp((.3-peak)/.5)))/peak;
 }
 // furrowed soil over the ground: ragged where it meets the grass, darkening smoothly from square to square as it is wetted
 float3 PrimalSoil(float3 col,float3 world)
