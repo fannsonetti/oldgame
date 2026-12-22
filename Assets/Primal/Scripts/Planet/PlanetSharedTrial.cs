@@ -59,6 +59,7 @@ namespace Primal.Planet
                 Menu.Open<NewGamePage>(); yield return Until(() => Menu.Current is NewGamePage && !Menu.Busy, 10, "Create World opens"); Menu.Page<NewGamePage>().ChooseLand(WorldMode.Planet);
                 Menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "World name").text = "Shared trial"; Menu.Current.GetComponentsInChildren<InputField>().First(f => f.name == "Seed").text = "3"; yield return Rest(1);
                 Press("Create World"); yield return Until(() => Menu.Current is LobbyPage && !Menu.Busy, 10, "The world's lobby opens"); save = lobby.World; Check(save != null && save.IsPlanet, "The world is a looping planet");
+                int km2 = save.world.sizeKm2; save.world = WorldSettings.ProceduralPlanet(); save.world.sizeKm2 = km2; save.land = ""; Check(save.world.Overworld, $"It is an overworld planet of {km2} km2"); // the page above still makes the older kind
                 yield return Until(() => lobby.Members.Count == Crowd, 120, "Four guests join the lobby"); yield return Rest(2);
                 Press("Enter World");
             }

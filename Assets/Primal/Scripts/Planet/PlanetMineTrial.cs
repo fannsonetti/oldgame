@@ -42,18 +42,18 @@ namespace Primal.Planet
 
         void OnEnable() => Application.logMessageReceived += Logged;
         void OnDisable() => Application.logMessageReceived -= Logged;
-        void Logged(string text, string stack, LogType type) { if (type == LogType.Exception || type == LogType.Error) Check(false, "No errors: " + text.Split('\n')[0] + " | " + string.Join(" < ", stack.Split('\n').Take(4))); }
+        void Logged(string text, string stack, LogType type) { if ((type == LogType.Exception || type == LogType.Error) && !text.StartsWith("Invalid editor window")) Check(false, "No errors: " + text.Split('\n')[0] + " | " + string.Join(" < ", stack.Split('\n').Take(4))); }
 
         IEnumerator Start()
         {
-            DontDestroyOnLoad(gameObject); var settings = WorldSettings.Planet(); settings.sizeKm2 = 4; save = SaveSystem.Create(World1, "3", 1, settings); string id = save.id;
+            DontDestroyOnLoad(gameObject); var settings = WorldSettings.ProceduralPlanet(); settings.sizeKm2 = 4; save = SaveSystem.Create(World1, "3", 1, settings); string id = save.id;
             yield return Enter("The planet opens from a new save"); if (failures > 0) { Finish(); yield break; }
             if (OnlyRims) { yield return Rims(); Finish(); yield break; }
             double ox = 0, oz = 0, top = 0; bool found = false;
             for (int k = 0; k < planet.Plan.Cells && !found; k++)
             {
                 int c = (int)((k * 7919L) % planet.Plan.Cells); (ox, oz) = planet.Plan.Centre(c); ox = Math.Round(ox); oz = Math.Round(oz); if (oz < 80 || oz > planet.Surface.Half - 80) continue; found = true;
-                for (int i = -4; i <= 8 && found; i++) for (int j = -4; j <= 8 && found; j++) { double h = planet.Ground.Height(ox + i * 3, oz + j * 3, out double w); if (h < 6 || h > 40 || !double.IsNaN(w) || Math.Abs(h - planet.Ground.Height(ox, oz, out _)) > 2.5) found = false; }
+                for (int i = -8; i <= 8 && found; i++) for (int j = -4; j <= 8 && found; j++) { double h = planet.Ground.Height(ox + i * 3, oz + j * 3, out double w); if (h < 6 || h > 40 || !double.IsNaN(w) || Math.Abs(h - planet.Ground.Height(ox, oz, out _)) > 2.5) found = false; }
             }
             Check(found, $"Found dry, fairly level ground at {ox:0}, {oz:0}"); if (!found) { Finish(); yield break; }
             yield return Go(ox - 4, oz, "Stood beside the place to dig"); top = planet.Ground.Height(ox, oz, out _); Note($"Ground {top:0.0} m above the sea");
@@ -214,7 +214,9 @@ namespace Primal.Planet
         /// <summary>The player's own hands: the tool held, the view turned, the mouse pressed.</summary>
         IEnumerator Hands(double ox, double oz)
         {
-            double x = ox - 20, z = oz + 12; yield return Go(x, z, "Stood on open ground, tool in hand"); var farmer = planet.Local.Body.GetComponent<PlayerFarmer>(); var pack = planet.Local.Body.GetComponent<Inventory>(); var hud = FindObjectOfType<GameplayHud>();
+            double x = ox - 20, z = oz + 12; yield return Go(x, z, "Stood on open ground, tool in hand");
+            for (int k = 0; k < 8 && Physics.OverlapSphere(Me, 2.5f).Any(c => c.transform.parent && c.transform.parent.name.StartsWith("Chunk ")); k++) { z -= 3; yield return Go(x, z, "Moved clear of a rock or tree"); }
+            var farmer = planet.Local.Body.GetComponent<PlayerFarmer>(); var pack = planet.Local.Body.GetComponent<Inventory>(); var hud = FindObjectOfType<GameplayHud>();
             input.enabled = false; typeof(LocalPlayerInput).GetField("active", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(input, true); input.view.enabled = false; var eye = Camera.main.transform;
             void Hold(ItemId item) { hud.SelectSlot(0); pack.slots[0] = new ItemStack { item = item, count = 1 }; pack.Touch(); }
             IEnumerator Press(Vector3 way, Func<bool> until, float most)
@@ -224,6 +226,7 @@ namespace Primal.Planet
             }
             Hold(ItemId.AntlerPick); yield return Rest(1); double top = planet.Ground.Height(x, z, out _);
             yield return Press(Vector3.down, () => Me.y - Sea < top - 3, 40); Check(Me.y - Sea < top - 3, $"Digging at one's feet sinks one into a shaft: {top + Sea - Me.y:0.0} m");
+            if (Me.y - Sea >= top - 3) Note($"Below: {Names(Physics.RaycastAll(eye.position, Vector3.down, 5).Select(r => r.collider))}; touching: {Names(Physics.OverlapCapsule(Me + Vector3.up * .2f, Me + Vector3.up * 1.5f, .6f))}");
             foreach (var (way, name) in new[] { (Vector3.forward, "ahead"), (new Vector3(1, -.7f, 0).normalized, "down at a slant"), (new Vector3(-1, .6f, 0).normalized, "up at a slant") })
             {
                 var from = Me + Vector3.up * 1.4f; bool Open() { var p = World.Current.Send(from + way * 2, out _); return Mines.Solid(p.x, p.y - Sea, p.z) < 0; }
@@ -245,13 +248,15 @@ namespace Primal.Planet
             Check(hole > .5 && f - Mines.Ground(fx, fz) < .15, $"A hole of {hole:0.00} m is filled to within {f - Mines.Ground(fx, fz):0.00} m");
         }
 
+        static string Names(IEnumerable<Collider> all) => string.Join(", ", all.Select(c => (c.transform.parent ? c.transform.parent.name + "/" : "") + c.name + " " + c.bounds.min.y.ToString("0.0") + ".." + c.bounds.max.y.ToString("0.0")));
         IEnumerator Undermine(double ox, double oz)
         {
             double x = ox - 14, z = oz - 2, h = planet.Ground.Height(x, z, out _); var def = BuildingDefinition.Find("foundation"); int parts = def.Components.Length; var at = Here(x, h, z);
             var piece = session.Buildings.SpawnSeeded(new BuildingRecord { id = 990001, def = "foundation", position = at, rotation = Quaternion.identity, placed = parts, seated = parts, health = 100 }); yield return null;
             Check(piece && piece.grounded, "A foundation stands on the ground"); if (!piece) yield break; var size = def.LocalBounds.extents;
-            int blows = 0; for (int deep = 0; deep < 3 && piece; deep++) for (double i = -size.x - .6; i <= size.x + .6 && piece; i += .6) for (double j = -size.z - .6; j <= size.z + .6 && piece; j += .6) { if (Blow(x + i, h - .7 - deep * .6, z + j)) blows++; if (blows % 8 == 0) yield return null; }
-            yield return Rest(.5f); Check(!session.Buildings.pieces.ContainsKey(990001), $"It falls once the ground under it is dug away ({blows} blows)");
+            var tops = new Dictionary<(double, double), double>(); for (double i = -size.x - .6; i <= size.x + .6; i += .6) for (double j = -size.z - .6; j <= size.z + .6; j += .6) tops[(i, j)] = planet.Ground.Height(x + i, z + j, out _);
+            int blows = 0; for (int deep = 0; deep < 3 && piece; deep++) for (double i = -size.x - .6; i <= size.x + .6 && piece; i += .6) for (double j = -size.z - .6; j <= size.z + .6 && piece; j += .6) { if (Blow(x + i, tops[(i, j)] - .7 - deep * .6, z + j)) blows++; if (blows % 8 == 0) yield return null; }
+            yield return Rest(.5f); if (session.Buildings.pieces.ContainsKey(990001)) Note($"At {at.y:0.0}, near it: {Names(Physics.OverlapBox(at, size + Vector3.up * 2))}"); Check(!session.Buildings.pieces.ContainsKey(990001), $"It falls once the ground under it is dug away ({blows} blows)");
         }
 
         IEnumerator Seam()

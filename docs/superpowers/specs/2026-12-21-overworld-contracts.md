@@ -6,7 +6,7 @@ Shared interfaces of the planetary generation overhaul. The controller owns this
 
 - An overworld planet is `WorldSettings.Overworld`: a Procedural planet (`generator` 2) with `environmentRevision` 2 or more.
 - Every older world must stay byte-identical: the preset map, bounded squares, the looping prototype, and planets of revision 0 and 1. `Tools/WorldLab` `baseline` proves it. Never edit what an older world runs (`LandStage`, `PlanetLand`, `WaterStage`, `ClimateStage`, `BiomeRules`, `Biomes.All`, `PlanetHabitats` for revision 1); branch on `Settings.Overworld` instead.
-- `WorldSettings.NewestRevision` stays 1 until the final integration. The lab makes revision 2 by default.
+- `WorldSettings.NewestRevision` is 2: new Procedural planets are overworlds. Saved worlds keep their own revision.
 
 ## Determinism
 

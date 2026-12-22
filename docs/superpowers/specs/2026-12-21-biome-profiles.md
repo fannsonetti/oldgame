@@ -41,7 +41,7 @@ These fields move every neighbour as well. Change them in small steps and compar
 
 `skins` lie over the biome's paint in order; each takes `share × where(spot)` of what is left. `Skin.Bedrock` means the paint of the rock underfoot. Bedrock on steep ground (`cliffFrom` to `cliffTo` degrees), shores, snow and ice come by themselves: do not paint them. On steep ground the terrain shader draws beds and joints on the rock paints.
 
-Grass: `grassInterior/Edge/Open` in tufts per m² (**.27 is the most that is drawn**), `grassHeight`, `grassTint` (an ordinary sRGB colour; leave it out to follow the ground).
+Grass: `grassInterior/Edge/Open` in tufts per m² (**.28 is the most that is drawn**; the game draws 1.6 times these numbers), `grassHeight`, `grassTint` (an ordinary sRGB colour; leave it out to follow the ground), `grassWhere(spot)` the share a place keeps.
 
 ## Plants
 
