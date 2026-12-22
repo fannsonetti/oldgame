@@ -13,8 +13,10 @@ namespace Primal.WorldGen
         /// <summary>Cells that must drain through a place before water cuts there. It sets how far apart valleys lie.</summary>
         const int Rounds = 8, Source = 7;
         const double Cut = .045, Creep = .045;
+        /// <summary>Rounds of soil creep, and the rise from cell to cell, in metres, that soil no longer smooths.</summary>
+        const int Ages = 12; const double Holds = 3;
 
-        public static void Run(WorldPlan p, double[] h, float[] soft, CancellationToken cancel)
+        public static void Run(WorldPlan p, double[] h, float[] soft, float[] range, CancellationToken cancel)
         {
             int cells = p.Cells, seed = GenNoise.Stream(p.Seed, TerrainStage.Uneven), land = 0; int[] order = new int[cells], down = new int[cells], area = new int[cells]; var next = new double[cells];
             for (int round = 0; round < Rounds; round++)
@@ -40,7 +42,38 @@ namespace Primal.WorldGen
                 });
                 Array.Copy(next, h, cells);
             }
-            Widen(p, h, order, area, land, soft);
+            Settle(p, h, range, cancel); Widen(p, h, order, area, land, soft);
+        }
+
+        /// <summary>
+        /// Soil creeps for ages in open country: rises of a few metres from cell to cell even out into broad swells and level tops, while a drop too steep for soil stays, so the
+        /// edges of tables and scarps stand out. Ranges keep their shape.
+        /// </summary>
+        static void Settle(WorldPlan p, double[] h, float[] range, CancellationToken cancel)
+        {
+            var next = new double[p.Cells]; var loose = new double[p.Cells];
+            Rows(p.Rows, cancel, row => // judged once, over three cells, so that no lattice shows in the edges
+            {
+                for (int i = row * p.N; i < (row + 1) * p.N; i++)
+                {
+                    if (h[i] < 0) continue; double x = 0, z = 0;
+                    for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { double v = Math.Max(0, h[p.Step(i, dx, dz)]) * (dx == 0 || dz == 0 ? 2 : 1); x += dx * v; z += dz * v; }
+                    double q = (x * x + z * z) / (64 * Holds * Holds); loose[i] = (1 - Smooth(.03, .22, range[i])) / (1 + q * q);
+                }
+            });
+            for (int round = 0; round < Ages; round++)
+            {
+                Rows(p.Rows, cancel, row =>
+                {
+                    for (int i = row * p.N; i < (row + 1) * p.N; i++)
+                    {
+                        next[i] = h[i]; if (h[i] < 0 || loose[i] <= 0) continue; double pull = 0;
+                        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { int j = p.Step(i, dx, dz); if (h[j] >= 0) pull += (h[j] - h[i]) * (loose[i] + loose[j]) * (dx == 0 || dz == 0 ? 2 : 1); }
+                        next[i] = h[i] + .06 * pull;
+                    }
+                });
+                Array.Copy(next, h, p.Cells);
+            }
         }
 
         static bool Diagonal(WorldPlan p, int i, int j) { int dx = Math.Abs(i % p.N - j % p.N), dz = Math.Abs(i / p.N - j / p.N); return dx == 1 && dz == 1; }
