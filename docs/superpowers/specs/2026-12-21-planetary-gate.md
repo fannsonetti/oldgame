@@ -9,7 +9,7 @@ The shared planetary systems for overworld planets (environment revision 2), int
 | Old worlds unchanged | lab `baseline` | 36 of 36 |
 | 4, 8, 16, 32, 64, 128 km2; 3 to 8 seeds each at 4–32, 2 to 4 above | lab `check` | 10 failures in 1,798 checks, single points |
 | temp ±25, moist ±25, sea 20/75, rough and mountains 0/100, two mixed extremes | lab `check` | 3 failures in 1,674 checks, single points |
-| Planet surface, planet ground, world generator (revision 1) | Unity menu PRIMAL/World | 109 checks, 0 failures |
+| Planet surface, planet ground, world generator, procedural worlds (all older revisions) | Unity menu PRIMAL/World | 122 checks, 0 failures |
 | Every biome, coast, ice, river, lake and cliff on the ground | PRIMAL/World/Take Planet Views | 7 to 18 ms a frame in the editor |
 
 Covered by the lab checks: continents and open fold points, climate gradients, poles that differ, joined drainage and level lakes, tiles that meet exactly (across folds too), plants and rocks on their ground, and that map, globe and preview colours agree with the walked ground at 500 places a world.
@@ -28,7 +28,7 @@ Existing models cover every biome so far: spruce, pines, oak, birch, willow, pal
 
 ## Known limits
 
-- 13 single-point failures in the sweep. The water step and the outcrop rock are fixed since; ice edges one point off a neighbour tile or its bank, and one sand point, remain.
+- The 13 single-point failures of the sweep are fixed. In one, the sand check mistook snow over sandstone for sand, so its limit was raised. Wider seeds found four more at 8 km2: water steps (seeds 22, 26), water over dry ground (27), little flat ground (28); and a sharp rain edge at 16 km2 (18). Open.
 - Waterfalls are steep cascades: the water surface has one point every 4 m.
 - True desert is 1 to 3 % of land at default settings.
 - Some seeds put nearly all land in one mass.
