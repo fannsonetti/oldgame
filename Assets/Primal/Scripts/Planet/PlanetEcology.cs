@@ -73,6 +73,7 @@ namespace Primal.Planet
                 if (s.coast == Coast.Sand && Reach(s) > .5) { s.biome = BiomeProfiles.Coastal; s.paint = s.second = Biomes.Sand; s.blend = 0; }
             }
             else if (shore >= 40) s.coast = Coast.None;
+            if (s.biome == BiomeProfiles.Volcanic) s.rock = Rock.Basalt; // whatever lies under the lava
             var ice = ground.FrozenGround(x, z, height, out float amount); if (ice == Surface.Snow || ice == Surface.Glacier || ice == Surface.IceSheet) s.frozen = amount;
             if (s.biome == BiomeProfiles.Frozen && s.frozen < .5f) { s.paint = Biomes.Tundra; s.biome = BiomeProfiles.Tundra; } // bare ground between the snow
             else if (s.frozen >= .5f) { s.paint = Biomes.Snow; s.biome = BiomeProfiles.Frozen; }
@@ -112,7 +113,7 @@ namespace Primal.Planet
             if (s.biome == BiomeProfiles.Frozen) foreach (var skin in b.skins) Lay(skin.layer, skin.share * Clamp01(skin.where(s)), s.rock); // rock the wind keeps bare
             if (s.frozen > 0) Lay(Biomes.Snow, s.frozen * (1 - Smooth(44, 58, steep)), s.rock); // snow holds on longer than soil
             Lay(Skin.Bedrock, Smooth(b.cliffFrom, b.cliffTo, steep + 5 * (s.patch - .5)), s.rock); Lay(Biomes.DrySoil, bare, s.rock);
-            Lay(Skin.Bedrock, .85 * s.swept, s.rock); Lay(Biomes.Tundra, .7 * s.frost * (1 - s.scrub * .5), s.rock);
+            Lay(Skin.Bedrock, .85 * s.swept, s.rock); if (s.biome != BiomeProfiles.Tundra) Lay(Biomes.Tundra, .7 * s.frost * (1 - s.scrub * .5), s.rock);
             if (s.coast != Coast.None) Lay(BiomeProfiles.Shores[(int)s.coast].layer, Reach(s) * (s.coast == Coast.Sand ? 1 : .55 + .45 * s.patch), s.rock);
             else if (height < 2.5) Lay(BiomeProfiles.Shores[0].layer, Reach(s) * (1 - Smooth(12, 30, plan.ShoreMetres(plan.Index(s.x, s.z)))), s.rock);
             double own = 1 - Smooth(.3, .5, s.blend); foreach (var skin in b.skins) if (skin.layer != s.paint) Lay(skin.layer, own * skin.share * Clamp01(skin.where(s)), s.rock);

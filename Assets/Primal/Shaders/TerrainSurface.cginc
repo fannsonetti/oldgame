@@ -116,7 +116,7 @@ float3 PrimalStrata(float3 col,float4 b,float4 c,float4 d,float4 e,float3 world)
 float _SnowCalm;
 float3 PrimalGroundAlbedo(float4 a,float4 b,float4 c,float4 d,float4 e,float3 world)
 {
-    float3 col=a.r*_Color0.rgb+a.g*_Color1.rgb+a.b*(_PrimalBeds>0 ? float3(.27,.235,.08) : _Color2.rgb)+a.a*_Color3.rgb
+    float3 col=a.r*_Color0.rgb+a.g*_Color1.rgb+a.b*(_PrimalBeds>0 ? float3(.225,.245,.09) : _Color2.rgb)+a.a*_Color3.rgb
               +b.r*_Color4.rgb+b.g*_Color5.rgb+b.b*_Color6.rgb+b.a*_Color7.rgb
               +c.r*_Color8.rgb+c.g*_Color9.rgb+c.b*_Color10.rgb+c.a*_Color11.rgb
               +d.r*_Color12.rgb+d.g*_Color13.rgb+d.b*_Color14.rgb+d.a*_Color15.rgb

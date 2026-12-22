@@ -58,7 +58,7 @@ namespace Primal.Planet
             // The way down, along the plane's own axes, because the rocks are asked for in canonical places.
             double fx = Math.Max(0, plan.Metres(plan.Step(c, -1, 0))) - Math.Max(0, plan.Metres(plan.Step(c, 1, 0))), fz = Math.Max(0, plan.Metres(plan.Step(c, 0, -1))) - Math.Max(0, plan.Metres(plan.Step(c, 0, 1))), l = Math.Sqrt(fx * fx + fz * fz), rise = l / (2 * WorldPlan.Cell);
             if (l < 1e-6) { fx = 1; fz = 0; } else { fx /= l; fz /= l; }
-            var rock = (Rock)plan.rock[c]; var form = (Landform)plan.landform[c]; double roll = GenNoise.Unit(place, c, 0), s = plan.Globe / 85, many = GenNoise.Fbm(patch, plan.dirX[c] * s, plan.dirY[c] * s, plan.dirZ[c] * s, 2); // rocks come in stretches with bare ground between
+            var rock = BiomeProfiles.Of(plan.region[c]) == BiomeProfiles.Volcanic ? Rock.Basalt : (Rock)plan.rock[c]; var form = (Landform)plan.landform[c]; double roll = GenNoise.Unit(place, c, 0), s = plan.Globe / 85, many = GenNoise.Fbm(patch, plan.dirX[c] * s, plan.dirY[c] * s, plan.dirZ[c] * s, 2); // rocks come in stretches with bare ground between
             double x = (gx + .5) * WorldPlan.Cell, z = (gz + .5) * WorldPlan.Cell; bool solid = rock != Rock.Sediment;
 
             if (solid && low < -6.5 && high < 5 && sum < -18 && many > -.12) Brink(c, rock, x, z, fx, fz, into);
