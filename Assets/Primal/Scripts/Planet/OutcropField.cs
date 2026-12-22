@@ -61,6 +61,7 @@ namespace Primal.Planet
             var rock = BiomeProfiles.Of(plan.region[c]) == BiomeProfiles.Volcanic ? Rock.Basalt : (Rock)plan.rock[c]; var form = (Landform)plan.landform[c]; double roll = GenNoise.Unit(place, c, 0), s = plan.Globe / 85, many = GenNoise.Fbm(patch, plan.dirX[c] * s, plan.dirY[c] * s, plan.dirZ[c] * s, 2); // rocks come in stretches with bare ground between
             double x = (gx + .5) * WorldPlan.Cell, z = (gz + .5) * WorldPlan.Cell; bool solid = rock != Rock.Sediment;
 
+            if (plan.region[c] == Biomes.Desert && many < .3) return; // sand has buried nearly all of it
             if (solid && low < -6.5 && high < 5 && sum < -18 && many > -.12) Brink(c, rock, x, z, fx, fz, into);
             else if (rock == Rock.Granite && rise < .4 && sum < -5 && many > .05 && roll < .3) Tor(c, x, z, fx, fz, into);
             else if (solid && form == Landform.Ridge && many > 0 && roll < .6) Heap(c, rock, x, z, -fz, fx, 3, 1.1, 1.9, 5, into);
@@ -80,10 +81,11 @@ namespace Primal.Planet
             }
         }
 
-        /// <summary>A stack of large granite blocks with smaller ones leaning about it.</summary>
+        /// <summary>One or two large granite blocks of unlike size, with smaller ones leaning about them.</summary>
         void Tor(int c, double x, double z, double fx, double fz, List<OutcropRock> into)
         {
-            Stand(c, 40, Rock.Granite, x, z, 1.1, fx, fz, 180, into, true); Stand(c, 41, Rock.Granite, x - fz * 4.3, z + fx * 4.3, .85, fx, fz, 180, into, true);
+            double a = .7 + .55 * GenNoise.Unit(place, c, 44), b = GenNoise.Unit(place, c, 45), apart = 3.2 + 2.6 * GenNoise.Unit(place, c, 46), side = b < .3 ? -1 : 1;
+            Stand(c, 40, Rock.Granite, x, z, a, fx, fz, 180, into, true); if (b < .6) Stand(c, 41, Rock.Granite, x - fz * apart * side, z + fx * apart * side, .45 + .4 * GenNoise.Unit(place, c, 47), fx, fz, 180, into, true);
             Heap(c, Rock.Granite, x, z, fx, fz, 5, .8, 1.7, 6.5, into);
         }
 
@@ -105,7 +107,8 @@ namespace Primal.Planet
             for (int k = 0; k < 4; k++) { double a = (k & 1) == 0 ? .6 * r : -.6 * r, b = k < 2 ? .6 * r : -.6 * r; under = Math.Min(under, Level(x + ax * a - az * b, z + az * a + ax * b)); } // and at its corners, which may lie further down the slope
             double sink = Math.Max(.1 * size, mid - under - Under * size * .6); if (sink > .72 * size * (large ? 2 : 1)) return;
             uint pick = GenNoise.Hash(place, c, draw + 500);
-            int slot = large ? Large + (int)(pick % 3) : rock == Rock.Sandstone ? Sandstone + (int)(pick % 2) : rock == Rock.Limestone ? Limestone + (int)(pick % 2) : rock == Rock.Basalt ? Basalt + (int)(pick % 2) : Boulder + (int)(pick % 5);
+            int slot = large ? Large + (pick % 6 < 3 ? 0 : pick % 6 < 5 ? 2 : 1) : // the second one is a stack of three, and known again at once
+                 rock == Rock.Sandstone ? Sandstone + (int)(pick % 2) : rock == Rock.Limestone ? Limestone + (int)(pick % 2) : rock == Rock.Basalt ? Basalt + (int)(pick % 2) : Boulder + (int)(pick % 5);
             double yaw = Math.Atan2(-az, ax) * 180 / Math.PI + turn * (2 * GenNoise.Unit(place, c, draw + 900) - 1); yaw = Math.Floor((yaw + 720) % 360);
             into.Add(new OutcropRock(x, z, (float)size, (float)yaw, (float)sink, (byte)slot));
         }
