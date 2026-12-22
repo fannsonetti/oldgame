@@ -92,7 +92,7 @@ namespace Primal.Planet
                 if (plant.Marine) { if (h > -1.2) continue; }
                 else if (deep > 0) { if (plant.kind == PlantKind.Rock ? h >= 0 : s.metres < 0 && plant.Find ? h > -1 : plant.shallows <= 0 || deep > (plant.kind == PlantKind.Lily ? 1.4 : .55)) continue; }
                 else if (h < (plant.shallows > 0 ? .05 : plant.kind == PlantKind.Rock && s.coast != Coast.None && s.coast != Coast.Sand ? -1 : plant.Find ? .4 : .7) || !double.IsNaN(water) && plant.shallows <= 0 && h < water + .12) continue;
-                if (!plant.Find && plant.kind != PlantKind.Rock && s.biome == BiomeProfiles.Tundra) { var ice = ground.FrozenGround(x, z, h, out float white); if (white > .6f && (ice == Surface.Snow || ice == Surface.Glacier || ice == Surface.IceSheet)) continue; }
+                if (!plant.Find && plant.kind != PlantKind.Rock && (s.biome == BiomeProfiles.Tundra || s.biome == BiomeProfiles.BorealForest || s.biome == BiomeProfiles.Alpine)) { var ice = ground.FrozenGround(x, z, h, out float white); if (white > .6f && (ice == Surface.Snow || ice == Surface.Glacier || ice == Surface.IceSheet)) continue; }
                 if (large)
                 {
                     double gx = ground.Generated(x + 1, z, out _, out _) - h, gz = ground.Generated(x, z + 1, out _, out _) - h; if (WorldPlan.Degrees(Math.Sqrt(gx * gx + gz * gz)) > plant.Limit) continue;

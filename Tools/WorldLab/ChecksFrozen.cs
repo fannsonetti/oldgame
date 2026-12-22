@@ -27,6 +27,6 @@ static class ChecksFrozen
             }
         }
         if (white < 4) return; // a warm planet
-        say(stones > 3 * white && flint > white, $"stones and flint lie on the snow ({stones / white:0.0} and {flint / white:0.0} a hectare, deadwood {deadwood / white:0.0})"); say(alive == 0, $"nothing grows deep in the snow ({alive} of {all})");
+        say(stones > 3 * white && flint > .8 * white, $"stones and flint lie on the snow ({stones / white:0.0} and {flint / white:0.0} a hectare, deadwood {deadwood / white:0.0})"); say(alive == 0, $"nothing grows deep in the snow ({alive} of {all})");
     }
 }

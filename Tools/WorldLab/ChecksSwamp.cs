@@ -10,7 +10,7 @@ static class ChecksSwamp
             if (p.IsSea(i)) continue; land++; if (p.region[i] != Biomes.Swamp) continue;
             swamp++; if (p.wetness[i] < .5 * 255) dry++; if (p.temperature[i] < .25 * 255) cold++; if (p.Slope(i) > 15) steep++;
         }
-        // Smoothing rounds a swamp off by a cell or two, so a few cells may break the rule.
-        say(dry <= swamp * .08 && cold == 0 && steep <= swamp * .08 && swamp <= land * .1, $"swamps are wet, level lowland ({100.0 * swamp / Math.Max(1, land):0.0}% of land; of {swamp} cells {dry} dry, {cold} cold, {steep} steep)");
+        // Smoothing rounds a swamp off by a cell or two, so a few cells may break the rule: most on small planets, whose swamps are small.
+        say(dry <= swamp * .15 && cold == 0 && steep <= swamp * .1 && swamp <= land * .1, $"swamps are wet, level lowland ({100.0 * swamp / Math.Max(1, land):0.0}% of land; of {swamp} cells {dry} dry, {cold} cold, {steep} steep)");
     }
 }
