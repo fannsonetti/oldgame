@@ -136,6 +136,7 @@ namespace Primal.Planet
                 var d = surface.Direction(x, z); double px = d.x * globe, py = d.y * globe, pz = d.z * globe, high = Math.Min(1, height / 120);
                 height += (1 - calm) * Detail(x, z, height, px, py, pz, high);
             }
+            else if (calm < .999 && height < -1.5) { var d = surface.Direction(x, z); height += (1 - calm) * GridTools.Smooth(1.5, 5, -height) * SeaBed(x, z, height, d.x * globe, d.y * globe, d.z * globe); }
             if (lake > 0) { var d = surface.Direction(x, z); double s = globe / 13; height += 2 * lake * (1 - lake) * GenNoise.Gradient(pools, d.x * s, d.y * s, d.z * s); } // a ragged shore, still inside its banks
             int cx = (int)Math.Floor(x / WorldPlan.Cell), cz = (int)Math.Floor(z / WorldPlan.Cell);
             if ((near[Plan.At(cx, cz)] & 2) != 0) height = Carve(x, z, cx, cz, height, ref water, ref stream);

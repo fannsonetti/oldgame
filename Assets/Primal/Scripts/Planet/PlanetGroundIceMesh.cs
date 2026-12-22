@@ -96,6 +96,7 @@ namespace Primal.Planet
         /// <summary>A side below an edge of the sheet, given in the order of the face it belongs to. At sea it goes down into the water.</summary>
         static void Wall(IceSheet sheet, Vector3 a, Vector3 b, bool sea, bool own, float shelf)
         {
+            if (own && Vector3.Cross(Vector3.down, b - a).normalized == Vector3.zero) return; // the cut fell on a corner: nothing to close
             float deep = own ? Lip + Mathf.Abs(a.y - b.y) / 2 : Lip; // an edge runs straight over the bend of a fall, at most this much above it
             Vector3 under = a + Vector3.down * deep, beside = b + Vector3.down * deep; if (sea) under.y = beside.y = Freeboard - Lip; var points = sheet.Points; var faces = sheet.Faces;
             int at = points.Count; points.Add(a); points.Add(b); points.Add(under); points.Add(beside); sheet.Lips.Add(at);

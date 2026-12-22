@@ -27,7 +27,13 @@ namespace Primal.Gameplay
             foreach (var p in picked)
             {
                 Spot(c, p.u, p.v, out float x, out float z, out _, out _);
-                items.Add(new Item { id = IdBase + chunk * PerChunk + p.slot, kind = p.kind, variant = p.variant, scale = p.scale, yaw = Turn(c, p.yaw), at = new Vector3(x, Height(x, z), z) });
+                float y = Height(x, z);
+                if (p.kind == Kind.Rock) // bedded into a slope, so that its lower side does not hang in the air
+                {
+                    float r = p.scale * (p.variant >= 5 && p.variant < 8 ? 2.5f : 1.2f) * .8f, low = Mathf.Min(Mathf.Min(Height(x + r, z), Height(x - r, z)), Mathf.Min(Height(x, z + r), Height(x, z - r)));
+                    y -= Mathf.Clamp(y - low - .18f * p.scale, 0, .7f * p.scale);
+                }
+                items.Add(new Item { id = IdBase + chunk * PerChunk + p.slot, kind = p.kind, variant = p.variant, scale = p.scale, yaw = Turn(c, p.yaw), at = new Vector3(x, y, z) });
             }
             AddOutcrops(c, chunk, items);
             return items.ToArray();

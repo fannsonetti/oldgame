@@ -8,7 +8,7 @@ namespace Primal.Planet
     public sealed partial class PlanetGround
     {
         /// <summary>What a plan cell says about its fine relief: ground around it, which way it falls (as a step on the globe), and how strong each kind of relief is.</summary>
-        struct Grain { public float low, high, fallX, fallY, fallZ, face, beds, ribs, mounds, hollows, dunes, tables, gullies, lava, sand; public bool drift; }
+        struct Grain { public float low, high, fallX, fallY, fallZ, face, beds, ribs, mounds, hollows, dunes, tables, gullies, lava, sand, snow, ice, seabed; public bool drift; }
         const int Bed = 1140, Rib = 1141, Sink = 1142, Dune = 1143, Table = 1144, Lava = 1145;
         /// <summary>Metres between the ledges of bedded rock.</summary>
         const double Ledge = 3.4;
@@ -22,11 +22,11 @@ namespace Primal.Planet
             if (!Plan.Settings.Overworld) return (.5 + 3.5 * high) * GenNoise.Fbm(rough, px / 46, py / 46, pz / 46, 2) + (.12 + .5 * high) * GenNoise.Gradient(rougher, px / 9, py / 9, pz / 9);
             var all = Volatile.Read(ref grains) ?? Grains();
             double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5, fx = Math.Floor(gx), fz = Math.Floor(gz), u = gx - fx, v = gz - fz; int ix = (int)fx, iz = (int)fz;
-            double low = 0, top = 0, ax = 0, ay = 0, az = 0, face = 0, beds = 0, ribs = 0, mounds = 0, hollows = 0, dunes = 0, tables = 0, gullies = 0, flows = 0; bool drift = false;
+            double low = 0, top = 0, ax = 0, ay = 0, az = 0, face = 0, beds = 0, ribs = 0, mounds = 0, hollows = 0, dunes = 0, tables = 0, gullies = 0, flows = 0, snow = 0, ice = 0; bool drift = false;
             for (int k = 0; k < 4; k++)
             {
                 double w = ((k & 1) == 0 ? 1 - u : u) * (k < 2 ? 1 - v : v); ref var g = ref all[Plan.At(ix + (k & 1), iz + (k >> 1))];
-                low += w * g.low; top += w * g.high; ax += w * g.fallX; ay += w * g.fallY; az += w * g.fallZ; face += w * g.face; beds += w * g.beds; ribs += w * g.ribs; mounds += w * g.mounds; hollows += w * g.hollows; dunes += w * g.dunes; tables += w * g.tables; gullies += w * g.gullies; flows += w * g.lava; drift |= g.drift;
+                low += w * g.low; top += w * g.high; ax += w * g.fallX; ay += w * g.fallY; az += w * g.fallZ; face += w * g.face; beds += w * g.beds; ribs += w * g.ribs; mounds += w * g.mounds; hollows += w * g.hollows; dunes += w * g.dunes; tables += w * g.tables; gullies += w * g.gullies; flows += w * g.lava; snow += w * g.snow; ice += w * g.ice; drift |= g.drift;
             }
             double add = mounds * GenNoise.Fbm(rough, px / 46, py / 46, pz / 46, 2) + (.05 + .1 * mounds) * GenNoise.Gradient(rougher, px / 9, py / 9, pz / 9);
             // Limestone country is pocked with shallow dry hollows.
@@ -40,6 +40,7 @@ namespace Primal.Planet
                 double great = Drift((pz + wide + bend) / 58) * (.45 + .55 * GridTools.Smooth(-.35, .3, crest)), small = Drift((pz + .5 * wide - 1.1 * bend) / 36) * .62 * GridTools.Smooth(.25, -.2, crest);
                 add += dunes * Math.Max(great, small);
             }
+            add += Snowfield(px, py, pz, snow, ice);
             // Old lava: low broken ridges that wind through the ash.
             if (flows > 0) add += flows * (Crease(GenNoise.Fbm(lava, px / 62, py / 62, pz / 62, 2), .3) - .25 + .35 * Crease(GenNoise.Gradient(lava + 2, px / 17, py / 17, pz / 17), .35));
             // Gullies run down soft slopes: large ones, and small ones between them.
@@ -61,6 +62,15 @@ namespace Primal.Planet
             // Ledges where harder beds come out of the slope, slightly tilted, here and there along a slope.
             if (beds > 0) { beds *= GridTools.Smooth(-.35, .3, GenNoise.Gradient(bed + 1, px / 38, py / 38, pz / 38)); double at = (height + add * .5 + 9 * GenNoise.Gradient(bed, px / 210, py / 210, pz / 210)) / Ledge, n = Math.Floor(at), t = at - n; add += beds * (.25 + GenNoise.Unit(bed, (int)n, 0)) * (GridTools.Smooth(.28, .8, t) - t) * Ledge; }
             return Math.Max(add, -height * .6);
+        }
+
+        /// <summary>Relief of the sea floor finer than the plan: ledges and gullies on rocky beds, low swells on sand. It never lifts a bed near the surface.</summary>
+        double SeaBed(double x, double z, double height, double px, double py, double pz)
+        {
+            var all = Volatile.Read(ref grains) ?? Grains(); double gx = x / WorldPlan.Cell - .5, gz = z / WorldPlan.Cell - .5, fx = Math.Floor(gx), fz = Math.Floor(gz), u = gx - fx, v = gz - fz, hard = 0;
+            for (int k = 0; k < 4; k++) hard += ((k & 1) == 0 ? 1 - u : u) * (k < 2 ? 1 - v : v) * all[Plan.At((int)fx + (k & 1), (int)fz + (k >> 1))].seabed;
+            double ledge = .32 - Math.Abs(GenNoise.Gradient(rib, px / 24, py / 24, pz / 24));
+            return Math.Min(-.3 * height, hard * (2.6 * GenNoise.Fbm(rough, px / 46, py / 46, pz / 46, 2) + 3.2 * ledge + .7 * GenNoise.Gradient(rougher, px / 9, py / 9, pz / 9)));
         }
 
         /// <summary>A dune in section, 0..1 over one step of its field: a long climb to a sharp crest, and a slip face.</summary>
@@ -93,7 +103,8 @@ namespace Primal.Planet
                 {
                     for (int i = row * p.N; i < (row + 1) * p.N; i++)
                     {
-                        if (p.IsSea(i)) continue; double here = p.Metres(i), low = here, high = here, sx = 0, sy = 0, sz = 0; int sandy = 0, red = 0, black = 0; bool drift = false; // counts of nine cells, so that dunes sink away at the edge of the sand
+                        if (p.IsSea(i)) { string n = p.marine[i] == WorldPlan.NoMarine ? "" : MarineRules.All[p.marine[i]].name; all[i].seabed = n == "Coral Reef" || n == "Kelp Forest" || n == "Rocky Reef" || n == "Underwater Cliff" || n == "Ocean Ridge" ? 1 : n == "Polar Shallows" ? .6f : .2f; continue; }
+                        double here = p.Metres(i), low = here, high = here, sx = 0, sy = 0, sz = 0; int sandy = 0, red = 0, black = 0; bool drift = false; // counts of nine cells, so that dunes sink away at the edge of the sand
                         for (int dz = -1; dz <= 1; dz++)
                             for (int dx = -1; dx <= 1; dx++)
                             {
@@ -108,6 +119,7 @@ namespace Primal.Planet
                         double L(int dx, int dz) { int j = p.Step(i, dx, dz); return Math.Max(0, p.Metres(j)) + laid[j]; } double lx = L(1, 0) - L(-1, 0), lz = L(0, 1) - L(0, -1), level = Math.Sqrt(lx * lx + lz * lz) / (2 * WorldPlan.Cell), field = sandy / 9.0; // the slope of the sand itself
                         all[i] = new Grain
                         {
+                            snow = p.cover[i] == (byte)Surface.Snow ? 1 : 0, ice = p.cover[i] == (byte)Surface.IceSheet || p.cover[i] == (byte)Surface.Glacier ? 1 : 0,
                             sand = laid[i], drift = drift, tables = (float)(bare * bad * soft * (1 - .6 * GridTools.Smooth(.6, 1.2, rise))), gullies = (float)(bare * bad * soft * 3.6 * rugged), lava = (float)(bare * black / 9 * 2.6),
                             low = (float)low, high = (float)high, fallX = (float)(sx * len), fallY = (float)(sy * len), fallZ = (float)(sz * len),
                             face = (float)(bare * GridTools.Smooth(.4, .8, rise) * (r == (int)Rock.Sediment ? .35 : granite ? .6 : 1)),

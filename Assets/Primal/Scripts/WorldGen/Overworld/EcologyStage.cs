@@ -173,6 +173,7 @@ namespace Primal.WorldGen
                     else if (steep < 20 && slope[i] < 14 && low < 4.5 && supply + (mouth ? .5 : 0) - 1.5 * (open - .4) - .35 * hard - steep * .015 > -.35) kind = Coast.Sand;
                     else if (steep > 15 || hard + 1.3 * (open - .4) + steep * .035 + .35 * supply > .75) kind = Coast.Rocky;
                     else kind = Coast.None;
+                    if (kind == Coast.Sand && p.region[i] == Biomes.Swamp) kind = Coast.Wetland;
                     p.coast[i] = (byte)kind;
                 }
             });
