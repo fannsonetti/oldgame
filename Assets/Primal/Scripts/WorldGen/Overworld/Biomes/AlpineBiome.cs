@@ -10,9 +10,9 @@ namespace Primal.WorldGen
             name = "Alpine", paints = new[] { (byte)Biomes.AlpineMeadow, (byte)Biomes.MountainRock, (byte)Biomes.Limestone },
             tempMin = .1, tempMax = .44, lowest = 58, weight = 1.03, wander = .1,
             // Height stands in for cold: a tall mountain in a mild country is alpine too, a hot one only on its crags.
-            suits = c => (c.landform == Landform.Ridge || c.landform == Landform.Mountain ? .06 : 0) + .5 * GridTools.Smooth(72, 118, c.metres) - (c.landform == Landform.Valley ? .08 : 0),
+            suits = c => (c.landform == Landform.Ridge || c.landform == Landform.Mountain ? .06 : 0) + .5 * GridTools.Smooth(64, 110, c.metres) - (c.landform == Landform.Valley ? .08 : 0),
             // Steep faces, crests and the highest and coldest ground are bare, and so are fields of scree here and there; the gentle shelves carry the meadows.
-            paint = c => c.slope > 23 || c.landform == Landform.Ridge && c.slope > 12 || c.temperature < .15 || c.metres > 125 && c.slope > 11 || c.wander > .45 && c.slope > 13 ? c.rock == Rock.Limestone ? (byte)Biomes.Limestone : (byte)Biomes.MountainRock : (byte)Biomes.AlpineMeadow,
+            paint = c => c.slope > 26 || c.landform == Landform.Ridge && c.slope > 12 || c.temperature < .15 || c.metres > 125 && c.slope > 11 || c.wander > .45 && c.slope > 13 ? c.rock == Rock.Limestone ? (byte)Biomes.Limestone : (byte)Biomes.MountainRock : (byte)Biomes.AlpineMeadow,
 
             closed = .7, clearing = .5, grove = 60, corridor = .15, warmEnough = .33, tooCold = .19, lowEnough = 78, tooHigh = 128,
 
@@ -20,7 +20,7 @@ namespace Primal.WorldGen
             skins = new[]
             {
                 new Skin(Biomes.AlpineMeadow, .7f, s => s.scrub * (1 - s.stone) * (1 - Spot.Ramp(20, 31, s.steep)) * Spot.Ramp(.12f, .2f, s.temperature)), // turf in the pockets of the bare ground
-                new Skin(Skin.Bedrock, .85f, s => Math.Max(s.stone, Spot.Ramp(15, 27, s.steep) * (.5f + .5f * s.patch))),
+                new Skin(Skin.Bedrock, .85f, s => Math.Max(s.stone, Spot.Ramp(18, 30, s.steep) * (.5f + .5f * s.patch))),
                 new Skin(Biomes.Cliff, .5f, s => Bare(s) * Spot.Ramp(.5f, .8f, s.patch)), // dark weathered stone, so that no slope is one colour
                 new Skin(Biomes.Riverbed, .4f, s => s.bank * s.bank * s.patch),
                 new Skin(Biomes.Tundra, .5f, s => Spot.Ramp(.5f, .8f, s.broad)),

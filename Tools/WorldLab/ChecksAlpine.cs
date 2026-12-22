@@ -10,7 +10,7 @@ static class ChecksAlpine
         {
             if (p.IsSea(i)) continue; bool own = BiomeProfiles.Of(p.region[i]) == BiomeProfiles.Alpine; double t = p.temperature[i] / 255.0;
             if (p.Metres(i) > 120 && t > .14 && t < .5 && p.rock[i] == (byte)Rock.Granite && p.water[i] == WorldPlan.Dry && BiomeProfiles.Of(p.region[i]) != BiomeProfiles.Frozen) { high++; if (own) alpine++; }
-            if (p.region[i] == Biomes.AlpineMeadow) { meadow++; if (p.Slope(i) > 23.01) steep++; }
+            if (p.region[i] == Biomes.AlpineMeadow) { meadow++; if (p.Slope(i) > 26.01) steep++; }
             if (own && chunks.Count < 60) { var c = p.Centre(i); chunks.Add(((int)(c.x / 64), (int)(c.z / 64))); }
         }
         say(alpine >= high * .9, $"high ground is alpine ({alpine} of {high} cells)"); say(steep == 0, $"alpine meadows lie on gentle ground ({steep} of {meadow} cells do not)");
