@@ -46,7 +46,7 @@ namespace Primal.WorldGen
                 new Plant("Roots", .4f, .4f, .1f) { bank = .7f, shallows = .7f, min = .8f, max = 1.5f, where = Soaked },
                 // on the hummocks: thickets and ferns, palms where it is hot, a few birches where it is cool. No oaks: they do not stand wet.
                 new Plant("Palm", .7f, .6f, .16f) { bank = .1f, min = .5f, max = 1, where = s => Island(s) * Spot.Ramp(.6f, .68f, s.temperature) },
-                new Plant("Birch", .35f, .35f, .08f) { bank = 0, min = .6f, max = .95f, clump = .6f, where = s => Island(s) * (1 - Spot.Ramp(.46f, .54f, s.temperature)) },
+                new Plant("Birch", .28f, .28f, .06f) { bank = 0, min = .5f, max = .8f, clump = .6f, where = s => Island(s) * (1 - Spot.Ramp(.46f, .54f, s.temperature)) },
                 new Plant("Willow", .3f, .3f, .1f) { bank = 0, min = .5f, max = .8f, where = s => Island(s) * (1 - Spot.Ramp(.6f, .68f, s.temperature)) }, // low scrub
                 new Plant("Bush_Tall", .7f, .9f, .4f) { bank = .1f, clump = .5f, where = s => .1f + Island(s) }, new Plant("Bush_Mound", .5f, .8f, .4f) { bank = .06f, clump = .5f, where = s => .1f + Island(s) },
                 new Plant("Berry_Black", .2f, .35f, .2f) { bank = 0, clump = .5f, where = Island }, new Plant("Berry_White", .1f, .15f, .06f) { clump = .5f },

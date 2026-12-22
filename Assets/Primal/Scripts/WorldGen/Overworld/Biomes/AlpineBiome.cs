@@ -36,7 +36,7 @@ namespace Primal.WorldGen
             plants = new[]
             {
                 // krummholz: low, in small stands, smaller still towards the treeline, with mounds like juniper round and a little above them
-                new Plant("MountainPine", 1.2f, 1, .32f) { min = .35f, max = .85f, skew = 1.5f, steepest = 42, span = 26, clump = .85f, where = s => s.stand }, new Plant("Spruce", .2f, .08f, 0) { min = .45f, max = .8f, where = s => s.stand * s.stand },
+                new Plant("MountainPine", 1.2f, 1, .32f) { min = .35f, max = .85f, skew = 1.5f, steepest = 42, span = 26, clump = .85f, where = s => s.stand }, new Plant("Spruce", .12f, .05f, 0) { min = .2f, max = .4f, where = s => s.stand * s.stand },
                 new Plant("DeadTree", .03f, .05f, .015f) { min = .4f, max = .7f, where = s => s.stand },
                 new Plant("Bush_Mound", .6f, 1, .7f) { min = .35f, max = .75f, span = 24, clump = .85f, where = s => (.25f + .75f * Spot.Ramp(0, .3f, s.stand)) * Math.Max(.4f * Spot.Ramp(.1f, .17f, s.temperature), Turf(s)) },
                 new Plant("Berry_Blue", .15f, .3f, .28f) { min = .4f, max = .7f, clump = .8f, where = Turf },

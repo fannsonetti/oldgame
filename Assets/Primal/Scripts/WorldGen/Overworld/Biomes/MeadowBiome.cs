@@ -30,9 +30,9 @@ namespace Primal.WorldGen
             plants = new[]
             {
                 // A grove is of oak or of birch, hardly ever of both; out in the field stand a few old oaks, each alone, and birches in twos and threes.
-                new Plant("Oak", 1.2f, .7f, 0) { min = .85f, max = 1.4f, where = s => 1 - .85f * Birches(s) },
-                new Plant("Birch", 1.3f, 1, 0) { min = .75f, max = 1.15f, where = s => .1f + .9f * Birches(s) },
-                new Plant("Oak", 0, 0, .018f) { min = 1.1f, max = 1.5f }, new Plant("Birch", 0, 0, .02f) { min = .75f, max = 1.1f, span = 30, clump = 1 },
+                new Plant("Oak+Beech", .3f, .18f, 0) { min = .6f, max = 1, apart = true, where = s => 1 - .85f * Birches(s) },
+                new Plant("Birch", 1.1f, .85f, 0) { min = .7f, max = 1.05f, where = s => .1f + .9f * Birches(s) },
+                new Plant("Oak+Beech", 0, 0, .008f) { min = .85f, max = 1.15f, apart = true }, new Plant("Birch", 0, 0, .018f) { min = .7f, max = 1, span = 30, clump = 1 },
                 new Plant("Willow", .05f, .02f, 0) { bank = .3f, span = 40, clump = .5f },
                 new Plant("Bush_Mound", .15f, .5f, .05f) { bank = .45f, clump = .7f },
                 new Plant("Bush_Tall", .08f, .3f, 0) { bank = .35f, clump = .7f, span = 40 },

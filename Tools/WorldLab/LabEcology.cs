@@ -37,8 +37,8 @@ static partial class Program
     {
         switch (f.kind)
         {
-            case PlantKind.Pine: return (new Color32(22, 62, 48, 255), 1.9f * f.scale); case PlantKind.Broadleaf: return (f.variant < 3 ? new Color32(50, 105, 32, 255) : f.variant < 6 ? new Color32(130, 165, 60, 255) : f.variant < 8 ? new Color32(110, 150, 100, 255) : new Color32(150, 190, 40, 255), 2.6f * f.scale);
-            case PlantKind.Tall: return (new Color32(15, 85, 45, 255), 3.4f * f.scale); case PlantKind.Acacia: return (new Color32(120, 130, 35, 255), 3 * f.scale); case PlantKind.Dead: return (new Color32(110, 90, 75, 255), 1.3f * f.scale);
+            case PlantKind.Pine: return (new Color32(22, 62, 48, 255), PlantModels.Crown(f.kind, f.variant) / 2 * f.scale); case PlantKind.Broadleaf: return (f.variant < 3 ? new Color32(50, 105, 32, 255) : f.variant < 6 ? new Color32(130, 165, 60, 255) : f.variant < 8 ? new Color32(110, 150, 100, 255) : new Color32(150, 190, 40, 255), PlantModels.Crown(f.kind, f.variant) / 2 * f.scale);
+            case PlantKind.Tall: return (new Color32(15, 85, 45, 255), PlantModels.Crown(f.kind, f.variant) / 2 * f.scale); case PlantKind.Acacia: return (new Color32(120, 130, 35, 255), 3 * f.scale); case PlantKind.Dead: return (new Color32(110, 90, 75, 255), 1.3f * f.scale);
             case PlantKind.Rock: return (new Color32(150, 150, 150, 255), Math.Max(.4f, 1.1f * f.scale)); case PlantKind.Bush: return (new Color32(75, 130, 50, 255), .8f); case PlantKind.Berry: return (new Color32(200, 40, 60, 255), .8f); case PlantKind.Cactus: return (new Color32(20, 140, 90, 255), .9f);
             case PlantKind.Stick: return (new Color32(120, 70, 30, 255), .45f); case PlantKind.Flint: return (new Color32(20, 20, 20, 255), .45f); case PlantKind.Flower: return (new Color32(250, 235, 120, 255), .4f); case PlantKind.Kelp: return (new Color32(110, 100, 20, 255), 1.3f);
             case PlantKind.Coral: case PlantKind.Sponge: case PlantKind.Anemone: return (new Color32(240, 120, 110, 255), .9f); default: return (new Color32(120, 190, 70, 255), .4f);

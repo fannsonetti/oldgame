@@ -37,12 +37,12 @@ namespace Primal.WorldGen
             plants = new[]
             {
                 // tall stands with open aisles between them, and thickets of young trees along the edges and in the glades, not in the aisles
-                new Plant("Spruce", 2, 1, .02f) { min = .8f, max = 1.5f, span = 44, clump = .8f, where = s => (1 - .9f * Dry(s)) * (.4f + .6f * s.stand) },
-                new Plant("Spruce", .3f, .8f, .1f) { min = .35f, max = .7f, skew = 1.4f, span = 21, clump = .95f, where = s => (1 - .7f * Dry(s)) * (.4f + .6f * s.stand) },
-                new Plant("ScotsPine", 1.1f, .8f, .06f) { min = .8f, max = 1.25f, span = 50, clump = .6f, where = s => (.02f + .98f * Dry(s)) * s.stand },
+                new Plant("Spruce", .95f, .45f, .01f) { min = .65f, max = 1.1f, span = 44, clump = .55f, where = s => (1 - .9f * Dry(s)) * (.25f + .75f * s.stand) },
+                new Plant("Spruce", .25f, .6f, .08f) { min = .18f, max = .4f, skew = 1.4f, span = 21, clump = .95f, where = s => (1 - .7f * Dry(s)) * (.25f + .75f * s.stand) },
+                new Plant("Pine", .6f, .45f, .03f) { min = .7f, max = 1.05f, apart = true, span = 50, clump = .4f, where = s => (.02f + .98f * Dry(s)) * s.stand },
                 new Plant("MountainPine", .08f, .25f, .06f) { min = .5f, max = 1, where = s => .3f + 2 * (1 - s.stand) + s.stone },
-                new Plant("Birch", .01f, .12f, .02f) { bank = .3f, min = .6f, max = .95f, span = 60, clump = .8f, where = s => s.stand },
-                new Plant("DeadTree", .12f, .1f, .025f) { min = .6f, max = 1.1f, span = 55, clump = .75f, where = s => .8f + Bog(s) },
+                new Plant("Birch", .01f, .09f, .015f) { bank = .2f, min = .5f, max = .8f, span = 60, clump = .8f, where = s => s.stand },
+                new Plant("DeadTree", .07f, .07f, .025f) { min = .6f, max = 1.1f, span = 55, clump = .75f, where = s => .8f + Bog(s) },
                 new Plant("Bush_Tall", .03f, .1f, .03f) { min = .5f, max = .85f },
                 new Plant("Berry_Blue", .2f, .4f, .2f) { min = .45f, max = .8f, span = 26, clump = .85f }, new Plant("Berry_Red", .06f, .14f, .1f) { min = .4f, max = .65f, span = 22, clump = .9f, where = s => .4f + Dry(s) },
                 new Plant("Fern_Small", .4f, .2f, .02f) { bank = .6f, clump = .7f }, new Plant("Fern_Upright", .2f, .08f, 0) { bank = .3f, clump = .7f },

@@ -49,15 +49,16 @@ Grass: `grassInterior/Edge/Open` in tufts per m² (**.28 is the most that is dra
 
 | Field | Meaning |
 |---|---|
-| `model` | `"Oak_B"` for one model, `"Oak"` for the family, `"Bedrock"` for boulders of the rock underfoot. An unknown name throws. |
+| `model` | `"Oak_01"` for one model, `"Oak"` for the family, `"Oak+Beech"` for several of one kind, `"Bedrock"` for boulders of the rock underfoot. An unknown name throws. |
 | `bank` | Density beside fresh water, in place of the three. |
 | `shallows` | Density in shallow fresh water and salt marsh. Without it a plant never stands in water. |
 | `min`, `max`, `skew` | Size, and how rare the large ones are. |
+| `apart` | For broad crowns (oak, beech, pine): never on neighbouring points of a chunk, at most about .45 per 100 m². |
 | `span`, `clump` | Patches of `span` metres; 0 is even, 1 is only in patches. The total stays about the same. |
 | `steepest` | Degrees. Usual limits: stones 30, trees 38, others 42, sea floor 50. |
 | `where(Spot)` | A last factor. Use the patches in `Spot` (`scrub`, `stone`, `soil`, `bloom`, `patch`, `broad`), `bank`, `wetness`, `rock`, `landform`. |
 
-**The density limit.** A chunk has 169 places for large things (trees, stones, stumps, logs, cacti, kelp, coral, sponges) and 338 for small ones: at most **4.1 large and 8.2 small per 100 m²**. A table that asks for more keeps its mixture at that density, so more trees then mean fewer stones. Large things cost the most to draw; a closed forest needs about 1 to 1.5 trees per 100 m².
+**The density limit.** A chunk has 169 places for large things (trees, stones, stumps, logs, cacti, kelp, coral, sponges) and 338 for small ones: at most **4.1 large and 8.2 small per 100 m²**. A table that asks for more keeps its mixture at that density, so more trees then mean fewer stones. Large things cost the most to draw; judge a closed forest by its crowns, .5 to 1.2 times its ground (`PlantModels.Crown` has the widths), not by its trunks. Oak, beech, birch, spruce and pine are modelled at life size, crowns 8 to 25 m wide: keep them near scale 1 or below.
 
 Densities are for the usual vegetation setting (65 %). The setting does not change stones, sticks, flint and bones. Snow, ice and bare frost rock remove plants, and permafrost removes trees, without help from the table. Round the arrival a starter table adds sticks, flint, stones, bushes, berries and trees.
 

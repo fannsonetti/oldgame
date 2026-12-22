@@ -20,7 +20,7 @@ namespace Primal.WorldGen
         /// <summary>The vegetation setting that densities are written for. Other settings multiply them; stones, sticks and flint stay.</summary>
         public const int Usual = 65;
 
-        /// <summary>A name from <see cref="PlantModels"/>: one model ("Oak_B"), a family ("Oak"), or "Bedrock" for the boulders of the rock underfoot.</summary>
+        /// <summary>A name from <see cref="PlantModels"/>: one model ("Oak_01"), a family ("Oak"), several of one kind that share their places ("Oak+Beech"), or "Bedrock" for the boulders of the rock underfoot.</summary>
         public readonly string model;
         public readonly float interior, edge, open;
         /// <summary>Density beside fresh water, in place of the three above; negative where water makes no difference.</summary>
@@ -33,6 +33,8 @@ namespace Primal.WorldGen
         public float span = 30, clump;
         /// <summary>Degrees of slope above which it cannot stand; 0 for the usual limit of its kind.</summary>
         public float steepest;
+        /// <summary>For broad crowns: no two stand on neighbouring points of a chunk (see PlantPicker.Apart), so at most about one on 220 m². The density stays what the table says up to there.</summary>
+        public bool apart;
         /// <summary>A last factor on the density, 0 or more, from the place itself. Must be a pure function of the <see cref="Spot"/>.</summary>
         public Func<Spot, float> where;
 
@@ -69,13 +71,25 @@ namespace Primal.WorldGen
             (PlantKind.Stick, new[] { "Stick" }), (PlantKind.Flint, new[] { "Flint" }), (PlantKind.Bone, new[] { "Bone" }), (PlantKind.Mushroom, new[] { "Mushroom" }),
         };
 
-        /// <summary>The kind and variants behind a name; a family is everything before the last underscore. An unknown name is a mistake in a table and throws.</summary>
+        /// <summary>Metres across the crown at scale 1, as wide as a disc of the same area; 0 for what gives no shade. The five life-size trees measured on their models, the others from environment_manifest.json.</summary>
+        public static float Crown(PlantKind kind, int variant)
+        {
+            switch (kind)
+            {
+                case PlantKind.Pine: return variant < 3 ? 12.3f : variant < 6 ? 14.3f : 3.3f;
+                case PlantKind.Broadleaf: return variant < 2 ? 24.7f : variant == 2 ? 15.8f : variant < 6 ? 8.5f : variant < 8 ? 5.7f : 4.8f;
+                case PlantKind.Tall: return variant < 2 ? 4.1f : variant == 2 ? 6.5f : variant == 3 ? 7.8f : 8.4f;
+                default: return 0;
+            }
+        }
+
+        /// <summary>The kind and variants behind a name; a family is everything before the last underscore, and + joins several of one kind. An unknown name is a mistake in a table and throws.</summary>
         internal static void Find(string name, out PlantKind kind, out byte[] slots)
         {
-            var found = new List<byte>();
+            var found = new List<byte>(); var wanted = name.Split('+');
             foreach (var (k, names) in all)
             {
-                for (int i = 0; i < names.Length; i++) { int cut = names[i].LastIndexOf('_'); if (names[i] == name || cut > 0 && cut == name.Length && names[i].StartsWith(name, StringComparison.Ordinal)) found.Add((byte)i); }
+                for (int i = 0; i < names.Length; i++) { int cut = names[i].LastIndexOf('_'); string family = cut > 0 ? names[i].Substring(0, cut) : names[i]; if (Array.IndexOf(wanted, names[i]) >= 0 || Array.IndexOf(wanted, family) >= 0) found.Add((byte)i); }
                 if (found.Count > 0) { kind = k; slots = found.ToArray(); return; }
             }
             throw new ArgumentException("No model or family of models is called " + name);

@@ -3,8 +3,7 @@ using System; using System.Collections.Generic; using System.Linq; using Primal;
 /// <summary>The inside of temperate forest: stands of one kind, clusters whose crowns close with room between them, undergrowth, and a floor of litter.</summary>
 static class ChecksTemperate
 {
-    /// <summary>Metres across the crown at scale 1 (environment_manifest.json).</summary>
-    static double Crown(Picked f) => f.kind == PlantKind.Broadleaf ? f.variant < 3 ? 5.2 : f.variant < 6 ? 3.5 : 5.7 : f.kind == PlantKind.Pine ? 3.8 : 0;
+    static double Crown(Picked f) => PlantModels.Crown(f.kind, f.variant);
 
     public static void Run(WorldPlan p, PlanetGround g, Action<bool, string> say)
     {
@@ -27,7 +26,7 @@ static class ChecksTemperate
         }
         if (trees.Count < 6) return; // too little closed forest on this planet to judge
         shade.Sort(); double mean = trees.Average(), dense = shade.Skip(shade.Count * 3 / 4).Average(), airy = shade.Take(shade.Count / 4).Average(); red /= places; green /= places; blue /= places;
-        say(mean > .7 && mean < 1.4, $"closed temperate forest carries 0.7 to 1.4 trees on 100 m² ({mean:0.00}, from {trees.Min():0.0} to {trees.Max():0.0} in {trees.Count} chunks)");
+        double cover = shade.Average(); say(mean > .3 && mean < 1.6 && cover > .5 && cover < 1.2, $"closed temperate forest has crowns of 0.5 to 1.2 times its ground ({cover:0.00}, on {mean:0.00} trees per 100 m², from {trees.Min():0.0} to {trees.Max():0.0} in {trees.Count} chunks)");
         say(dense > .6 && airy < .15, $"its crowns close in clusters with aisles between them ({dense:0.00} times the ground in the fullest quarter of its 16 m squares, {airy:0.00} in the emptiest)");
         say(main > both * .8 && astray == 0 && mixed == 0, $"one kind of tree makes a stand ({100 * main / Math.Max(1, both)}% of the trees of a 32 m square; {astray} willows away from water, {mixed} trees of other climates)");
         say(under / (40.96 * trees.Count) > 1.5 && sticks >= 10 * trees.Count, $"it is undergrown, with sticks ({under / (40.96 * trees.Count):0.0} and {sticks / (40.96 * trees.Count):0.0} on 100 m²)");

@@ -43,7 +43,7 @@ namespace Primal.Planet
         // What a newcomer needs lies round the arrival whatever the biome gives: per 100 m², from 12 to 62 m, and trees from 45 to 110 m.
         static readonly Plant[] starters = { new Plant("Stick", 0, 0, .22f), new Plant("Flint", 0, 0, .22f), new Plant("Bush_Mound", 0, 0, .3f) { span = 24, clump = .6f }, new Plant("Berry_Red", 0, 0, .2f) { span = 24, clump = .5f } };
         static readonly Plant[] stones = { new Plant("Bedrock", 0, 0, .16f) { min = .25f, max = 1.8f, skew = 2.4f } };
-        static readonly Plant[] grove = { new Plant("Oak", 0, 0, .3f) { min = .8f, max = 1.25f, span = 44, clump = .85f }, new Plant("Birch", 0, 0, .2f) { min = .75f, max = 1.1f, span = 40, clump = .85f } };
+        static readonly Plant[] grove = { new Plant("Oak+Beech", 0, 0, .1f) { min = .55f, max = .95f, apart = true, span = 60, clump = .5f }, new Plant("Birch", 0, 0, .3f) { min = .7f, max = 1.05f, span = 40, clump = .85f } };
 
         /// <summary>The ground of a canonical chunk every 4 m, rows from south to north. Grass and plants both read it.</summary>
         public Spot[] Land(int cx, int cz)
@@ -62,6 +62,17 @@ namespace Primal.Planet
         /// <summary>The rocks of bedrock that breaks through in a chunk, see <see cref="OutcropField"/>.</summary>
         public void Outcrops(int cx, int cz, List<OutcropRock> into) => outcrops.Chunk(cx, cz, into);
 
+        /// <summary>How many points there are for each that <see cref="Apart"/> picks: 1/9 inside, 1/6 along the sides and 1/4 in the corners.</summary>
+        const float Fewer = Points / (121 / 9f + 44 / 6f + 1);
+        /// <summary>Whether broad trees may stand on a point: where it draws higher than the up to eight points round it. An uneven spread, never two side by side.
+        /// Chunks do not see each other, so across their border two can still be close.</summary>
+        bool Apart(int point, int cell)
+        {
+            double mine = GenNoise.Unit(draw, point, 8); int a = cell % Grid, b = cell / Grid;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if ((i != 0 || j != 0) && a + i >= 0 && a + i < Grid && b + j >= 0 && b + j < Grid && GenNoise.Unit(draw, point + j * Grid + i, 8) >= mine) return false;
+            return true;
+        }
+
         /// <summary>Adds what stands in a canonical chunk, leaving free the landmark and the outcrops.</summary>
         public void Chunk(int cx, int cz, Spot[] land, PlanetHabitats.Site site, List<OutcropRock> rocks, List<Picked> into)
         {
@@ -76,10 +87,10 @@ namespace Primal.Planet
                 int i = Math.Max(0, Math.Min(Lattice - 1, (int)(u * Lattice + U(2) - .5f))), j = Math.Max(0, Math.Min(Lattice - 1, (int)(v * Lattice + U(3) - .5f))); var s = land[j * Lattice + i];
                 float home = close ? (float)surface.Distance(x, z, homeX, homeZ) : 999; if (home < 12 || site.Contains((float)x, (float)z, large ? 2 : .5f)) continue;
 
-                chance.Clear(); float all = 0;
+                chance.Clear(); float all = 0; bool alone = large && Apart(point, cell);
                 void Table(Plant[] table, bool shore, float times)
                 {
-                    foreach (var p in table) { if (p.Large != large) continue; float d = times * Density(p, s, shore) * (large ? Share : Share / 2); if (home < 45 && p.Tree || home < 18 && p.kind == PlantKind.Rock) continue; if (d > 0) { chance.Add((p, d)); all += d; } }
+                    foreach (var p in table) { if (p.Large != large || p.apart && !alone) continue; float d = times * Density(p, s, shore) * (large ? Share : Share / 2) * (p.apart ? Fewer : 1); if (home < 45 && p.Tree || home < 18 && p.kind == PlantKind.Rock) continue; if (d > 0) { chance.Add((p, d)); all += d; } }
                 }
                 if (s.metres < 0) Table(BiomeProfiles.Seabeds[s.marine].plants, true, 1); else Table(BiomeProfiles.All[s.biome].plants, false, 1);
                 if (s.coast != Coast.None && s.metres > -.6f && s.metres < BiomeProfiles.Shores[(int)s.coast].reach + 1.5f) Table(BiomeProfiles.Shores[(int)s.coast].plants, true, 1);

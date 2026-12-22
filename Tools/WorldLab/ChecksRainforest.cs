@@ -3,8 +3,7 @@ using System; using System.Collections.Generic; using System.Linq; using Primal;
 /// <summary>The rainforest is closed overhead, full underfoot and dark on the ground, and does not ask for more than the picker can draw.</summary>
 static class ChecksRainforest
 {
-    /// <summary>Metres across the crown at scale 1 (environment_manifest.json); 0 for what gives no shade.</summary>
-    static double Crown(Picked f) => f.kind == PlantKind.Tall ? (f.variant < 2 ? 4.1 : f.variant == 2 ? 6.5 : f.variant == 3 ? 7.8 : 8.4) : f.kind == PlantKind.Broadleaf ? (f.variant < 3 ? 5.2 : f.variant < 6 ? 3.5 : f.variant < 8 ? 5.7 : 4.8) : 0;
+    static double Crown(Picked f) => f.kind == PlantKind.Tall || f.kind == PlantKind.Broadleaf ? PlantModels.Crown(f.kind, f.variant) : 0;
 
     public static void Run(WorldPlan p, PlanetGround g, Action<bool, string> say)
     {
