@@ -131,7 +131,7 @@ namespace Primal.Gameplay
             sun.shadowStrength = Mathf.Lerp(sun.shadowStrength, daylightShadows, space);
             var ambient = Color.Lerp(new Color(.16f, .20f, .28f), daylightAmbient, day);
             float grey = ambient.grayscale;
-            ambient = Color.Lerp(ambient, new Color(grey, grey * 1.02f, grey * 1.07f) * 1.15f, cover * .75f) * w.ambient * w.tint; if (planetary) ambient *= 1 + .3f * day;
+            ambient = Color.Lerp(ambient, new Color(grey, grey * 1.02f, grey * 1.07f) * 1.15f, cover * .75f) * w.ambient * w.tint; if (planetary) ambient *= 1 + .45f * day;
             RenderSettings.ambientLight = Color.Lerp(ambient + new Color(.55f, .6f, .75f) * flash * .45f, new Color(.07f, .075f, .09f), space);
             if (cameraLook)
             {

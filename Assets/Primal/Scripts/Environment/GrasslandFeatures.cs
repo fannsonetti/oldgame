@@ -357,7 +357,7 @@ namespace Primal
             {
                 float a = (float)rng.NextDouble() * Mathf.PI * 2; var at = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (k == 0 ? 0 : U(rng, 5, 13)) * s;
                 var size = new Vector3(U(rng, 1.6f, 2.8f), U(rng, 1.3f, 2.3f), U(rng, 1.6f, 2.8f)) * s * (k == 0 ? 1.4f : 1);
-                at.y = Ground(at.x, at.z) + size.y * .45f;
+                at.y = (sampleGround != null ? LowGround(at, size.x * .7f) : Ground(at.x, at.z)) + size.y * .45f; // on a planet's slopes no underside may show
                 b.Blob(at, size, rng, Granite, .22f);
             }
         }
