@@ -8,7 +8,7 @@ namespace Primal.WorldGen
         /// <summary>1 on the few stony rises where bedrock stands up as a kopje.</summary>
         static float Kopje(Spot s) => Spot.Ramp(.6f, .9f, s.stone) * Spot.Ramp(.5f, .62f, s.broad);
         /// <summary>1 in the hollows where water gathers or runs after rain.</summary>
-        static float Hollow(Spot s) => Math.Max(Math.Max(s.bank, .6f * Wash(s)), Spot.Ramp(.22f, .5f, s.wetness));
+        static float Hollow(Spot s) => Math.Max(Math.Max(s.bank, .7f * Wash(s) * Spot.Ramp(.3f, .6f, s.patch)), Spot.Ramp(.22f, .5f, s.wetness));
         /// <summary>1 along channels that are dry most of the year: valley floors without a stream, see HydrologyStage's washes.</summary>
         static float Wash(Spot s) => s.landform == Landform.Valley || s.landform == Landform.Ravine ? 1 - s.bank : 0;
 
