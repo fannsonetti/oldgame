@@ -24,6 +24,8 @@ static class ChecksHydrology
         say(uphill == 0, $"no stream runs uphill ({uphill} cells)"); say(stopped == 0, $"every stream reaches the sea or a lake ({stopped} stop)"); say(narrow == 0, $"streams only widen downstream ({narrow} narrow)");
         say(uneven == 0, $"each lake has one level ({uneven})"); say(low == 0, $"plan banks stand above their water ({low} do not)"); say(buried == 0 && sea == 0, $"beds lie under their water ({buried}) and none is laid in the sea ({sea})"); say(crossed == 0, $"no two streams cross ({crossed})");
         say(p.Settings.rivers == 0 || p.landform.Count(f => f != 0) < 4000 || streams > 0, "there are streams");
+        int springs = 0, joins = 0; for (int i = 0; i < p.Cells; i++) { if (p.IsSea(i) || p.river[i] == 0) continue; int into = 0; for (int k = 0; k < 9; k++) { int j = p.Step(i, k % 3 - 1, k / 3 - 1); if (j != i && !p.IsSea(j) && p.river[j] != 0 && p.down[j] == i) into++; } if (into == 0) springs++; else joins += into - 1; }
+        say(springs < 60 || joins * 5 >= springs, $"rivers have tributaries ({joins} joins for {springs} springs)");
 
         // The ground: tiles with the most water, as PlanetRegion makes its water mesh from them.
         int n = g.TilesAround; var most = new Dictionary<int, int>(); for (int i = 0; i < p.Cells; i++) if (!p.IsSea(i) && p.water[i] != WorldPlan.Dry) { int t = i / p.N / 8 * n + i % p.N / 8; most[t] = most.TryGetValue(t, out int c) ? c + 1 : 1; }

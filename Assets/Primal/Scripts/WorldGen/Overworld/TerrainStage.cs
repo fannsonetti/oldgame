@@ -19,7 +19,7 @@ namespace Primal.WorldGen
         public static void Run(WorldPlan p, CancellationToken cancel)
         {
             var land = new Ground(p); land.Compose(cancel); land.Cones();
-            TerrainErosion.Run(p, land.h, land.soft, cancel);
+            TerrainErosion.Run(p, land.h, land.soft, land.ranges, cancel);
             land.Finish(cancel); TerrainForms.Run(p, cancel);
         }
 
@@ -28,10 +28,12 @@ namespace Primal.WorldGen
             readonly WorldPlan p; readonly double globe, rough, wide;
             /// <summary>Metres above the sea, how easily water cuts, and how strongly bedding shows as steps.</summary>
             public readonly double[] h; public readonly float[] soft; readonly float[] steps;
+            /// <summary>0 in open country to 1 on the crest of a range or a volcano.</summary>
+            public readonly float[] ranges;
             public Ground(WorldPlan plan)
             {
                 p = plan; globe = p.Globe; rough = p.Settings.roughness / 100.0; wide = Math.Min(1200, globe * .95);
-                h = new double[p.Cells]; soft = new float[p.Cells]; steps = new float[p.Cells];
+                h = new double[p.Cells]; soft = new float[p.Cells]; steps = new float[p.Cells]; ranges = new float[p.Cells];
             }
 
             int S(int k) => GenNoise.Stream(p.Seed, k);
@@ -86,7 +88,7 @@ namespace Primal.WorldGen
                         // Hard rock and high ground meet the sea in cliffs and headlands, the rest shelves gently.
                         double hard = .95 * granite + basalt + .85 * lime + .6 * sand, bold = Smooth(.1, .32, N(cliff, 520, 3) + .34 * hard - .06 + .25 * m - .2 * calm);
                         v += bold * worn * (7 + 12 * hard) * (.7 + .5 * rough) * Smooth(2, 24, d);
-                        h[i] = Math.Max(.5, v); soft[i] = (float)((1 + .55 * N(knoll + 5, 70, 1)) * (1.3 * loose + .95 * sand + .75 * lime + .62 * granite + .62 * basalt)); // patchy, so that streams bend
+                        h[i] = Math.Max(.5, v); ranges[i] = (float)m; soft[i] = (float)((1 + .55 * N(knoll + 5, 70, 1)) * (1.3 * loose + .95 * sand + .75 * lime + .62 * granite + .62 * basalt)); // patchy, so that streams bend
                         steps[i] = (float)((sand + .55 * lime + .9 * basalt) * Clamp01(.4 + rough) * Smooth(20, 90, d) * (1 - Smooth(.35, .6, m) * .6));
                     }
                 });
@@ -123,7 +125,7 @@ namespace Primal.WorldGen
                             int j = p.Step(c, dx, dz); if (p.lift[j] < 0) continue;
                             double wander = 1 + .25 * GenNoise.Fbm(cone, p.dirX[j] * globe / 90, p.dirY[j] * globe / 90, p.dirZ[j] * globe / 90, 2), t = 1 - Math.Sqrt(dx * dx + dz * dz) * WorldPlan.Cell / reach * wander; if (t <= 0) continue;
                             // Concave flanks, and a shallow bowl on top that water has already breached.
-                            h[j] += tall * (t < .8 ? t * (.45 + .55 * t / .8) : .8 - .9 * (t - .8)); steps[j] = -1; soft[j] = .5f; p.rock[j] = (byte)Rock.Basalt;
+                            h[j] += tall * (t < .8 ? t * (.45 + .55 * t / .8) : .8 - .9 * (t - .8)); steps[j] = -1; soft[j] = .5f; ranges[j] = 1; p.rock[j] = (byte)Rock.Basalt;
                         }
                 }
             }

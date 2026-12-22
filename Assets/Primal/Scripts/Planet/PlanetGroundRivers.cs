@@ -7,7 +7,7 @@ namespace Primal.Planet
     /// <summary>Rivers and lakes of overworld planets at one metre: streams bend through the plan's cells instead of joining their centres with straight lines.</summary>
     public sealed partial class PlanetGround
     {
-        const int Shift = 1207, Pools = 1208, Parts = 5;
+        const int Shift = 1207, Pools = 1208, Bends = 1210, Parts = 5;
         /// <summary>Metres beside fresh water that know its level. A 4 m square that holds any water must find it at all its corners.</summary>
         const double Aware = 6.5;
 
@@ -65,7 +65,7 @@ namespace Primal.Planet
                 }
                 for (int k = 0; k < river.Count; k++) { ox[river[k]] = nx[k]; oz[river[k]] = nz[k]; }
             }
-            var list = new List<Reach>();
+            Meander(river, up, down, ox, oz); var list = new List<Reach>();
             foreach (int i in river)
             {
                 list.Clear(); int d = p.down[i]; double level = p.water[i] / (double)WorldPlan.Steps, wide = p.river[i], cx = ox[i], cz = oz[i]; bool sea = p.IsSea(d), lake = !sea && p.IsLake(d); (double x, double z) end = From(i, down[i].x, down[i].z, ox, oz), exit = ((cx + end.x) / 2, (cz + end.z) / 2); bool fed = false;
@@ -75,11 +75,44 @@ namespace Primal.Planet
                         if (dx == 0 && dz == 0) continue; int j = p.Step(i, dx, dz); bool main = (dx, dz) == up[i], from = !p.IsSea(j) && p.down[j] == i && p.water[j] != WorldPlan.Dry; if (!main && !(from && p.river[j] != 0)) continue; // a lake leaves by one mouth
                         var a = From(i, dx, dz, ox, oz); double ax = (a.x + cx) / 2, az = (a.z + cz) / 2, own = p.river[j] == 0 ? wide : p.river[j], above = p.water[j] / (double)WorldPlan.Steps; if (main && !from) own = wide; fed = true;
                         if (p.river[j] == 0 || main && !from) list.Add(Straight(a.x, a.z, ax, az, own, own, above, above));
+                        if (p.river[j] == 0 && from) Open(list, i, j, dx, dz, own);
                         list.Add(Curve(ax, az, cx, cz, exit.x, exit.z, own, main ? wide : own, above, level));
                     }
                 if (!fed) list.Add(Straight(cx, cz, exit.x, exit.z, wide * .6, wide, level, level)); // a spring
                 if (sea) list.Add(Straight(exit.x, exit.z, end.x, end.z, wide, wide * 1.5, level, .1)); else if (lake) list.Add(Straight(exit.x, exit.z, end.x, end.z, wide, wide * 1.2, level, p.water[d] / (double)WorldPlan.Steps));
+                if (lake) Open(list, i, d, down[i].x, down[i].z, wide * 1.2);
                 reaches[i] = list.ToArray();
+            }
+        }
+
+        /// <summary>Carries a stream's bed on from the lake cell it meets towards the deepest one beyond, or a lake that ends in a narrow corner would pinch its mouth shut.</summary>
+        void Open(List<Reach> list, int i, int lake, int dx, int dz, double wide)
+        {
+            var p = Plan; int best = -1; (int x, int z) to = default;
+            for (int z = dz - 1; z <= dz + 1; z++)
+                for (int x = dx - 1; x <= dx + 1; x++)
+                {
+                    if (Math.Max(Math.Abs(x), Math.Abs(z)) < 2) continue; int j = p.Step(i, x, z); if (p.IsSea(j) || !p.IsLake(j) || p.water[j] != p.water[lake]) continue;
+                    if (best < 0 || p.height[j] < p.height[best]) { best = j; to = (x, z); }
+                }
+            if (best < 0) return; double level = p.water[lake] / (double)WorldPlan.Steps, c = WorldPlan.Cell; list.Add(Straight(dx * c, dz * c, (dx * .4 + to.x * .6) * c, (dz * .4 + to.z * .6) * c, wide, wide, level, level));
+        }
+
+        /// <summary>Swings slow streams from side to side along their course. Where the water falls they run straight.</summary>
+        void Meander(List<int> river, (int x, int z)[] up, (int x, int z)[] down, double[] ox, double[] oz)
+        {
+            var p = Plan; int seed = GenNoise.Stream(p.Seed, Bends); var along = new int[p.Cells]; var way = new List<int>(); double s = globe / 170;
+            foreach (int i in river)
+            {
+                way.Clear(); int e = i; while (!p.IsSea(e) && p.river[e] != 0 && along[e] == 0) { way.Add(e); e = p.down[e]; }
+                int n = !p.IsSea(e) && p.river[e] != 0 ? along[e] : 0; for (int k = way.Count - 1; k >= 0; k--) along[way[k]] = ++n;
+            }
+            foreach (int i in river)
+            {
+                var u = up[i]; var d = down[i]; int to = p.down[i]; if (u == default || d == default || p.IsSea(to) || p.IsLake(to) || Lake(i, u)) continue;
+                double fall = (p.water[i] - p.water[to]) / (double)WorldPlan.Steps, x = d.x - u.x, z = d.z - u.z, l = Math.Sqrt(x * x + z * z); if (l < 1) continue;
+                double t = along[i] / 5.0 + .7 * GenNoise.Fbm(seed, p.dirX[i] * s, p.dirY[i] * s, p.dirZ[i] * s, 2); t -= Math.Floor(t); double swing = t < .5 ? 16 * t * (.5 - t) : -16 * (t - .5) * (1 - t);
+                swing *= 6.5 * (1 - GridTools.Smooth(.25, 1.2, fall)) / l; x = ox[i] - z * swing; z = oz[i] + (d.x - u.x) * swing; l = Math.Sqrt(x * x + z * z); if (l > 8) { x *= 8 / l; z *= 8 / l; } ox[i] = x; oz[i] = z;
             }
         }
 
@@ -137,7 +170,7 @@ namespace Primal.Planet
                 height += (1 - calm) * Detail(x, z, height, px, py, pz, high);
             }
             else if (calm < .999 && height < -1.5) { var d = surface.Direction(x, z); height += (1 - calm) * GridTools.Smooth(1.5, 5, -height) * SeaBed(x, z, height, d.x * globe, d.y * globe, d.z * globe); }
-            if (lake > 0) { var d = surface.Direction(x, z); double s = globe / 13; height += 2 * lake * (1 - lake) * GenNoise.Gradient(pools, d.x * s, d.y * s, d.z * s); } // a ragged shore, still inside its banks
+            if (lake > 0) { var d = surface.Direction(x, z); double s = globe / 13; height += 2 * lake * (1 - lake) * (GenNoise.Gradient(pools, d.x * s, d.y * s, d.z * s) + 1.5 * GenNoise.Gradient(pools, d.x * s * .4, d.y * s * .4, d.z * s * .4)); } // a ragged shore, still inside its banks
             int cx = (int)Math.Floor(x / WorldPlan.Cell), cz = (int)Math.Floor(z / WorldPlan.Cell);
             if ((near[Plan.At(cx, cz)] & 2) != 0) height = Carve(x, z, cx, cz, height, ref water, ref stream);
             // Beyond its own squares a lake only lends its level to the shore. Ground that falls away behind the shore is dry.
@@ -148,6 +181,7 @@ namespace Primal.Planet
         /// <summary>Cuts the beds of the stream reaches near a place and shapes their banks. Where reaches meet, their surfaces flow into each other.</summary>
         double Carve(double x, double z, int cx, int cz, double height, ref double water, ref Stream stream)
         {
+            // lean (the bend) and wide are means like the level, or banks would tear where another reach comes nearest
             double best = 1e6, sum = 0, levels = 0, spray = 0, gorge = 1e6, deep = 0, lean = 0, wide = 0, flat = 0, pace = 0, white = 0; var run = default(Stream);
             for (int j = -3; j <= 3; j++)
                 for (int i = -3; i <= 3; i++)
@@ -162,7 +196,7 @@ namespace Primal.Planet
                         {
                             double ex = r.x[n + 1] - r.x[n], ez = r.z[n + 1] - r.z[n], qx = px - r.x[n], qz = pz - r.z[n], l2 = ex * ex + ez * ez; if (l2 < 1e-9) continue;
                             double t = Math.Max(0, Math.Min(1, (qx * ex + qz * ez) / l2)), ox = qx - t * ex, oz = qz - t * ez, d2 = ox * ox + oz * oz, a = (n + t) / (Parts - 1), part = Bank + (r.wide0 + (r.wide1 - r.wide0) * a) / 2 - Math.Sqrt(d2);
-                            if (part > 0) { part *= part; part *= part; sum += part; levels += part * (r.level0 + (r.level1 - r.level0) * Math.Min(1, a / r.ramp)); spray += part * r.plunge; pace += part * r.speed;
+                            if (part > 0) { double across = r.wide0 + (r.wide1 - r.wide0) * a; part *= part; part *= part; sum += part; wide += part * across; lean += part * r.bend * 4 * a * (1 - a) * (qx * ez - qz * ex < 0 ? -1 : 1); levels += part * (r.level0 + (r.level1 - r.level0) * Math.Min(1, a / r.ramp)); spray += part * r.plunge; pace += part * r.speed;
                                 if (r.plunge > 0) white = Math.Max(white, .9 * GridTools.Smooth(0, 1.2, r.level0 - r.level1) * (1 - GridTools.Smooth(2, 9, Math.Max(0, Bank - Math.Sqrt(Math.Sqrt(part))) + Math.Max(0, a - r.ramp) * r.length))); } // a fall is white, and the water calms over some metres round it. Every piece counts, so that the surface has no seam on the inside of a bend
                             if (d2 >= near2) continue;
                             near2 = d2; along = (n + t) / (Parts - 1); side = qx * ez - qz * ex; dirX = ex; dirZ = ez; // side: positive to the right of the stream
@@ -171,20 +205,21 @@ namespace Primal.Planet
                         double fallen = Math.Min(1, along / r.ramp), level = r.level0 + (r.level1 - r.level0) * fallen, off = Math.Max(0, edge), far = off / 22;
                         gorge = Math.Min(gorge, level + .4 + 1.6 * off + 24 * far * far * far * far);
                         double bend = r.bend * 4 * along * (1 - along) * (side < 0 ? -1 : 1);
-                        if (edge < 0) { double q = d / (w / 2), foot = r.plunge * Math.Min(1, 3 * along) * Math.Max(0, 1 - Math.Max(0, along - r.ramp) * r.length / 9); deep = Math.Max(deep, (.45 + w / 15) * (1 - q * q) * (1 + .7 * bend * q) + foot * Math.Min(1, 3 * (1 - q))); }
-                        if (edge >= best) continue; best = edge; lean = bend; wide = w; flat = r.level0 - r.level1 < .5 ? 1 : 0; double l = Math.Sqrt(dirX * dirX + dirZ * dirZ); if (turned) l = -l;
+                        if (edge < 0) { double q = d / (w / 2), foot = r.plunge * Math.Min(1, 3 * along) * Math.Max(0, 1 - Math.Max(0, along - r.ramp) * r.length / 9); deep = Math.Max(deep, (.4 + w / 10) * (1 - q * q) * (1 + .7 * bend * q) + foot * Math.Min(1, 3 * (1 - q))); }
+                        if (edge >= best) continue; best = edge; flat = r.level0 - r.level1 < .5 ? 1 : 0; double l = Math.Sqrt(dirX * dirX + dirZ * dirZ); if (turned) l = -l;
                         run = new Stream { x = (float)(dirX / l), z = (float)(dirZ / l) };
                     }
                 }
             // The bed's sand and mud follow the speed, so it may not jump from one reach to the next, nor where a stream comes to rest in a lake.
             if (best < Bank) { run.speed = (float)(Math.Max(pace / sum, white) * (1 - GridTools.Smooth(3, Bank, best))); if (!double.IsNaN(water)) stream = run; }
+            if (sum > 0) { lean /= sum; wide /= sum; }
             double from = double.IsNaN(water) ? 0 : Math.Max(0, water), under = Math.Max(0, Math.Min(1, (from - height) / .8)); bool drowned = height < 0 || height < water; // the bed of the sea or of a lake: cut into it, and raise it no more than meets the bank
             height = Math.Min(height, gorge); if (best >= Aware && !drowned && height < water) { water = double.NaN; stream = default; } // a lake's outlet has cut its shore below the lake: the lake ends at that shore
             if (best >= Bank) return height; double top = levels / sum;
             under *= 1 - GridTools.Smooth(.3, 1.2, top - from); // where the stream comes down high over the sea or a lake, rock carries it and its banks out to the foot of the fall
             if (best < 0)
             {
-                var g = surface.Direction(x, z); double s = globe / Math.Max(12, 4 * wide), bed = top - .04 - deep * (1 + .35 * GenNoise.Gradient(pools, g.x * s, g.y * s, g.z * s)); // pools and riffles
+                var g = surface.Direction(x, z); double s = globe / 28, bed = top - .04 - deep * (1 + .35 * GenNoise.Gradient(pools, g.x * s, g.y * s, g.z * s)); // pools and riffles
                 double floor = drowned ? height > bed ? bed : height + (bed - height) * (1 - under) : bed; if (drowned && !(double.IsNaN(water) && (height > -1.6 || top > .5))) return floor; water = top; // over the first of the sea's bed the two waters overlap
                 stream = run; return floor;
             }
