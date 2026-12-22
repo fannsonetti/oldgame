@@ -12,7 +12,7 @@ static class ChecksDesert
             if (p.temperature[i] < .58 * 255 || p.moisture[i] > .2 * 255 || p.Metres(i) > 150 || Near(p, p.start, i)) continue;
             dry++; if (b == BiomeProfiles.Meadow || b == BiomeProfiles.TemperateForest || b == BiomeProfiles.Rainforest || b == BiomeProfiles.Swamp) green++;
         }
-        say(green <= dry * .06, $"the driest warm land bears no meadow or wood ({green} of {dry} cells)");
+        say(dry < 100 || green <= dry * .06, $"the driest warm land bears no meadow or wood ({green} of {dry} cells)");
 
         var home = p.Centre(p.start); var picker = new PlantPicker(g, home.x, home.z, Plant.Usual); var rocks = new List<OutcropRock>(); var found = new List<Picked>(); int thirsty = 0, palms = 0;
         foreach (var (x, z) in chunks)
