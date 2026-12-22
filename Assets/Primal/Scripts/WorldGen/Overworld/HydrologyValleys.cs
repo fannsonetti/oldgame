@@ -117,7 +117,7 @@ namespace Primal.WorldGen
                     for (int k = 0; k < way.Count; k++)
                     {
                         int j = way[k]; bool beside = false; for (int n = 0; n < 9; n++) beside |= pool.Contains(p.Step(j, n % 3 - 1, n / 3 - 1)); // level with the pool while it runs beside it
-                        if (!beside) water = Math.Max(p.water[end], Math.Min(water, ground[j] - Metre / 2)); p.river[j] = 3; p.water[j] = (short)water; bed[j] = water; wash[j] = false;
+                        if (!beside) water = Math.Max(p.water[end], Math.Min(water, ground[j] - Metre / 2)); p.river[j] = (byte)(p.river[end] == 0 ? 3 : Math.Min(3, (int)p.river[end])); p.water[j] = (short)water; bed[j] = water; wash[j] = false;
                     }
                 }
             }

@@ -147,7 +147,7 @@ namespace Primal.Planet
         /// <summary>Cuts the beds of the stream reaches near a place and shapes their banks. Where reaches meet, their surfaces flow into each other.</summary>
         double Carve(double x, double z, int cx, int cz, double height, ref double water, ref Stream stream)
         {
-            double best = 1e6, sum = 0, levels = 0, spray = 0, gorge = 1e6, deep = 0, lean = 0, wide = 0, flat = 0; bool white = false; var run = default(Stream);
+            double best = 1e6, sum = 0, levels = 0, spray = 0, gorge = 1e6, deep = 0, lean = 0, wide = 0, flat = 0, pace = 0, white = 0; var run = default(Stream);
             for (int j = -3; j <= 3; j++)
                 for (int i = -3; i <= 3; i++)
                 {
@@ -161,7 +161,8 @@ namespace Primal.Planet
                         {
                             double ex = r.x[n + 1] - r.x[n], ez = r.z[n + 1] - r.z[n], qx = px - r.x[n], qz = pz - r.z[n], l2 = ex * ex + ez * ez; if (l2 < 1e-9) continue;
                             double t = Math.Max(0, Math.Min(1, (qx * ex + qz * ez) / l2)), ox = qx - t * ex, oz = qz - t * ez, d2 = ox * ox + oz * oz, a = (n + t) / (Parts - 1), part = Bank + (r.wide0 + (r.wide1 - r.wide0) * a) / 2 - Math.Sqrt(d2);
-                            if (part > 0) { part *= part; part *= part; sum += part; levels += part * (r.level0 + (r.level1 - r.level0) * Math.Min(1, a / r.ramp)); spray += part * r.plunge; } // every piece counts, so that the surface has no seam on the inside of a bend
+                            if (part > 0) { part *= part; part *= part; sum += part; levels += part * (r.level0 + (r.level1 - r.level0) * Math.Min(1, a / r.ramp)); spray += part * r.plunge; pace += part * r.speed;
+                                if (r.plunge > 0) white = Math.Max(white, .9 * GridTools.Smooth(0, 1.2, r.level0 - r.level1) * (1 - GridTools.Smooth(2, 9, Math.Max(0, Bank - Math.Sqrt(Math.Sqrt(part))) + Math.Max(0, a - r.ramp) * r.length))); } // a fall is white, and the water calms over some metres round it. Every piece counts, so that the surface has no seam on the inside of a bend
                             if (d2 >= near2) continue;
                             near2 = d2; along = (n + t) / (Parts - 1); side = qx * ez - qz * ex; dirX = ex; dirZ = ez; // side: positive to the right of the stream
                         }
@@ -170,14 +171,14 @@ namespace Primal.Planet
                         gorge = Math.Min(gorge, level + .4 + 1.6 * off + 24 * far * far * far * far);
                         double bend = r.bend * 4 * along * (1 - along) * (side < 0 ? -1 : 1);
                         if (edge < 0) { double q = d / (w / 2), foot = r.plunge * Math.Min(1, 3 * along) * Math.Max(0, 1 - Math.Max(0, along - r.ramp) * r.length / 9); deep = Math.Max(deep, (.45 + w / 15) * (1 - q * q) * (1 + .7 * bend * q) + foot * Math.Min(1, 3 * (1 - q))); }
-                        white |= r.plunge > 0 && edge < 3 && along < r.ramp + 3 / Math.Max(1, r.length); // a fall is white at its lip and its foot too, whichever reach is closest
                         if (edge >= best) continue; best = edge; lean = bend; wide = w; flat = r.level0 - r.level1 < .5 ? 1 : 0; double l = Math.Sqrt(dirX * dirX + dirZ * dirZ); if (turned) l = -l;
-                        run = new Stream { x = (float)(dirX / l), z = (float)(dirZ / l), speed = (float)r.speed };
+                        run = new Stream { x = (float)(dirX / l), z = (float)(dirZ / l) };
                     }
                 }
-            if (white) run.speed = .9f;
+            // The bed's sand and mud follow the speed, so it may not jump from one reach to the next, nor where a stream comes to rest in a lake.
+            if (best < Bank) { run.speed = (float)(Math.Max(pace / sum, white) * (1 - GridTools.Smooth(3, Bank, best))); if (!double.IsNaN(water)) stream = run; }
             double from = double.IsNaN(water) ? 0 : Math.Max(0, water), under = Math.Max(0, Math.Min(1, (from - height) / .8)); bool drowned = height < 0 || height < water; // the bed of the sea or of a lake: cut into it, and raise it no more than meets the bank
-            height = Math.Min(height, gorge); if (best >= Aware && !drowned && height < water) water = double.NaN; // a lake's outlet has cut its shore below the lake: the lake ends at that shore
+            height = Math.Min(height, gorge); if (best >= Aware && !drowned && height < water) { water = double.NaN; stream = default; } // a lake's outlet has cut its shore below the lake: the lake ends at that shore
             if (best >= Bank) return height; double top = levels / sum;
             under *= 1 - GridTools.Smooth(.3, 1.2, top - from); // where the stream comes down high over the sea or a lake, rock carries it and its banks out to the foot of the fall
             if (best < 0)
