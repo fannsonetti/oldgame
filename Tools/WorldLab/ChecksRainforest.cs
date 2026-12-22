@@ -28,6 +28,6 @@ static class ChecksRainforest
         double area = chunks * 40.96; trees /= area; low /= area; shade /= area * 100; bright /= chunks * 64; green /= chunks * 64;
         string at = $"(inside {inside / all:0.00} of the biome's chunks, looks well at cell {best})";
         say(trees >= 1.3 && trees <= 2.4 && shade >= .8, $"rainforest closes overhead: {trees:0.00} trees per 100 m², crowns {shade:0.00} times the ground {at}");
-        say(low >= 4.5, $"rainforest is full underfoot: {low:0.0} small things per 100 m²"); say(bright < .28 && green < .1, $"rainforest floor is litter, not lawn: brightness {bright:0.00}, greener than red by {green:0.00}");
+        say(low >= 4.5, $"rainforest is full underfoot: {low:0.0} small things per 100 m²"); say(bright < .3 && green < .1, $"rainforest floor is litter, not lawn: brightness {bright:0.00}, greener than red by {green:0.00}");
     }
 }

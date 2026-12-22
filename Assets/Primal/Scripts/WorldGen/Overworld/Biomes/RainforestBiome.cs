@@ -7,7 +7,7 @@ namespace Primal.WorldGen
     static class RainforestBiome
     {
         /// <summary>1 on ground so gentle that litter stays; the rock layers would draw their beds on anything steeper.</summary>
-        static float Lies(Spot s) => 1 - Spot.Ramp(15, 25, s.steep);
+        static float Lies(Spot s) => 1 - Spot.Ramp(18, 28, s.steep);
         /// <summary>Damp valley floors and banks, where everything grows thicker.</summary>
         static float Lush(Spot s) => Math.Max(s.bank, Spot.Ramp(.4f, .75f, s.wetness));
 
@@ -20,11 +20,11 @@ namespace Primal.WorldGen
 
             skins = new[]
             {
-                new Skin(Skin.Bedrock, .4f, s => s.stone * s.stone),
+                new Skin(Skin.Bedrock, .3f, s => s.stone * s.stone),
                 new Skin(Biomes.Riverbed, .5f, s => s.bank * s.bank * (.2f + .8f * s.patch)),                                        // mud along the water
                 new Skin(Biomes.Woodland, .6f, s => s.open),                                                                          // grass only where the sky shows
                 new Skin(Biomes.Volcanic, .6f, s => (1 - s.open) * Lies(s) * (.55f + .45f * Math.Max(s.soil, 1 - s.patch))),         // black humus: the darkest paint there is
-                new Skin(Biomes.Riverbed, .6f, s => (1 - s.open) * (.35f + .65f * Math.Max(s.soil, Spot.Ramp(.4f, .7f, s.broad)))),   // brown litter and bared roots
+                new Skin(Biomes.Riverbed, .6f, s => (1 - s.open) * (.4f + .6f * Lies(s)) * (.35f + .65f * Math.Max(s.soil, Spot.Ramp(.4f, .7f, s.broad)))),   // brown litter and bared roots
                 new Skin(Biomes.Swamp, .4f, s => 1 - .6f * s.scrub),                                                                  // moss, which takes the glare out of the green
             },
             cliffFrom = 38, cliffTo = 48, // it clings to slopes
