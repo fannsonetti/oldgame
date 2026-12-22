@@ -33,11 +33,12 @@ namespace Primal.Gameplay
             float size = BodySize; var at = transform.position; bool low = Mode == LocomotionMode.Crawling || Mode == LocomotionMode.Immobilized;
             bool water = World.Current.SurfaceAt(at, out float level, out _, out _); float deep = water ? level - at.y : -100, from = (low ? LowFrom : SwimFrom) * size;
             if (Swimming && Dive > .05f && deep < from && water) deep = Mathf.Min(from, Bed(new Vector3(at.x, level, at.z), from)); // stretched out near the surface it has not stood up: the water under it counts
-            if (leaping > 0 && velocity.y > 0 || deep < (Swimming ? from - (SwimFrom - WadeFrom) * size : from)) { Leave(dt); return false; }
+            bool lid = Swimming && at.y < level - .5f * size && World.Current.IceOver(at); // under ice nobody stands up: the body would jam between it and the bed
+            if (leaping > 0 && velocity.y > 0 || !lid && deep < (Swimming ? from - (SwimFrom - WadeFrom) * size : from)) { Leave(dt); return false; }
             if (!Swimming) { Swimming = true; diving = false; windup = -1; velocity.y = Mathf.Max(velocity.y, -9); }
 
             float rest = Float * size, over = rest - deep; // over: metres above the floating height, negative below it
-            bool under = World.Current.IceOver(at) || diving; bool ahead = command.move.y > .1f && command.cameraPitch > divePitch;
+            bool ahead = command.move.y > .1f && command.cameraPitch > divePitch;
             if (over > -.06f && !command.crouch && !ahead) diving = false; else if (command.crouch || ahead) diving = true;
             if (command.jump && over > -.3f) { diving = false; if (!World.Current.IceOver(at) && Climb(command, level, size)) return false; } // out through a hole in the ice, not through the ice
 
@@ -61,14 +62,16 @@ namespace Primal.Gameplay
             velocity *= Mathf.Exp(-waterDrag * Mathf.Max(0, velocity.magnitude - swimSprintSpeed) * .5f * dt); // a plunge is spent in a few metres
             velocity = Vector3.MoveTowards(velocity, want, (diving ? swimAcceleration : swimAcceleration * 1.6f) * dt);
 
-            Dive = Mathf.MoveTowards(Dive, diving || under && deep > rest + .15f || deep > rest + .55f ? 1 : 0, dt * 2.2f);
+            Dive = Mathf.MoveTowards(Dive, diving || lid || deep > rest + .55f ? 1 : 0, dt * 2.2f);
             float climb = velocity.sqrMagnitude > .04f ? -Mathf.Asin(Mathf.Clamp(velocity.y / velocity.magnitude, -1, 1)) * Mathf.Rad2Deg : 0;
             SwimPitch = Mathf.Lerp(SwimPitch, Mathf.Clamp(climb, -75, 75) * Dive, 1 - Mathf.Exp(-5 * dt));
             controller.height = Mathf.MoveTowards(controller.height, Mathf.Lerp(low ? 1 : standingHeight, 1, Dive) * size, dt * 3);
+            float bed = 0; bool tight = lid && World.Current.GroundAt(at.x, at.z, out bed); if (tight) controller.height = Mathf.Min(controller.height, Mathf.Max(controller.radius * 2, level - bed - .3f)); // flat enough for the gap over the bed
             controller.center = Vector3.up * (controller.height * .5f + .02f * size); controller.stepOffset = .3f * size;
 
             var motion = velocity * dt;
             if (World.Current.IceOver(at)) motion.y = Mathf.Min(motion.y, level - .12f - controller.height - at.y); // ice is a lid
+            if (tight && World.Current.GroundAt(at.x + motion.x, at.z + motion.z, out float next) && next > bed && level - next < controller.radius * 2 + .3f) motion.x = motion.z = 0; // no further where the gap closes, only back
             var before = transform.position; var flags = controller.Move(motion); ActualVelocity = (transform.position - before) / dt;
             if (flags != CollisionFlags.None) velocity = Vector3.ClampMagnitude(ActualVelocity, velocity.magnitude); // what it ran into took the speed
             Grounded = false; Crouching = false; GroundNormal = Vector3.up; GroundDistance = 3; PlanarAcceleration = Vector3.zero; previousActual = ActualVelocity;

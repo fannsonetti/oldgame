@@ -33,6 +33,22 @@ namespace Primal.Planet
             return (float)Math.Min(firm, (crack - .045 * (1.25 - sum / 255) - .01) * 9 + shelf);
         }
 
+        /// <summary>Whether the sheet one sees and touches lies over a place. It is cut between points 4 m apart (see Ice), so near an edge <see cref="Frozen"/> itself can say otherwise.</summary>
+        public bool UnderIce(double x, double z)
+        {
+            if (Plan.ice == null) return false; var f = surface.Fold(x, z); double x0 = Math.Floor(f.x / 4) * 4, z0 = Math.Floor(f.z / 4) * 4;
+            Span<float> ice = stackalloc float[4]; Span<UnityEngine.Vector2> at = stackalloc UnityEngine.Vector2[4], cut = stackalloc UnityEngine.Vector2[8]; int n = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                at[k] = new UnityEngine.Vector2(k >= 2 ? 4 : 0, k == 1 || k == 2 ? 4 : 0); var c = surface.Fold(x0 + at[k].x, z0 + at[k].y);
+                double h = Height(c.x, c.z, out double water); ice[k] = h < Washed || !double.IsNaN(water) ? Frozen(c.x, c.z, water) : -1;
+            }
+            for (int k = 0; k < 4; k++) { int m = (k + 1) & 3; if (ice[k] > 0) cut[n++] = at[k]; if (ice[k] > 0 != ice[m] > 0) cut[n++] = UnityEngine.Vector2.Lerp(at[k], at[m], ice[k] / (ice[k] - ice[m])); }
+            var p = new UnityEngine.Vector2((float)(f.x - x0), (float)(f.z - z0)); if (n < 3) return false;
+            for (int k = 0; k < n; k++) { var a = cut[k]; var b = cut[(k + 1) % n]; if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 1e-4f) return false; } // the points run clockwise
+            return true;
+        }
+
         /// <summary>
         /// What frozen surface covers a place, with wandering borders finer than a cell: and how completely, 0..1. <see cref="Surface.Ground"/> and 0 where
         /// nothing is frozen, and always so on planets that are not Overworld. <paramref name="height"/> is the ground's; under water the answer is the ice above.

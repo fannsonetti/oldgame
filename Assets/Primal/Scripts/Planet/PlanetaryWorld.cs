@@ -99,7 +99,7 @@ namespace Primal.Planet
         public override float HighWater => planet ? (float)WorldPlan.SeaLevel + planet.Tides.High : base.HighWater;
         public override bool IceOver(Vector3 at)
         {
-            if (!Plane(at.x, at.z, out var p)) return false; planet.Ground.Height(p.x, p.z, out double water); return planet.Ground.Frozen(p.x, p.z, water) > 0;
+            if (!Plane(at.x, at.z, out var p)) return false; return planet.Ground.UnderIce(p.x, p.z);
         }
         public override bool SurfaceAt(Vector3 at, out float level, out bool fresh, out float speed)
         {

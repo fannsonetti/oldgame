@@ -16,7 +16,8 @@ New planets are overworlds (`environmentRevision` 2). Saved planets keep their o
 | Tides, swimming, diving, under ice | Trials/Tides and Swimming (12 minutes) | 58 checks, 0 failures |
 | Digging, shaping, save and reload | Trials/Digging | 70 checks, 0 failures |
 | Five players in built programs on one overworld: seam, herds, plants, digging, swimming, leaving and joining again | PRIMAL/World/Build Shared Planet Trial, then `sh Tools/WorldLab/party.sh` | 412 checks, 0 failures |
-| Walking once round a planet | PRIMAL/World/Try Walking Round a Procedural Planet | WALK |
+| Once round the planet to the east and once over both poles, in GamePlanet | Trials/Round the Planet | Both walks 5,632 of 5,632 m, back at the start to the millimetre, ground in every frame |
+| Swimming under the edge of the sea ice in the shallows | Trials/Under the Edge of the Ice | 6 of 6 could turn back; 0 of 12 came up through the ice |
 | Sprinting through the densest rainforest, woodland and taiga, 100 to 144 m each | Trials/Frame Times on the Run | median 5 to 10 ms, 99% under 17, worst 42; no frame over 50 ms (editor, 16 km2) |
 | Every biome, twelve borders between biomes, 4, 16 and 128 km2, on the ground | PRIMAL/World/Take Planet Views | reviewed; 7 to 11 ms a frame in the editor, standing still |
 | Creation page, orbits, in-game map | looked at in the game | same planet in each |
