@@ -14,7 +14,8 @@ static class ChecksBadlands
         }
         int n = Math.Max(1, own);
         say(own <= land * .13, $"badlands are {100.0 * own / land:0.0}% of the land; forms {string.Join(" ", form.Select((v, k) => (v, k)).Where(e => e.v * 50 > n).Select(e => $"{(Landform)e.k} {100 * e.v / n}"))}; moisture by .05 {string.Join(" ", moist.Select(v => 100 * v / n))}");
-        say(damp <= own * .1 && hard <= own * .15, $"badlands lie on dry ground ({wet / n:0.00} on average, {100 * damp / n}% damp) and soft beds ({100 * hard / n}% do not), {100 * flat / n}% plains");
+        double most = p.Settings.sizeKm2 < 16 ? .2 : .1; // on the smallest planets provinces are a few cells wide, and smoothing the borders carries biomes over them
+        say(damp <= own * most && hard <= own * most, $"badlands lie on dry ground ({wet / n:0.00} on average, {100 * damp / n}% damp) and soft beds ({100 * hard / n}% do not), {100 * flat / n}% plains");
         say(true, $"badlands meet green land along {100 * green / Math.Max(1, border)}% of {border} edges, as at cell {meets}: {string.Join(", ", beside.Select((v, k) => (v, k)).Where(e => e.v * 50 > border).OrderByDescending(e => e.v).Select(e => $"{Biomes.All[e.k].name} {100 * e.v / Math.Max(1, border)}"))}");
     }
 }

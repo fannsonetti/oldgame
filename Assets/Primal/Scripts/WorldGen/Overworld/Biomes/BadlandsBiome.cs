@@ -10,7 +10,7 @@ namespace Primal.WorldGen
             name = "Badlands", paints = new[] { (byte)Biomes.Badlands },
             tempMin = .48, wetMax = .28, weight = .95, wander = .1,
             // Bare rock needs drought and running water that cuts faster than soil forms: broken ground on soft beds. The less dry it is, the more broken it must be.
-            suits = c => (c.rock == Rock.Sandstone ? .2 : c.rock == Rock.Sediment ? -.05 : -.5) + Math.Min(.14, c.slope / 90) - .6 * Math.Max(0, c.moisture - .18)
+            suits = c => (c.rock == Rock.Sandstone ? .2 : c.rock == Rock.Sediment ? -.05 : -1.2) + Math.Min(.14, c.slope / 90) - .6 * Math.Max(0, c.moisture - .18)
                 + (c.landform == Landform.Escarpment || c.landform == Landform.Ravine || c.landform == Landform.Plateau || c.landform == Landform.Ridge ? .12 : c.landform == Landform.Foothill ? .06
                     : c.landform == Landform.Plain || c.landform == Landform.Floodplain || c.landform == Landform.Basin || c.landform == Landform.Delta ? -.2 : 0),
 
