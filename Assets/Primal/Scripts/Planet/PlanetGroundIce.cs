@@ -7,7 +7,7 @@ namespace Primal.Planet
     /// <summary>Frozen water, and the frozen surfaces of overworld planets.</summary>
     public sealed partial class PlanetGround
     {
-        const int Leads = 1320, Patches = 1321;
+        const int Leads = 1320, Patches = 1321, Drifts = 1322, Crevasses = 1324;
 
         /// <summary>How firmly the water at a place is frozen: ice lies wherever this is above 0. The sea follows the plan's sea ice, rivers and lakes its temperature.
         /// Over an overworld's ice shelves it passes 1 and grows to 2, which is how thick the shelf stands out of the sea.</summary>
@@ -31,6 +31,18 @@ namespace Primal.Planet
             // Leads: cracks a few metres wide that part the pack into floes, and close towards the coast and in the firmest ice.
             s = globe / 95; double crack = Math.Abs(GenNoise.Gradient(GenNoise.Stream(Plan.Seed, Leads), d.x * s, d.y * s, d.z * s) + .12 * ragged);
             return (float)Math.Min(firm, (crack - .045 * (1.25 - sum / 255) - .01) * 9 + shelf);
+        }
+
+        /// <summary>Metres that wind and flow add to lasting snow: drifts some 26 m apart with a gentle and a steep side, which sink away in places, and on moving ice fields of
+        /// crevasses, few enough to walk round and shallow enough to climb out of. The place is on the globe in metres; <paramref name="snow"/> and <paramref name="ice"/> are shares of the ground, 0..1.</summary>
+        double Snowfield(double px, double py, double pz, double snow, double ice)
+        {
+            if (snow + ice <= 0) return 0; int drift = GenNoise.Stream(Plan.Seed, Drifts), crack = GenNoise.Stream(Plan.Seed, Crevasses);
+            // The ridges run across a line through the equator, for the poles are where snow lies; along the axis they would vanish there.
+            double at = (.8 * px + .6 * py + 22 * GenNoise.Fbm(drift, px / 90, py / 90, pz / 90, 2)) / 26, t = at - Math.Floor(at), high = GridTools.Smooth(-.25, .35, GenNoise.Gradient(drift + 1, px / 60, py / 60, pz / 60));
+            double add = (snow + .6 * ice) * 1.5 * high * (t < .7 ? GridTools.Smooth(0, .7, t) : 1 - GridTools.Smooth(.7, 1, t));
+            if (ice <= 0) return add; double field = GridTools.Smooth(.05, .3, GenNoise.Gradient(crack, px / 150, py / 150, pz / 150)); if (field <= 0) return add;
+            return add - 2.3 * ice * field * (1 - GridTools.Smooth(.015, .13, Math.Abs(GenNoise.Gradient(crack + 1, px / 42, py / 42, pz / 42))));
         }
 
         /// <summary>Whether the sheet one sees and touches lies over a place. It is cut between points 4 m apart (see Ice), so near an edge <see cref="Frozen"/> itself can say otherwise.</summary>

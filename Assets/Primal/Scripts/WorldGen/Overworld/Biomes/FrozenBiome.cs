@@ -8,13 +8,17 @@ namespace Primal.WorldGen
         /// <summary>1 where the snow gives out, 0 a few metres further in.</summary>
         static float Rim(Spot s) => 1 - Spot.Ramp(.55f, .85f, s.frozen);
         /// <summary>Ground that the wind keeps clear of snow: ragged patches on hard, stony rises, and more of them the steeper it gets.</summary>
-        static float Swept(Spot s) => Spot.Ramp(.5f, .85f, .62f * s.stone + .5f * s.patch + .45f * Spot.Ramp(16, 38, s.steep) - .12f);
+        static float Swept(Spot s) => Spot.Ramp(.5f, .85f, .8f * s.stone + .5f * s.patch + .45f * Spot.Ramp(16, 38, s.steep) - .12f);
 
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Frozen waste", paints = new[] { (byte)Biomes.Snow },
             cliffFrom = 36, cliffTo = 46,
-            skins = new[] { new Skin(Skin.Bedrock, .9f, Swept) },
+            skins = new[]
+            {
+                new Skin(Skin.Bedrock, .9f, Swept),
+                new Skin(Biomes.Ash, .3f, s => Rim(s) * s.patch + .3f * Spot.Ramp(.55f, .75f, s.broad) * Spot.Ramp(.45f, .7f, s.patch)), // grit that the ice melts out at its edge, and faint grey bands of old ice
+            },
             plants = new[]
             {
                 // Frost-split stones about the bare rock and along the end of the ice, and single boulders that the ice carried and left.
