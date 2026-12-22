@@ -36,7 +36,7 @@ namespace Primal.WorldGen
         public bool Overworld => Hybrid && environmentRevision >= OverworldRevision;
         public const int OverworldRevision = 2;
         /// <summary>The revision that new Procedural planets are made with.</summary>
-        public const int NewestRevision = 1;
+        public const int NewestRevision = 2;
 
         /// <summary>True for Procedural worlds that are planets. Those made before are bounded squares and stay so.</summary>
         public bool Hybrid => mode == WorldMode.Procedural && generator >= WorldGenerator.Planetary;

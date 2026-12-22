@@ -101,7 +101,7 @@ namespace Primal.Planet
             for (int c = 0; c < plan.Cells; c++)
             {
                 if (!fits(c)) continue; var p = plan.Centre(c); double h = planet.Ground.Height(p.x, p.z, out double water); if (double.IsNaN(fresh) != double.IsNaN(water) || planet.Ground.Frozen(p.x, p.z, water) < .1) continue;
-                yield return Go(p.x, p.z, $"Went to frozen {what}"); float top = (float)((double.IsNaN(water) ? 0 : water) + WorldPlan.SeaLevel) + .1f;
+                yield return Go(p.x, p.z, $"Went to frozen {what}"); float top = double.IsNaN(water) ? World.Current.SeaAt(Me) + .1f : (float)(water + WorldPlan.SeaLevel) + .1f; // the tide lifts the ice of the sea
                 Check(Mathf.Abs(Me.y - top) < .3f, $"The player stands on the {what} ice: feet {Me.y - top:0.00} m from its top, {top - (float)(h + WorldPlan.SeaLevel):0.0} m over the bed");
                 Check(!PlayerSurvival.WaterAt(Me, out _, out _), $"Feet on {what} ice are dry"); input.view.Face(0, 18); yield return Rest(1); yield return Shot("ice-" + what); yield break;
             }

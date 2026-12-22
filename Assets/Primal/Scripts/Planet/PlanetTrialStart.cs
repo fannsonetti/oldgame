@@ -1,0 +1,33 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Primal.Planet
+{
+    /// <summary>Starts one of the single-player planet trials in GamePlanet from a menu; each writes its report to Temp/Trials.</summary>
+    static class PlanetTrialStart
+    {
+        const string Asked = "Primal.PlanetTrial", Folder = "Temp/Trials";
+        [MenuItem("PRIMAL/World/Trials/Look and Map")] static void Look() => Go("look");
+        [MenuItem("PRIMAL/World/Trials/Animals")] static void Animals() => Go("animals");
+        [MenuItem("PRIMAL/World/Trials/Tides and Swimming")] static void Swim() => Go("swim");
+        [MenuItem("PRIMAL/World/Trials/Digging")] static void Mine() => Go("mine");
+
+        static void Go(string trial)
+        {
+            if (EditorApplication.isPlaying || !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Directory.CreateDirectory(Folder); File.Delete(Path.Combine(Folder, trial + ".txt"));
+            SessionState.SetString(Asked, trial); UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/GamePlanet.unity"); EditorApplication.EnterPlaymode();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Begin()
+        {
+            string trial = SessionState.GetString(Asked, ""); if (trial == "") return; SessionState.EraseString(Asked); Application.runInBackground = true;
+            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt";
+            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : typeof(PlanetMineTrial));
+        }
+    }
+}
+#endif
