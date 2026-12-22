@@ -8,18 +8,18 @@ namespace Primal.WorldGen
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Meadow", paints = new[] { (byte)Biomes.Grassland },
-            tempMin = .31, tempMax = .74, wetMin = .22, wetMax = .56, steepest = 26, weight = .95, wander = .2,
-            // It stays open where floods, drought or sun keep trees down.
-            suits = c => (c.landform == Landform.Floodplain ? .12 : c.landform == Landform.Valley ? .04 : 0) + .1 * Math.Max(0, c.sunny) * (c.moisture < .5 ? 1 : .3),
+            tempMin = .31, tempMax = .72, wetMin = .22, wetMax = .56, steepest = 15, weight = .935, wander = .2, smallest = 40,
+            // It stays open where floods, drought or sun keep trees down, and it is rolling country: hillsides are left to the woods.
+            suits = c => .12 * (1 - GridTools.Smooth(6, 14, c.slope)) + (c.landform == Landform.Floodplain ? .12 : c.landform == Landform.Valley ? .04 : 0) + .1 * Math.Max(0, c.sunny) * (c.moisture < .5 ? 1 : .3),
 
-            closed = .8, clearing = .84, grove = 120, corridor = .75, moistEnough = .3, tooDry = .14,
+            closed = .85, clearing = .87, grove = 130, corridor = .55, moistEnough = .3, tooDry = .14,
 
             // Three kinds of open ground, by the broad patches: short pale turf on the low side, plain grass between, and drifts of tall deep-green grass.
             skins = new[]
             {
-                new Skin(Skin.Bedrock, .75f, s => s.stone * s.stone),
+                new Skin(Skin.Bedrock, .45f, Heap), // rock shows only between the boulders
                 new Skin(Biomes.Riverbed, .5f, s => s.bank * s.bank * (.4f + .6f * s.patch)),
-                new Skin(Biomes.DrySoil, .42f, s => s.soil * (1 - s.moisture)),
+                new Skin(Biomes.DrySoil, .3f, s => s.soil * (1 - s.moisture)),
                 new Skin(Biomes.Woodland, .75f, s => Math.Max(Math.Max(s.canopy, .5f * s.scrub * s.bank), Tall(s) * (.5f + .5f * s.patch))),
                 new Skin(Biomes.AlpineMeadow, .75f, s => Turf(s) * (.35f + .65f * s.patch)),
                 new Skin(Biomes.Savanna, .3f, s => Turf(s) * (1 - s.patch) * (1 - s.bank) * (1 - Spot.Ramp(.35f, .6f, s.moisture))), // straw where it is driest
@@ -29,8 +29,10 @@ namespace Primal.WorldGen
 
             plants = new[]
             {
-                new Plant("Oak", .85f, .5f, .03f) { min = .85f, max = 1.4f },
-                new Plant("Birch", .3f, .45f, .015f) { min = .75f, max = 1.15f, span = 90, clump = .7f },
+                // A grove is of oak or of birch, hardly ever of both; out in the field stand a few old oaks, each alone, and birches in twos and threes.
+                new Plant("Oak", 1.2f, .7f, 0) { min = .85f, max = 1.4f, where = s => 1 - .85f * Birches(s) },
+                new Plant("Birch", 1.3f, 1, 0) { min = .75f, max = 1.15f, where = s => .1f + .9f * Birches(s) },
+                new Plant("Oak", 0, 0, .018f) { min = 1.1f, max = 1.5f }, new Plant("Birch", 0, 0, .02f) { min = .75f, max = 1.1f, span = 30, clump = 1 },
                 new Plant("Willow", .05f, .02f, 0) { bank = .3f, span = 40, clump = .5f },
                 new Plant("Bush_Mound", .15f, .5f, .05f) { bank = .45f, clump = .7f },
                 new Plant("Bush_Tall", .08f, .3f, 0) { bank = .35f, clump = .7f, span = 40 },
@@ -50,10 +52,16 @@ namespace Primal.WorldGen
                 new Plant("MedicinalHerb", .03f, .04f, .03f), new Plant("Plantain", 0, .02f, .03f), new Plant("Comfrey", 0, .01f, .005f) { bank = .06f },
                 new Plant("Mushroom", .1f, .05f, .01f) { clump = .6f },
                 new Plant("Stump", .06f, .05f, 0) { min = .8f, max = 1.2f }, new Plant("Log", .05f, .04f, 0) { min = .8f, max = 1.2f },
-                new Plant("Bedrock", .04f, .08f, .08f) { min = .25f, max = 2.4f, skew = 2, span = 24, clump = .7f, where = s => .2f + 14 * s.stone * s.stone }, // heaps on the stony knolls, a rare one elsewhere
-                new Plant("Stick", .5f, .32f, .06f), new Plant("Flint", .03f, .03f, .035f) { where = s => .6f + 4 * s.stone },
+                new Plant("Bedrock", .03f, .04f, .025f) { min = .25f, max = 1.4f, skew = 2 }, new Plant("Bedrock", .7f, 1.1f, 1.1f) { min = .5f, max = 2.8f, skew = 1.5f, where = Heap }, // heaps of boulders in the grass, a rare stone elsewhere
+                new Plant("Stick", .5f, .32f, .06f), new Plant("Flint", .03f, .04f, .05f) { where = s => .7f + 2 * Stony(s) },
             },
         };
+
+        /// <summary>Stony ground before soil covered it (PlanetEcology.Look cuts <see cref="Spot.stone"/> on damp, mild ground): boulders still stand out of the turf there.</summary>
+        internal static float Stony(Spot s) => s.stone / (1 - .8f * Spot.Ramp(.3f, .48f, s.moisture) * Spot.Ramp(.2f, .32f, s.temperature) * (1 - Spot.Ramp(15, 29, s.steep)));
+        /// <summary>1 on the few knolls where rocks lie heaped.</summary>
+        static float Heap(Spot s) => Spot.Ramp(.6f, .9f, Stony(s)) * Spot.Ramp(.46f, .6f, s.patch);
+        static float Birches(Spot s) => Spot.Ramp(.44f, .56f, 1 - s.broad);
 
         /// <summary>Where the grass stands tall, where it is short turf, and the flower drifts, which keep out of the tall grass.</summary>
         static float Tall(Spot s) => Spot.Ramp(.5f, .64f, s.broad + .12f * (s.patch - .5f)) * (1 - s.stone);
