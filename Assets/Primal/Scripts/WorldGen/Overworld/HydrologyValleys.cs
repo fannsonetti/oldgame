@@ -103,9 +103,10 @@ namespace Primal.WorldGen
                 bool Clear(int i, int but) { for (int n = 0; n < 9; n++) { int j = p.Step(i, n % 3 - 1, n / 3 - 1); if (!Land(j) || p.water[j] != Dry && j != but) return false; } return true; }
                 for (int i = 0; i < cells; i++)
                 {
-                    if (!Floor(i) || p.temperature[i] < 97 || p.rain[i] < 90 || GenNoise.Unit(seed, i, 0) > .3 || !Clear(i, -1)) continue;
+                    if (!Floor(i) || p.temperature[i] < 97 || GenNoise.Unit(seed, i, 0) > .3 || !Clear(i, -1)) continue;
                     way.Clear(); int end = p.down[i]; while (way.Count < 5 && Land(end) && p.water[end] == Dry) { way.Add(end); end = p.down[end]; }
                     if (way.Count == 0 || !Land(end) || p.water[end] == Dry) continue;
+                    double above = Math.Max(0, ground[i] - p.water[end]) / (double)Metre, away = way.Count * Cell; if ((.22 + .78 / (1 + away * away / 14000)) / (1 + above * above / 9) * (.45 + .55 * Smooth(20, 150, p.rain[i])) < .6) continue; // as Wet will find it, before the pool itself wets the ground
                     int low = int.MaxValue, high = 0; for (int n = 0; n < 9; n++) { int j = p.Step(i, n % 3 - 1, n / 3 - 1); low = Math.Min(low, ground[j]); high = Math.Max(high, ground[j]); }
                     int level = Math.Max(p.water[end], low - Metre / 8); bool free = high - low < 2 * Metre && level - p.water[end] < 2 * Metre;
                     for (int k = 0; k < way.Count && free; k++) free = k + 1 < way.Count ? Clear(way[k], -1) : Clears(way[k], end); if (!free) continue;
