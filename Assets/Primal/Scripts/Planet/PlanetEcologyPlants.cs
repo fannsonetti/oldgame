@@ -110,7 +110,10 @@ namespace Primal.Planet
                 if (plant.kind == PlantKind.Stick || plant.kind == PlantKind.Flint || plant.kind == PlantKind.Bone) item.scale = 1;
                 if (plant.kind == PlantKind.Kelp)
                 {
-                    int tall = -1; while (tall + 1 < kelp.Length && kelp[tall + 1] * item.scale < deep - .4) tall++; if (tall < 0) continue; item.variant = (byte)Math.Max(0, tall - (pick < .3f ? 1 : 0));
+                    // Seven of ten reach for the surface, the others stay in their shade at half the height and less. Some stands are younger than others.
+                    double age = GenNoise.Gradient(clumps - 1, s.px / 45, s.py / 45, s.pz / 45), room = deep - .4, aim = room * (pick < .7f ? (.76 + .21 * GridTools.Smooth(-.25, .15, age)) * (1 + .03 * size) : pick < .88f ? .5 + .2 * size : .28 + .2 * size);
+                    if (room < kelp[0] * plant.min) continue; int tall = kelp.Length - 1; while (tall > 0 && kelp[tall] * plant.min > aim) tall--;
+                    item.variant = (byte)tall; item.scale = (float)Math.Min(plant.max, Math.Max(plant.min, aim / kelp[tall]));
                 }
                 into.Add(item);
             }

@@ -167,7 +167,8 @@ namespace Primal.WorldGen
                     for (int k = 0; k < 8; k++) { if (p.IsSea(p.Step(i, east[k] * 5, north[k] * 5))) sea++; if (p.IsSea(p.Step(i, east[k] * 10, north[k] * 10))) sea++; }
                     double open = sea / 16.0, hard = p.rock[i] == (byte)Rock.Sediment ? 0 : p.rock[i] == (byte)Rock.Sandstone ? .4 : 1, wet = p.wetness[i] / 255.0, supply = GenNoise.Fbm(seed, p.dirX[i] * g, p.dirY[i] * g, p.dirZ[i] * g, 3) / Spread;
                     var form = (Landform)p.landform[i]; bool mouth = form == Landform.Delta || form == Landform.Floodplain; Coast kind;
-                    if (steep > 27 || high > 9 && steep > 21) kind = Coast.Cliff;
+                    if (steep > 20 && slope[i] < 15 && low < 4.5 && supply - 1.5 * (open - .4) > .35) kind = Coast.Sand; // a cove under cliffs
+                    else if ((steep > 27 || high > 9 && steep > 21) && slope[i] > 15) kind = Coast.Cliff; // gentler ground beside one is a rocky shore
                     else if (steep < 9 && low < 3.5 && (mouth && wet > .5 || wet > .74 && open < .55 || form == Landform.Delta) && p.temperature[i] > 40) kind = Coast.Wetland;
                     else if (steep < 20 && slope[i] < 14 && low < 4.5 && supply + (mouth ? .5 : 0) - 1.5 * (open - .4) - .35 * hard - steep * .015 > -.35) kind = Coast.Sand;
                     else if (steep > 15 || hard + 1.3 * (open - .4) + steep * .035 + .35 * supply > .75) kind = Coast.Rocky;

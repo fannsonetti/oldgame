@@ -65,7 +65,7 @@ namespace Primal.WorldGen
                     // Ice reaches further where the sea is shallow and sheltered, so it clings to coasts and leaves open leads between.
                     double cold = .02 - t + .12 * GenNoise.Fbm(floe, x / 900, y / 900, z / 900, 5) + .035 * (1 - Smooth(0, 350, p.ShoreMetres(i)));
                     if (cold > 0 && !made) p.ice[i] = (byte)(1 + 254 * Clamp01(cold / .12));
-                    double sun = (p.ice[i] != 0 ? .25 : 1) / (1 + depth * depth / 324), rock = Clamp01(.5 + .9 * GenNoise.Fbm(bed, x / 420, y / 420, z / 420, 3) + slope / 60), best = double.MinValue;
+                    double sun = (p.ice[i] != 0 ? .25 : 1) / (1 + depth * depth / 324), rock = Clamp01(.5 + .9 * GenNoise.Fbm(bed, x / 420, y / 420, z / 420, 3) + slope / 60 + (made ? Shore(p, i) : 0)), best = double.MinValue;
                     for (int k = 0; k < MarineRules.All.Length; k++)
                     {
                         // Each kind has a pattern of its own, which gathers it into colonies and meadows with clearings between.
@@ -74,6 +74,37 @@ namespace Primal.WorldGen
                     }
                 }
             });
+            if (made) Smoothed(p, cancel);
+        }
+
+        /// <summary>How the nearest shore changes the sea bed of an overworld planet: beaches and river mouths run on as sand, cliffs and headlands as rock, fading over a hundred metres.</summary>
+        static double Shore(WorldPlan p, int i)
+        {
+            double d = p.ShoreMetres(i); if (d > 110) return 0; int r = (int)(d / WorldPlan.Cell + .5), hard = 0, soft = 0;
+            for (int ring = Math.Max(1, r); ring <= r + 1; ring++)
+                for (int k = 0; k < 9; k++)
+                {
+                    if (k == 4) continue; int j = p.Step(i, (k % 3 - 1) * ring, (k / 3 - 1) * ring); if (p.IsSea(j)) continue; var c = (Coast)p.coast[j];
+                    if (c == Coast.Cliff || c == Coast.Rocky) hard++; else if (c == Coast.Sand || c == Coast.Wetland || p.river[j] != 0) soft++;
+                }
+            return hard + soft == 0 ? 0 : .24 * (hard - 1.5 * soft) / (hard + soft) * (1 - Smooth(45, 110, d));
+        }
+
+        /// <summary>A cell joins the bed that most of its neighbours have, so that no reef or meadow is a single square.</summary>
+        static void Smoothed(WorldPlan p, CancellationToken cancel)
+        {
+            var from = p.marine; var to = new byte[p.Cells];
+            Rows(p.Rows, cancel, row =>
+            {
+                Span<int> count = stackalloc int[MarineRules.All.Length];
+                for (int i = row * p.N; i < (row + 1) * p.N; i++)
+                {
+                    byte own = to[i] = from[i]; if (own == WorldPlan.NoMarine) continue; count.Clear(); count[own] = 1;
+                    for (int k = 0; k < 9; k++) { byte b = from[p.Step(i, k % 3 - 1, k / 3 - 1)]; if (b != WorldPlan.NoMarine) count[b]++; }
+                    int best = own; for (int k = 0; k < count.Length; k++) if (count[k] > count[best]) best = k; to[i] = (byte)best;
+                }
+            });
+            p.marine = to;
         }
     }
 }
