@@ -29,6 +29,8 @@ namespace Primal.Planet
             double hard = s.rock == Rock.Sediment ? -.1 : s.rock == Rock.Sandstone ? .02 : .1; if (s.landform == Landform.Ridge || s.landform == Landform.Escarpment || s.landform == Landform.Ravine) hard += .14;
             s.bank = (float)(1 - Smooth(7, 38, habitats.Fresh(s.x, s.z) + 6 * tuft));
             s.stone = (float)(Smooth(.19, .56, Noise(s, Stones, 73) + .25 * tuft + hard + .3 * Smooth(12, 30, steep)) * (1 - .8 * s.bank));
+            // Where it is damp and mild, soil and plants have long covered the rock on all but steep ground.
+            s.stone *= (float)(1 - .8 * Smooth(.3, .48, s.moisture) * Smooth(.2, .32, s.temperature) * (1 - Smooth(15, 29, steep)));
             // Trees: whole forests and open land stay as they are, and the border between them frays.
             double c = s.canopy; c = Clamp01(c + 1.5 * c * (1 - c) * (.75 * fine + .3 * tuft)); s.canopy = (float)c;
             s.interior = (float)Smooth(.5, .8, c); s.open = (float)(1 - Smooth(.12, .35, c)); s.edge = Math.Max(0, 1 - s.interior - s.open);

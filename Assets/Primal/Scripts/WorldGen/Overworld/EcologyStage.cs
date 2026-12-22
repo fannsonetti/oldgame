@@ -94,7 +94,11 @@ namespace Primal.WorldGen
             Rows(p.Rows, cancel, row =>
             {
                 var c = new LandCell();
-                for (int i = row * p.N; i < (row + 1) * p.N; i++) Paint(p, i, biome[i], slope, fresh, border, wander, c);
+                for (int i = row * p.N; i < (row + 1) * p.N; i++)
+                {
+                    Paint(p, i, biome[i], slope, fresh, border, wander, c); int r = p.rock[i];
+                    if (biome[i] == BiomeProfiles.Badlands && (r == (int)Rock.Slate || r == (int)Rock.Limestone)) p.rock[i] = (byte)Rock.Sandstone; // red land has red stones on it
+                }
             });
         }
 

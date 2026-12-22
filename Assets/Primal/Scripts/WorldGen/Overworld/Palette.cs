@@ -19,7 +19,7 @@ namespace Primal.WorldGen
         static readonly Color Shore = C(.21f, .41f, .44f), Tropic = C(.20f, .49f, .50f), Shelf = C(.11f, .28f, .36f), Deep = C(.045f, .125f, .21f), Fresh = C(.25f, .45f, .53f), FreshDeep = C(.12f, .29f, .41f);
         static readonly Color Snow = C(.91f, .93f, .96f), Sheet = C(.84f, .90f, .95f), Glacier = C(.70f, .82f, .90f), ShelfIce = C(.77f, .87f, .93f), Pack = C(.83f, .88f, .91f), Slush = C(.50f, .64f, .70f), LakeIce = C(.54f, .70f, .80f), Ocean = C(.12f, .33f, .55f), Frost = C(.63f, .62f, .56f);
         /// <summary>By <see cref="Rock"/>.</summary>
-        static readonly Color[] Rocks = { C(.49f, .42f, .33f), C(.62f, .43f, .29f), C(.69f, .67f, .60f), C(.49f, .46f, .44f), C(.24f, .23f, .24f) };
+        static readonly Color[] Rocks = { C(.49f, .42f, .33f), C(.62f, .43f, .29f), C(.69f, .67f, .60f), C(.49f, .46f, .44f), C(.24f, .23f, .24f), C(.36f, .35f, .34f) };
 
         static float Smooth(double from, double to, double v) => (float)GridTools.Smooth(from, to, v);
         static Color Bare(WorldPlan p, int i) => Rocks[Math.Min(p.rock[i], Rocks.Length - 1)];

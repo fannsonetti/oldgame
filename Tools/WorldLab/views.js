@@ -8,5 +8,5 @@ for (const a of process.argv.slice(2)) {
     const [name, cell, yaw, pitch, eye, hour] = a.split(':'); shots.push({ name, cell: +(cell || -1), east: 0, north: 0, yaw: +(yaw || 0), pitch: +(pitch || 4), eye: +(eye || 1.7), hour: +(hour || 10), under: name.startsWith('under') });
 }
 world.sizeKm2 = o.size; world.environmentRevision = o.rev; const dir = path.join(__dirname, '../../Temp/PlanetViews'); fs.mkdirSync(dir, { recursive: true }); fs.rmSync(path.join(dir, 'done.txt'), { force: true });
-fs.writeFileSync(path.join(dir, 'request.json'), JSON.stringify({ seed: o.seed, world, weather: 'clear', shots, stay: false }));
+fs.writeFileSync(path.join(dir, 'request.json'), JSON.stringify({ seed: o.seed, world, weather: 'clear', shots, stay: !!o.stay }));
 console.log(shots.length + ' views asked');

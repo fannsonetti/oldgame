@@ -27,6 +27,7 @@ One cell is 16 m. `OverworldStages.Run` is the order; a stage writes only its ow
 | `PolarStage.Shape` | `height` | Ice sheets standing on land. Keeps the sea a sea. |
 | `HydrologyStage` | `down`, `flow`, `water`, `river`, `wetness`, `height` | `river` is width in metres, `water` its surface. May carve, never drown land outside lakes. `wetness` 0..255: 255 waterlogged, 0 dry ridge. May change `landform` to Valley, Ravine, Floodplain, Delta or Basin. |
 | `ClimateFieldStage.Dampen` | `moisture` | Rain plus wetness, 0..255. |
+| `GeologyStage` | `rock` | Climate decides which beds last: sandstone (red) only where warm and dry, limestone not in the cold, else slate (grey). Heights do not change. `EcologyStage` gives badlands sandstone back at their borders. |
 | `PolarStage.Cover` | `cover`, `ice` | `Surface` per cell. `ice` 0..255 is sea ice firmness, as `PlanetGround.Frozen` reads it. |
 | `EcologyStage.Run` | `region`, `coast`, `start` | `region` is an index into `Biomes.All`, 255 at sea. Snow only where `cover` is a frozen surface. |
 | `MarineStage` | `marine` | |
@@ -63,3 +64,10 @@ A file has one owner. Anything not listed belongs to the controller. New files g
 | Visualization | `WorldGen/PlanetMap.cs`, `PlanPainter.cs`, `WorldGen/Overworld/Palette*.cs` (new), `Planet/PlanetGlobe.cs`, `Planet/OrbitalView.cs`, `Gameplay/MapPanelPlanet.cs`, `Menu/WorldPreview.cs`, `Menu/SolarOrbits.cs`, `Menu/SolarMenuPage.cs`, `Menu/Pages/NewGamePage.cs`, `Menu/SoulStage*.cs`, `Assets/Resources/*.shader`, `Shaders/Orbital*.shader` |
 
 Lab checks: each workstream adds `Tools/WorldLab/Checks<Name>.cs`.
+
+## Shared rules of the refinement pass (2026-12-22)
+
+- **Rock follows climate** (`GeologyStage`). Never paint `Biomes.Badlands` or place `Sandstone` models by hand outside badlands, desert and savanna; use `Skin.Bedrock` and `Plant("Bedrock")`.
+- **Soil covers rock.** `Spot.stone` is cut by up to four fifths on damp, mild ground under 15 to 29 degrees, before any profile sees it.
+- **Short turf** (`PlanetTurf`, `PlanetRegionTurf`) is drawn wherever a paint carries it, by `TurfCover`: it goes by the paint and never by the biome. A profile gets bare ground by laying a bare paint, and grass by laying a grassy one. The profile's `grass*` numbers are only the tall tufts standing in the turf.
+- **Dunes** run across the wind (the globe's axis), 52 m apart and up to 7 m high, with a slip face, on `Biomes.Desert` cells that are gentle and dry (`PlanetGroundDetail`).

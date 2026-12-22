@@ -74,6 +74,7 @@ Shader "Primal/Pixel Grass"
             sampler2D _MainTex,_Heightmap,_Splat0,_Splat1,_Splat2,_Splat3,_Splat4,_TerrainHolesTexture;
             float4 _Heightmap_TexelSize,_Splat0_TexelSize;
             float4 _TerrainOrigin,_TerrainSize,_LightColor0,_Color;
+            float4 _TurfTall0,_TurfTall1,_TurfTall2,_TurfTall3,_TurfTall4; // height per ground layer on planets (PlanetTurf); all zero elsewhere
             float _PlanetCards,_TerrainConform,_HeightResolution,_Cutoff,_Seed,_SeaLevel;
             struct appdata { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
@@ -138,32 +139,34 @@ Shader "Primal/Pixel Grass"
                 o.flower=0;
                 if(_TerrainConform>.5)
                 {
+                    float2 place=PrimalPlace(root.xz); // patterns stay on the ground when a planet's origin moves
                     coverage=grassy*(1-smoothstep(.5,.85,slope))*smoothstep(_SeaLevel+1.2,_SeaLevel+2.2,h);
                     coverage*=step(0,tc.x)*step(tc.x,1)*step(0,tc.y)*step(tc.y,1);
                     // Broad continuous modulation changes density without discrete patch edges.
-                    float patch=.74+.24*PrimalValueNoise(root.xz/9+float2(13.1,2.7))+.1*PrimalValueNoise(root.xz/2.3+float2(5.9,21.4)); // noise, not sine waves: those read as diagonal bands
+                    float patch=.74+.24*PrimalValueNoise(place/9+float2(13.1,2.7))+.1*PrimalValueNoise(place/2.3+float2(5.9,21.4)); // noise, not sine waves: those read as diagonal bands
                     coverage=smoothstep(.06,.6,coverage)*patch;
-                    float random=Hash(root.xz*8,1);
+                    float random=Hash(place*8,1);
                     coverage=smoothstep(random-.12,random+.12,coverage)*step(.001,coverage); // bare ground stays bare
                     fade=v.normal.y>1.5 ? 1-smoothstep(18,35,viewDistance) : v.normal.y>.5 ? 1-smoothstep(55,80,viewDistance) : 1-smoothstep(125,180,viewDistance);
                     float2 offset=p.xz-root.xz;
                     // World-anchored rotation prevents the shared tile pattern reading as a repeated grid.
-                    float angle=Hash(root.xz,4)*6.283185;
+                    float angle=Hash(place,4)*6.283185;
                     p.xz=root.xz+float2(offset.x*cos(angle)-offset.y*sin(angle),offset.x*sin(angle)+offset.y*cos(angle));
                     float2 along=p.xz-root.xz;
                     // turf height drifts from cropped to knee-deep tufts; shorter where dry, longer beside water
-                    float stand=PrimalValueNoise(root.xz/6+float2(4.2,7.7))*.65+PrimalValueNoise(root.xz/1.9+float2(3.1,.4))*.35;
+                    float stand=PrimalValueNoise(place/6+float2(4.2,7.7))*.65+PrimalValueNoise(place/1.9+float2(3.1,.4))*.35;
                     // the turf rises where tall tufts clump, so short and tall grass grade into each other instead of cards on a lawn
-                    float clump=smoothstep(.45,.85,PrimalClump(root.xz));
+                    float clump=smoothstep(.45,.85,PrimalClump(place));
                     float tallness=lerp(.5,3.4,smoothstep(.2,.85,stand))*lerp(1.15,.6,dry)*(1+.35*riparian)*lerp(.9,1.55,clump);
+                    float rise=dot(a,_TurfTall0)+dot(b,_TurfTall1)+dot(c,_TurfTall2)+dot(d,_TurfTall3)+dot(e,_TurfTall4); if(rise>0) tallness*=rise;
                     p.y=h+dot(gradient,along)-.002+v.vertex.y*fade*tallness;
                     // wildflower meadows: irregular drifts of one colour with a few strays, thinning out at their edges.
                     // Petals show only up close; further out the same drifts tint the ground (PrimalGroundAlbedo), so no speckle.
-                    float bloom=PrimalBloom(root.xz)*saturate((a.g+.6*a.a)*1.5)*(1-.7*dry)*(1-riparian);
-                    float hue=PrimalPetalHue(root.xz);
-                    if(Hash(root.xz*8,2)<.15) hue=frac(hue+.45);
+                    float bloom=PrimalBloom(place)*saturate((a.g+.6*a.a)*1.5)*(1-.7*dry)*(1-riparian);
+                    float hue=PrimalPetalHue(place);
+                    if(Hash(place*8,2)<.15) hue=frac(hue+.45);
                     float petalsNear=1-smoothstep(18,34,viewDistance);
-                    o.flower=float4(PrimalPetal(hue),step(Hash(root.xz*8,3),bloom*.22)*step(Hash(root.xz*8,6),petalsNear));
+                    o.flower=float4(PrimalPetal(hue),step(Hash(place*8,3),bloom*.22)*step(Hash(place*8,6),petalsNear));
                     o.valid=coverage*fade*GrassUncut(root.xz);
                 }
                 else

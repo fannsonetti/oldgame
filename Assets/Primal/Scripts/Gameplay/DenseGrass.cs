@@ -53,7 +53,7 @@ namespace Primal.Gameplay
             Biomes.BindGrassCover(grass);
         }
 
-        static Mesh BuildMesh(int lod)
+        internal static Mesh BuildMesh(int lod)
         {
             var b=new MeshBuilder(); var rng=new System.Random(1997);
             for(int z=0;z<Grid;z++) for(int x=0;x<Grid;x++)

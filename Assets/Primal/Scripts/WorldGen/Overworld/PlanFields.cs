@@ -3,7 +3,7 @@ namespace Primal.WorldGen
     // What the overworld's per-cell bytes mean. Append only: checksums and later stages hold these numbers.
 
     /// <summary>Bedrock. Decides landforms, cliffs, outcrops and which ground shows on bare slopes.</summary>
-    public enum Rock : byte { Sediment, Sandstone, Limestone, Granite, Basalt }
+    public enum Rock : byte { Sediment, Sandstone, Limestone, Granite, Basalt, Slate }
 
     /// <summary>The shape of the land around a cell, whatever grows on it.</summary>
     public enum Landform : byte { Sea, Plain, Rolling, Foothill, Mountain, Ridge, Plateau, Escarpment, Valley, Ravine, Floodplain, Basin, Delta }

@@ -51,6 +51,7 @@ namespace Primal.Gameplay
             origin = world.Regions.Count > 0 ? world.Regions[0].Frame.Bay : Vector3.zero; origin.y = 0; across = PlanetAcross; // chunks line up with the ground's tiles
             var camp = World.Current.Send(environment.transform.position, out _); campX = camp.x; campZ = camp.z;
             Shader.SetGlobalFloat("_PrimalBeds", Overworld ? 1 : 0); // TerrainSurface.cginc: layered rock on steep ground
+            if (Overworld) gameObject.AddComponent<PlanetTurf>().Begin(planet, env);
             BuildPrototypes();
             Plan(start);
             while (work.Count > 0) Do(work.Dequeue());

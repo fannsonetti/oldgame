@@ -131,7 +131,7 @@ namespace Primal.Gameplay
             sun.shadowStrength = Mathf.Lerp(sun.shadowStrength, daylightShadows, space);
             var ambient = Color.Lerp(new Color(.16f, .20f, .28f), daylightAmbient, day);
             float grey = ambient.grayscale;
-            ambient = Color.Lerp(ambient, new Color(grey, grey * 1.02f, grey * 1.07f) * 1.15f, cover * .75f) * w.ambient * w.tint;
+            ambient = Color.Lerp(ambient, new Color(grey, grey * 1.02f, grey * 1.07f) * 1.15f, cover * .75f) * w.ambient * w.tint; if (planetary) ambient *= 1 + .3f * day;
             RenderSettings.ambientLight = Color.Lerp(ambient + new Color(.55f, .6f, .75f) * flash * .45f, new Color(.07f, .075f, .09f), space);
             if (cameraLook)
             {
@@ -148,10 +148,10 @@ namespace Primal.Gameplay
                 sunFog.a *= 1 - cover * .75f;
                 cameraLook.sunFog = sunFog;
                 cameraLook.ambientGround = Color.Lerp(new Color(.082f, .098f, .145f, daylightGround.a), daylightGround, day);
-                cameraLook.weatherFog = (1 + .3f * Haze + .45f * cover + 1.6f * mist + 2.6f * here.fog + 1.8f * wet + 30 * inCloud) * (1 - space);
+                cameraLook.weatherFog = ((planetary ? .55f : 1) + .3f * Haze + .45f * cover + 1.6f * mist + 2.6f * here.fog + 1.8f * wet + 30 * inCloud) * (1 - space);
                 cameraLook.weatherFogFloor = 1 - Mathf.Clamp01(here.fog * .9f + wet * .4f + inCloud);
                 cameraLook.saturation = daylightSaturation - .1f * cover - .06f * mist - .08f * wet;
-                cameraLook.contrast = daylightContrast - .06f * cover;
+                cameraLook.contrast = daylightContrast - .06f * cover - (planetary ? .07f * day : 0); // planets have deep woods and gorges, whose shade must not drown in black
                 cameraLook.ApplyWorldLook();
             }
             material.SetFloat("_Cover", cover);

@@ -137,7 +137,7 @@ namespace Primal.Planet
                 {
                     for (int k = 0; k < control.Length; k++) { UnityEngine.Object.Destroy(control[k]); control[k] = Picture(tile.Control[k], PlanetGround.WaterSamples, FilterMode.Bilinear); dress.SetTexture(k == 0 ? "_Control" : "_Control" + k, control[k]); }
                     if (tile.Level != null) { if (level) UnityEngine.Object.Destroy(level); level = Picture(tile.Level, Tile, FilterMode.Point); dress.SetTexture("_PrimalWaterMap", level); }
-                    Dress();
+                    Sow(tile); Dress();
                 }
                 if (!tile.Wet && !tile.Icy && !water && !ice && !pack) return;
                 foreach (Transform t in Root.transform) if (t.name == "Water" || t.name == "Ice") { t.gameObject.SetActive(false); UnityEngine.Object.Destroy(t.gameObject); }

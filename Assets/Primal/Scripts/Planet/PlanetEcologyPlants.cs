@@ -145,7 +145,11 @@ namespace Primal.Planet
         {
             var b = BiomeProfiles.All[s.biome]; height = 1; tint = b.grassTint; if (s.metres < .9f || s.depth > 0 || s.frozen >= .5f || s.steep > 38 || s.coast == Coast.Ice) return 0;
             height = b.grassHeight * (.76f + .45f * s.scrub + .27f * s.bank);
-            if (tint.a == 0) tint = Color.Lerp(Biomes.All[s.paint].color, Biomes.All[s.second].color, .5f * Spot.Ramp(.1f, .5f, s.blend));
+            if (tint.a == 0)
+            {
+                tint = Color.Lerp(Biomes.All[s.paint].color, Biomes.All[s.second].color, .5f * Spot.Ramp(.1f, .5f, s.blend)); float grey = tint.grayscale;
+                tint = Color.Lerp(new Color(grey, grey, grey), tint * new Color(1.06f, .98f, .86f), .8f); // the ground shader mutes the turf in the same way (PrimalGroundAlbedo)
+            }
             tint = Color.Lerp(tint, Biomes.All[Biomes.Woodland].color, .4f * s.canopy * Spot.Ramp(.2f, .4f, s.moisture)); tint.a = 1;
             float d = b.grassInterior * s.interior + b.grassEdge * s.edge + b.grassOpen * s.open; if (b.grassWhere != null) d *= b.grassWhere(s);
             return d * lush * (1 - 2 * s.frozen) * (1 - s.swept) * (1 - .8f * s.stone) * (1 - .75f * s.soil) * (.55f + .75f * s.scrub + .25f * s.bloom) * (1 - Spot.Ramp(b.cliffFrom - 5, b.cliffFrom + 3, s.steep));

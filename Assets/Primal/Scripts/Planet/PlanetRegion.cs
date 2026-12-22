@@ -144,7 +144,7 @@ namespace Primal.Planet
                     terrain.basemapDistance = 1000; terrain.materialTemplate = world.terrainMaterial; dress = new MaterialPropertyBlock(); control = new Texture2D[tile.Control.Length];
                     for (int k = 0; k < control.Length; k++) { control[k] = Picture(tile.Control[k], PlanetGround.WaterSamples, FilterMode.Bilinear); dress.SetTexture(k == 0 ? "_Control" : "_Control" + k, control[k]); }
                     if (tile.Level != null) { level = Picture(tile.Level, Tile, FilterMode.Point); dress.SetTexture("_PrimalWaterMap", level); }
-                    Dress();
+                    Sow(tile); Dress();
                 }
                 else
                 {
@@ -169,7 +169,7 @@ namespace Primal.Planet
             internal void Dress()
             {
                 if (dress == null) return; var p = Root.transform.position; dress.SetFloat("_SnowCalm", world.Plan.Settings.Overworld ? 1 : 0); // PrimalGroundAlbedo: snow without the soil's grain
-                dress.SetVector("_PrimalWaterRect", level ? new Vector4(p.x, p.z, 1f / Tile, 1f / Tile) : Vector4.zero); terrain.SetSplatMaterialPropertyBlock(dress); DressMines();
+                dress.SetVector("_PrimalWaterRect", level ? new Vector4(p.x, p.z, 1f / Tile, 1f / Tile) : Vector4.zero); terrain.SetSplatMaterialPropertyBlock(dress); DressTurf(); DressMines();
             }
 
             public void Show(bool drawn) { terrain.enabled = drawn; foreach (var r in Root.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = drawn; }

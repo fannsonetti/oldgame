@@ -24,7 +24,7 @@ Shader "Hidden/Primal/Underwater"
                 float2 uv = i.uv + wet * float2(sin(i.uv.y * 23 + _Submerged.z * 1.7), cos(i.uv.x * 19 + _Submerged.z * 1.3)) * .003;
                 float3 col = tex2D(_MainTex, uv).rgb * float3(.55, .86, .84);
                 float distance = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv));
-                float murk = 1 - exp(-distance * (.095 + .03 * saturate(depth / 2)));
+                float murk = 1 - exp(-distance * (.045 + .02 * saturate(depth / 6)));
                 float3 water = float3(.07, .22, .23) * _Submerged.y * lerp(1, .6, saturate(depth / 4)) * lerp(1, .45, saturate((depth - 4) / 20)); // daylight fades on the way down
                 col = lerp(col * lerp(1, .6, saturate(depth / 22)), water, saturate(murk));
                 float2 edge = i.uv - .5;

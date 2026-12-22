@@ -29,8 +29,12 @@ namespace Primal.Planet
             double add = mounds * GenNoise.Fbm(rough, px / 46, py / 46, pz / 46, 2) + (.05 + .1 * mounds) * GenNoise.Gradient(rougher, px / 9, py / 9, pz / 9);
             // Limestone country is pocked with shallow dry hollows.
             if (hollows > 0) add -= hollows * GridTools.Smooth(.15, .62, GenNoise.Gradient(sink, px / 34, py / 34, pz / 34));
-            // Dunes: sharp winding crests along the lines where a noise passes zero, and hollows between them.
-            if (dunes > 0) { double c = Math.Max(0, 1 - Math.Abs(GenNoise.Fbm(dune, px / 110, py / 110, pz / 110, 2)) / .3); add += dunes * c * (.4 + .6 * c); }
+            // Dunes: ridges across the wind, which blows from pole to pole here. They climb gently, drop off a slip face, wander, and sink away in places.
+            if (dunes > 0)
+            {
+                double at = (pz + 34 * GenNoise.Fbm(dune, px / 150, py / 150, pz / 150, 2)) / 52, t = at - Math.Floor(at);
+                add += dunes * (.2 + .8 * GridTools.Smooth(-.3, .25, GenNoise.Gradient(dune + 1, px / 95, py / 95, pz / 95))) * (t < .7 ? GridTools.Smooth(0, .7, t) : (1 - t) / .3);
+            }
             // Ribs and gullies: noise drawn out along the fall of the slope.
             if (ribs > 0) { double s = 0; for (int k = -1; k <= 1; k++) s += GenNoise.Gradient(rib, (px + k * ax) / 13, (py + k * ay) / 13, (pz + k * az) / 13); add += ribs * (.45 - Math.Abs(s)); }
             // The plan spreads a cliff over two or three cells. Pull its foot and its edge apart, so the face between them stands steeper.
@@ -60,16 +64,16 @@ namespace Primal.Planet
                         double len = Math.Sqrt(sx * sx + sy * sy + sz * sz), rise = TerrainForms.Rise(p, i), steep = GridTools.Smooth(.3, .75, rise); int r = p.rock[i]; if (len > 0) len = 10 / len;
                         // Ice buries the rock, and wind smooths the ice.
                         double bare = p.cover[i] == (byte)Surface.IceSheet || p.cover[i] == (byte)Surface.Glacier || p.cover[i] == (byte)Surface.IceShelf ? 0 : 1;
-                        bool sand = r == (int)Rock.Sandstone, lime = r == (int)Rock.Limestone, basalt = r == (int)Rock.Basalt, granite = r == (int)Rock.Granite; var form = (Landform)p.landform[i];
+                        bool sand = r == (int)Rock.Sandstone, lime = r == (int)Rock.Limestone, basalt = r == (int)Rock.Basalt, granite = r == (int)Rock.Granite, slate = r == (int)Rock.Slate; var form = (Landform)p.landform[i];
                         all[i] = new Grain
                         {
                             low = (float)low, high = (float)high, fallX = (float)(sx * len), fallY = (float)(sy * len), fallZ = (float)(sz * len),
                             face = (float)(bare * GridTools.Smooth(.4, .8, rise) * (r == (int)Rock.Sediment ? .35 : granite ? .6 : 1)),
-                            beds = (float)(bare * steep * (sand ? 1 : lime ? .8 : basalt ? .95 : granite ? .15 : 0)),
+                            beds = (float)(bare * steep * (sand ? 1 : lime ? .8 : basalt ? .95 : granite ? .15 : slate ? .7 : 0)),
                             ribs = (float)(bare * steep * rugged * (granite ? 3 : basalt ? 1.8 : sand ? 1.7 : lime ? 2 : 2.4)),
                             mounds = (float)(Math.Max(.12, bare) * (form == Landform.Plain || form == Landform.Floodplain || form == Landform.Delta ? .6 : form == Landform.Plateau ? .8 : 1.5 + .7 * steep) * (.5 + 1.1 * p.Settings.roughness / 100.0)),
                             hollows = (float)(lime ? bare * 1.7 * (1 - GridTools.Smooth(.12, .3, rise)) * GridTools.Smooth(4, 9, here) : 0),
-                            dunes = (float)(sandy > 3 ? 5 * GridTools.Smooth(3, 9, sandy) * GridTools.Smooth(30, 80, p.ShoreMetres(i)) * (1 - GridTools.Smooth(.3, .55, p.wetness[i] / 255.0)) * (1 - GridTools.Smooth(.05, .4, rise)) : 0),
+                            dunes = (float)(sandy > 3 ? 7 * GridTools.Smooth(3, 9, sandy) * GridTools.Smooth(30, 80, p.ShoreMetres(i)) * (1 - GridTools.Smooth(.3, .55, p.wetness[i] / 255.0)) * (1 - GridTools.Smooth(.05, .4, rise)) : 0),
                         };
                     }
                 });

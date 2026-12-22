@@ -17,6 +17,7 @@ namespace Primal.WorldGen
             PolarStage.Shape(p, cancel);          // height of ice sheets
             HydrologyStage.Run(p, cancel);        // down, flow, water, river, wetness; carves height
             ClimateFieldStage.Dampen(p, cancel);  // moisture
+            GeologyStage.Run(p, cancel);          // rock, by climate
             PolarStage.Cover(p, cancel);          // cover, ice
             EcologyStage.Run(p, rules, cancel);   // region, coast, start
             MarineStage.Run(p, cancel);           // marine
