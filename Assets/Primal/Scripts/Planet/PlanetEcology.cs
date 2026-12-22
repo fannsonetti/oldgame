@@ -106,6 +106,7 @@ namespace Primal.Planet
             {
                 Lay(Skin.Bedrock, Smooth(30, 42, steep), s.rock);
                 if (s.coast != Coast.None) Lay(BiomeProfiles.Shores[(int)s.coast].layer, Smooth(-1.6, -.1, height + .5 * (s.patch - .5)), s.rock); // the beach runs on under the waves
+                foreach (var skin in BiomeProfiles.Seabeds[s.marine].skins) Lay(skin.layer, skin.share * Clamp01(skin.where(s)), s.rock);
                 Lay(s.paint, 1, s.rock); return;
             }
             if (s.frozen > 0) Lay(Biomes.Snow, s.frozen * (1 - Smooth(44, 58, steep)), s.rock); // snow holds on longer than soil

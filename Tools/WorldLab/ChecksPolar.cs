@@ -55,11 +55,11 @@ static class ChecksPolar
                 foreach (var e in once)
                 {
                     if (e.Value != 1) continue; var (a, b) = e.Key; if (a.x == b.x && (a.x == 0 || a.x == T) || a.z == b.z && (a.z == 0 || a.z == T)) continue;
-                    bool lip = false; foreach (int l in s.Lips) { Vector3 c = Mm(s.Points[l]), d = Mm(s.Points[l + 1]); lip |= c == a && d == b || c == b && d == a; }
+                    bool lip = false; float footA = 0, footB = 0; foreach (int l in s.Lips) { Vector3 c = Mm(s.Points[l]), d = Mm(s.Points[l + 1]); if (c == a && d == b) (lip, footA, footB) = (true, s.Points[l + 2].y, s.Points[l + 3].y); else if (c == b && d == a) (lip, footA, footB) = (true, s.Points[l + 3].y, s.Points[l + 2].y); }
                     edges++;
                     foreach (var top in new[] { a, b, (a + b) / 2 })
                     {
-                        var v = top; if (lip) v.y = pack ? -.4f : v.y - .5f; // the edge has a side, so that is what must reach down
+                        var v = top; if (lip) v.y = top == a ? footA : top == b ? footB : (footA + footB) / 2; // the edge has a side, so that is what must reach down
                         double x = tx * (double)T + v.x, z = tz * (double)T + v.z, on = g.Height(x, z, out double w); on = Math.Max(on, double.IsNaN(w) ? pack || on < 0 ? 0 : on : w);
                         if (v.y - on > worst) { worst = v.y - on; where = $"{x:0},{z:0}" + (pack ? " at sea" : ""); } if (v.y - on > PlanetGround.Hang + .02) { hung++; break; }
                     }
