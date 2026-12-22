@@ -116,7 +116,7 @@ namespace Primal.Planet
             Lay(Skin.Bedrock, .85 * s.swept, s.rock); if (s.biome != BiomeProfiles.Tundra) Lay(Biomes.Tundra, .7 * s.frost * (1 - s.scrub * .5), s.rock);
             if (s.coast != Coast.None) Lay(BiomeProfiles.Shores[(int)s.coast].layer, Reach(s) * (s.coast == Coast.Sand ? 1 : .55 + .45 * s.patch), s.rock);
             else if (height < 2.5) Lay(BiomeProfiles.Shores[0].layer, Reach(s) * (1 - Smooth(12, 30, plan.ShoreMetres(plan.Index(s.x, s.z)))), s.rock);
-            double own = 1 - Smooth(.3, .5, s.blend); foreach (var skin in b.skins) if (skin.layer != s.paint) Lay(skin.layer, own * skin.share * Clamp01(skin.where(s)), s.rock);
+            double own = BiomeProfiles.Of(s.second) == s.biome ? 1 : 1 - Smooth(.3, .5, s.blend); foreach (var skin in b.skins) if (skin.layer != s.paint) Lay(skin.layer, own * skin.share * Clamp01(skin.where(s)), s.rock);
             Lay(s.second, .5 * Smooth(.15, .5, s.blend), s.rock); Lay(s.paint, 1, s.rock);
         }
     }
