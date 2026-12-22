@@ -100,7 +100,7 @@ namespace Primal.WorldGen
             new SeabedProfile { plants = Bed(.12f, new Plant("Seagrass_TallBroad", 0, 0, 3.2f) { min = .9f, max = 1.6f, where = s => Meadow(s) * Ramp(.35f, .6f, s.broad) }, new Plant("Seagrass_TallNarrow", 0, 0, 3.2f) { min = .9f, max = 1.5f, where = s => Meadow(s) * (1 - Ramp(.35f, .6f, s.broad)) },
                 new Plant("Seagrass_ShortDense", 0, 0, 2.2f) { min = .9f, max = 1.3f, where = s => Ramp(.12f, .3f, s.patch) }, new Plant("Anemone_Tuft", 0, 0, .04f)) },
             // Coral Reef: heads of stony coral and thickets of staghorn between channels of sand; plates and fans where it is deeper
-            new SeabedProfile { plants = Bed(.1f,
+            new SeabedProfile { skins = new[] { new Skin(Biomes.Limestone, .85f, Heads) }, plants = Bed(.1f,
                 new Plant("Limestone", 0, 0, .5f) { min = .5f, max = 1.8f, skew = 1.6f, where = Heads },
                 new Plant("Coral_Boulder", 0, 0, .8f) { max = 2.2f, skew = 1.6f, clump = .4f, where = Heads }, new Plant("Coral_Brain", 0, 0, .5f) { max = 1.9f, skew = 1.5f, clump = .4f, where = Heads }, new Plant("Coral_Domes", 0, 0, .5f) { max = 1.8f, clump = .5f, where = Heads },
                 new Plant("Coral_Staghorn", 0, 0, 1.5f) { max = 1.7f, span = 18, clump = .95f, where = Heads }, new Plant("Coral_Spreading", 0, 0, .5f) { max = 1.6f, clump = .6f, where = Heads }, new Plant("Coral_Compact", 0, 0, .5f) { max = 1.4f, clump = .5f, where = Heads },
@@ -113,7 +113,7 @@ namespace Primal.WorldGen
                 new Plant("RedAlgae", 0, 0, 2.2f) { clump = .5f, where = s => .2f + Stand(s) }, new Plant("Seaweed_Branching", 0, 0, .7f) { clump = .6f }, new Plant("Seaweed_Ribbon", 0, 0, .8f) { max = 1.5f, clump = .6f },
                 new Plant("Seaweed_Bladderwrack", 0, 0, 1.6f) { clump = .5f, where = s => 1 - Ramp(3, 6, s.depth) }, new Plant("Anemone", 0, 0, .35f) { clump = .7f, where = Heads }, new Plant("Sponge_Crust", 0, 0, .12f) { clump = .5f, where = Heads }) },
             // Rocky Reef: weed in the light, sponges, anemones and fans below it; the warm ones carry some coral
-            new SeabedProfile { layer = Skin.Bedrock, plants = Bed(.8f,
+            new SeabedProfile { layer = Skin.Bedrock, skins = new[] { new Skin(Biomes.Sand, .8f, s => 1 - Heads(s)) }, plants = Bed(.8f,
                 new Plant("Seaweed", 0, 0, 2.2f) { clump = .6f, where = s => Heads(s) * Light(s) * (1 - .7f * Warm(s)) }, new Plant("RedAlgae", 0, 0, 1.6f) { clump = .6f, where = s => Heads(s) * (1 - Ramp(12, 22, s.depth)) },
                 new Plant("Sponge", 0, 0, .8f) { max = 1.5f, clump = .6f, where = s => Heads(s) * (.3f + Ramp(4, 12, s.depth)) }, new Plant("Anemone", 0, 0, 1.6f) { clump = .7f, where = s => .15f + Heads(s) },
                 new Plant("Coral_Compact", 0, 0, .5f) { clump = .6f, where = s => Heads(s) * Warm(s) }, new Plant("Fan", 0, 0, .4f) { clump = .7f, where = s => Heads(s) * Warm(s) * Ramp(4, 10, s.depth) }) },

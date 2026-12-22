@@ -134,6 +134,8 @@ namespace Primal.WorldGen
     {
         /// <summary>The ground there; <see cref="Skin.Bedrock"/> for the rock underfoot.</summary>
         public int layer = Biomes.Sand;
+        /// <summary>Patches of other ground over it.</summary>
+        public Skin[] skins = Array.Empty<Skin>();
         /// <summary><see cref="Plant.open"/> counts.</summary>
         public Plant[] plants = Array.Empty<Plant>();
     }

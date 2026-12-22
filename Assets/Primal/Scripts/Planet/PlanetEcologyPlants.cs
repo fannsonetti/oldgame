@@ -90,8 +90,8 @@ namespace Primal.Planet
                 // The table was read up to a few metres away. Here is the very place.
                 double h = ground.Generated(x, z, out double water, out _), deep = h < 0 ? -h : h < water ? water - h : 0;
                 if (plant.Marine) { if (h > -1.2) continue; }
-                else if (deep > 0) { if (s.metres < 0 && plant.Find ? h > -1 : plant.shallows <= 0 || deep > (plant.kind == PlantKind.Lily ? 1.4 : .55)) continue; }
-                else if (h < (plant.shallows > 0 ? .05 : plant.Find ? .4 : .7) || !double.IsNaN(water) && plant.shallows <= 0 && h < water + .12) continue;
+                else if (deep > 0) { if (plant.kind == PlantKind.Rock ? h >= 0 : s.metres < 0 && plant.Find ? h > -1 : plant.shallows <= 0 || deep > (plant.kind == PlantKind.Lily ? 1.4 : .55)) continue; }
+                else if (h < (plant.shallows > 0 ? .05 : plant.kind == PlantKind.Rock && s.coast != Coast.None && s.coast != Coast.Sand ? -1 : plant.Find ? .4 : .7) || !double.IsNaN(water) && plant.shallows <= 0 && h < water + .12) continue;
                 if (large)
                 {
                     double gx = ground.Generated(x + 1, z, out _, out _) - h, gz = ground.Generated(x, z + 1, out _, out _) - h; if (WorldPlan.Degrees(Math.Sqrt(gx * gx + gz * gz)) > plant.Limit) continue;

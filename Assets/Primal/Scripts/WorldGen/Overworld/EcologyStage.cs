@@ -165,7 +165,7 @@ namespace Primal.WorldGen
                     var form = (Landform)p.landform[i]; bool mouth = form == Landform.Delta || form == Landform.Floodplain; Coast kind;
                     if (steep > 27 || high > 9 && steep > 21) kind = Coast.Cliff;
                     else if (steep < 9 && low < 3.5 && (mouth && wet > .5 || wet > .74 && open < .55 || form == Landform.Delta) && p.temperature[i] > 40) kind = Coast.Wetland;
-                    else if (steep < 13 && low < 4 && supply + (mouth ? .5 : 0) - 1.5 * (open - .4) - .7 * hard - steep * .04 > .35) kind = Coast.Sand;
+                    else if (steep < 20 && slope[i] < 14 && low < 4.5 && supply + (mouth ? .5 : 0) - 1.5 * (open - .4) - .35 * hard - steep * .015 > -.35) kind = Coast.Sand;
                     else if (steep > 15 || hard + 1.3 * (open - .4) + steep * .035 + .35 * supply > .75) kind = Coast.Rocky;
                     else kind = Coast.None;
                     p.coast[i] = (byte)kind;
