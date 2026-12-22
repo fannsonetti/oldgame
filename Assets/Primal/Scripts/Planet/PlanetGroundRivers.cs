@@ -109,7 +109,7 @@ namespace Primal.Planet
             double px = mx - ax, pz = mz - az, qx = bx - mx, qz = bz - mz, l = Math.Sqrt((px * px + pz * pz) * (qx * qx + qz * qz)), drop = Math.Max(0, level0 - level1);
             r.bend = l < 1e-9 ? 0 : (px * qz - pz * qx) / l; // positive when it turns left, which wears the bank on the right
             // A small fall is spread over the whole bend. A large one drops at its start, into a pool; no steeper than the 4 m squares of the water can follow.
-            double run = Math.Max(.1, r.length); r.ramp = drop < .5 ? 1 : Math.Min(1, Math.Max(6, 1.4 * drop) / run); r.speed = Math.Min(.9, (drop < .5 ? .15 + 12 * drop / run : .3) / (1 + Math.Max(0, wide1 - 10) / 40)); r.plunge = drop < .5 ? 0 : Math.Min(1.2, .15 + .2 * drop); return r;
+            double run = Math.Max(.1, r.length); r.ramp = drop < .5 ? 1 : Math.Min(1, Math.Max(8, 1.8 * drop) / run); r.speed = Math.Min(.9, (drop < .5 ? .15 + 12 * drop / run : .3) / (1 + Math.Max(0, wide1 - 10) / 40)); r.plunge = drop < .5 ? 0 : Math.Min(1.2, .15 + .2 * drop); return r;
         }
 
         // ------------------------------------------------------------------ one place
@@ -178,6 +178,7 @@ namespace Primal.Planet
             double from = double.IsNaN(water) ? 0 : Math.Max(0, water), under = Math.Max(0, Math.Min(1, (from - height) / .8)); bool drowned = height < 0 || height < water; // the bed of the sea or of a lake: cut into it, and raise it no more than meets the bank
             height = Math.Min(height, gorge); if (best >= Aware && !drowned && height < water) water = double.NaN; // a lake's outlet has cut its shore below the lake: the lake ends at that shore
             if (best >= Bank) return height; double top = levels / sum;
+            under *= 1 - GridTools.Smooth(.3, 1.2, top - from); // where the stream comes down high over the sea or a lake, rock carries it and its banks out to the foot of the fall
             if (best < 0)
             {
                 var g = surface.Direction(x, z); double s = globe / Math.Max(12, 4 * wide), bed = top - .04 - deep * (1 + .35 * GenNoise.Gradient(pools, g.x * s, g.y * s, g.z * s)); // pools and riffles

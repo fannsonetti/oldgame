@@ -94,6 +94,42 @@ namespace Primal.WorldGen
                 for (int i = 0; i < cells; i++) if (Land(i) && (p.IsLake(i) || hollow[i] && p.landform[i] <= (byte)Landform.Rolling)) p.landform[i] = (byte)Landform.Basin;
             }
 
+            /// <summary>Shallow pools of one to three cells over the wet floors of basins, deltas, flood plains and level valleys, where it is mild or hot. Each spills through a short creek into water that is already there, so it has an outlet like any lake.</summary>
+            public void Pools()
+            {
+                if (density == 0) return; int seed = GenNoise.Stream(p.Seed, Swamps); var way = new List<int>(); var pool = new List<int>();
+                bool Floor(int i) => Land(i) && p.water[i] == Dry && !Ice(i) && p.landform[i] is (byte)Landform.Basin or (byte)Landform.Delta or (byte)Landform.Floodplain or (byte)Landform.Valley or (byte)Landform.Plain or (byte)Landform.Rolling;
+                // Free of all water but what is named: other pools and streams keep their own banks.
+                bool Clear(int i, int but) { for (int n = 0; n < 9; n++) { int j = p.Step(i, n % 3 - 1, n / 3 - 1); if (!Land(j) || p.water[j] != Dry && j != but) return false; } return true; }
+                for (int i = 0; i < cells; i++)
+                {
+                    if (!Floor(i) || p.temperature[i] < 97 || p.rain[i] < 90 || GenNoise.Unit(seed, i, 0) > .3 || !Clear(i, -1)) continue;
+                    way.Clear(); int end = p.down[i]; while (way.Count < 5 && Land(end) && p.water[end] == Dry) { way.Add(end); end = p.down[end]; }
+                    if (way.Count == 0 || !Land(end) || p.water[end] == Dry) continue;
+                    int low = int.MaxValue, high = 0; for (int n = 0; n < 9; n++) { int j = p.Step(i, n % 3 - 1, n / 3 - 1); low = Math.Min(low, ground[j]); high = Math.Max(high, ground[j]); }
+                    int level = Math.Max(p.water[end], low - Metre / 8); bool free = high - low < 2 * Metre && level - p.water[end] < 2 * Metre;
+                    for (int k = 0; k < way.Count && free; k++) free = k + 1 < way.Count ? Clear(way[k], -1) : Clears(way[k], end); if (!free) continue;
+                    pool.Clear(); pool.Add(i); int size = 1 + (int)(3 * GenNoise.Unit(seed, i, 1)), turn = (int)(4 * GenNoise.Unit(seed, i, 2));
+                    for (int k = 0; k < 4 && pool.Count < size; k++) { int q = k + turn & 3, j = p.Step(i, q == 0 ? 1 : q == 2 ? -1 : 0, q == 1 ? 1 : q == 3 ? -1 : 0); if (Floor(j) && !way.Contains(j) && Clear(j, -1) && Math.Abs(ground[j] - level) < Metre) pool.Add(j); }
+                    foreach (int j in pool) { if (j != i) p.down[j] = i; p.water[j] = (short)level; bed[j] = level; wash[j] = false; ground[j] = level - Metre * 3 / 10 - (int)(Metre / 5 * GenNoise.Unit(seed, j, 3)); }
+                    int water = level;
+                    for (int k = 0; k < way.Count; k++)
+                    {
+                        int j = way[k]; bool beside = false; for (int n = 0; n < 9; n++) beside |= pool.Contains(p.Step(j, n % 3 - 1, n / 3 - 1)); // level with the pool while it runs beside it
+                        if (!beside) water = Math.Max(p.water[end], Math.Min(water, ground[j] - Metre / 2)); p.river[j] = 3; p.water[j] = (short)water; bed[j] = water; wash[j] = false;
+                    }
+                }
+            }
+
+            /// <summary>Whether the last cell of a creek touches no water but the cells round its end, and does not cut across a stream to reach it.</summary>
+            bool Clears(int i, int end)
+            {
+                int x = 0, z = 0; for (int n = 0; n < 9; n++) if (p.Step(i, n % 3 - 1, n / 3 - 1) == end) { x = n % 3 - 1; z = n / 3 - 1; }
+                if (x != 0 && z != 0 && p.water[p.Step(i, x, 0)] != Dry && p.water[p.Step(i, 0, z)] != Dry) return false;
+                for (int n = 0; n < 9; n++) { int j = p.Step(i, n % 3 - 1, n / 3 - 1); if (!Land(j)) return false; if (p.water[j] != Dry && p.water[j] > p.water[end] + Metre / 2) return false; if (p.water[j] != Dry && p.IsLake(j) && j != end && !p.IsLake(end)) return false; }
+                return true;
+            }
+
             /// <summary>Lowest that ground may be beside water.</summary>
             int[] Least()
             {

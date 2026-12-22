@@ -12,7 +12,7 @@ namespace Primal.WorldGen
     /// </summary>
     static partial class HydrologyStage
     {
-        const int Wander = 1200, Uneven = 1201, Keep = 1202, Ponds = 1203, Falls = 1204, Plains = 1205, Mouths = 1206;
+        const int Wander = 1200, Uneven = 1201, Keep = 1202, Ponds = 1203, Falls = 1204, Plains = 1205, Mouths = 1206, Swamps = 1209; // 1207 and 1208 are PlanetGroundRivers'
         const short Dry = WorldPlan.Dry;
         const int Metre = WorldPlan.Steps, Cell = WorldPlan.Cell;
         /// <summary>Lowest river surface, a little over the sea, so a river mouth stays above its bed.</summary>
@@ -27,7 +27,7 @@ namespace Primal.WorldGen
             var w = new Work(p); w.Slopes(cancel); w.DigPonds();
             for (int pass = 0; ; pass++) { cancel.ThrowIfCancellationRequested(); w.Flood(); if (!w.Basins(pass >= 9)) break; }
             w.Downhill(); w.Gather(cancel); w.Surfaces(); w.Deltas(); cancel.ThrowIfCancellationRequested();
-            w.Valleys(); w.Banks(); w.Slump(); w.Finish(); cancel.ThrowIfCancellationRequested(); w.Wet(cancel);
+            w.Valleys(); w.Pools(); w.Banks(); w.Slump(); w.Finish(); cancel.ThrowIfCancellationRequested(); w.Wet(cancel);
         }
 
         /// <summary>One plan's drainage while it is worked out. Heights and levels are in steps of 1/32 m.</summary>
@@ -242,9 +242,9 @@ namespace Primal.WorldGen
                 {
                     int i = order[k], d = p.down[i]; if (p.river[i] == 0) continue; int e = i, n = 0; while (n < 4 && Land(e) && !p.IsLake(e)) { e = p.down[e]; n++; }
                     double grade = (bed[i] - (Land(e) ? bed[e] : 0)) / (double)(n * Cell * Metre), fall = grade < .03 ? 0 : (1.2 + 3.6 * (.5 + .5 * Noise(seed, i, 120, 1))) * Smooth(.02, .09, grade);
-                    int below = Land(d) ? bed[d] : Mouth; if (!Land(d)) fall = 4; else if (p.IsLake(d)) fall = 1000; // a stream comes to a lake at the lake's own level
+                    int below = Land(d) ? bed[d] : Mouth; if (!Land(d) || p.IsLake(d)) fall = 1000; // a stream comes to the sea or a lake at its level, and falls over a cliff in the notch it has cut there
                     if (bed[i] - below < fall * Metre) bed[i] = Math.Max(floor[i], below);
-                    bed[i] = Math.Max(floor[i], Math.Min(bed[i], below + (Land(d) ? 12 : 5) * Metre)); // higher falls wear back into a gorge of several
+                    bed[i] = Math.Max(floor[i], Math.Min(bed[i], below + 12 * Metre)); // higher falls wear back into a gorge of several
                     p.water[i] = (short)bed[i];
                 }
             }
