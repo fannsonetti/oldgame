@@ -67,7 +67,7 @@ namespace Primal.Gameplay
             SwimPitch = Mathf.Lerp(SwimPitch, Mathf.Clamp(climb, -75, 75) * Dive, 1 - Mathf.Exp(-5 * dt));
             controller.height = Mathf.MoveTowards(controller.height, Mathf.Lerp(low ? 1 : standingHeight, 1, Dive) * size, dt * 3);
             float bed = 0; bool tight = lid && World.Current.GroundAt(at.x, at.z, out bed); if (tight) controller.height = Mathf.Min(controller.height, Mathf.Max(controller.radius * 2, level - bed - .3f)); // flat enough for the gap over the bed
-            controller.center = Vector3.up * (controller.height * .5f + .02f * size); controller.stepOffset = .3f * size;
+            controller.center = Vector3.up * (controller.height * .5f + .02f * size); controller.stepOffset = lid ? 0 : .3f * size; // a step up on a steep bed would lift it through the ice
 
             var motion = velocity * dt;
             if (World.Current.IceOver(at)) motion.y = Mathf.Min(motion.y, level - .12f - controller.height - at.y); // ice is a lid
