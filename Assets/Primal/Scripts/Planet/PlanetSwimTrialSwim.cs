@@ -69,7 +69,7 @@ namespace Primal.Planet
 
         IEnumerator UnderIce(PlayerCommand still)
         {
-            var plan = planet.Plan; int c = 0; while (c < plan.Cells && !(plan.ice != null && plan.IsSea(c) && plan.ice[c] > 160 && plan.Metres(c) < -6)) c++; if (c == plan.Cells) { Note("No sea ice on this planet"); yield break; }
+            var plan = planet.Plan; int c = 0; while (c < plan.Cells && !(plan.ice != null && plan.IsSea(c) && plan.ice[c] > 160 && plan.Metres(c) < -6 && planet.Ground.Frozen(plan.Centre(c).x, plan.Centre(c).z, double.NaN) > .1)) c++; /* not one of the pack's open leads */ if (c == plan.Cells) { Note("No sea ice on this planet"); yield break; }
             var p = plan.Centre(c); yield return Go(p.x, p.z, "Went out on the sea ice"); float top = World.Current.SeaAt(Me) + .1f; Check(Mathf.Abs(Me.y - top) < .35f && !Motor.Swimming, $"The ice rides the tide: feet {Me.y - top:0.00} m from its top with the tide at {planet.Tides.At(p.x, p.z):0.00} m");
             Motor.Teleport(Me + Vector3.down * 3, Quaternion.identity); var up = still; up.jump = true; yield return Drive(up, 5); Check(Motor.Swimming && Depth > 1, $"Under it there is no way up: feet {Depth:0.00} m down"); yield return Shot("under-ice");
         }
