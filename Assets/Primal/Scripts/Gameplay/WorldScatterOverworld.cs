@@ -28,11 +28,13 @@ namespace Primal.Gameplay
             {
                 Spot(c, p.u, p.v, out float x, out float z, out _, out _);
                 float y = Height(x, z);
-                if (p.kind == Kind.Rock) // bedded into a slope, so that its lower side does not hang in the air
+                bool rock = p.kind == Kind.Rock, cypress = p.kind == Kind.Tall && p.variant < 2;
+                if (rock || cypress) // bedded into a slope, so that neither a boulder's lower side nor a cypress's knees hang in the air
                 {
-                    float r = p.scale * (p.variant >= 5 && p.variant < 8 ? 2.5f : 1.2f) * .8f, low = Mathf.Min(Mathf.Min(Height(x + r, z), Height(x - r, z)), Mathf.Min(Height(x, z + r), Height(x, z - r)));
-                    y -= Mathf.Clamp(y - low - .18f * p.scale, 0, .7f * p.scale);
+                    float r = p.scale * (cypress ? 2.2f : p.variant >= 5 && p.variant < 8 ? 2 : .96f), low = Mathf.Min(Mathf.Min(Height(x + r, z), Height(x - r, z)), Mathf.Min(Height(x, z + r), Height(x, z - r)));
+                    y -= Mathf.Clamp(y - low - (rock ? .18f * p.scale : 0), 0, (rock ? .7f : .5f) * p.scale);
                 }
+                else if (p.kind == Kind.Roots) y -= .3f * p.scale; // only the arches show
                 items.Add(new Item { id = IdBase + chunk * PerChunk + p.slot, kind = p.kind, variant = p.variant, scale = p.scale, yaw = Turn(c, p.yaw), at = new Vector3(x, y, z) });
             }
             AddOutcrops(c, chunk, items);
