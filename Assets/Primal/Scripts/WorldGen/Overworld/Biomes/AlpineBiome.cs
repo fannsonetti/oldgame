@@ -26,7 +26,7 @@ namespace Primal.WorldGen
                 new Skin(Biomes.Tundra, .5f, s => Spot.Ramp(.5f, .8f, s.broad)),
                 new Skin(Biomes.DrySoil, .2f, s => s.soil * (1 - Bare(s))),
             },
-            grassInterior = .1f, grassEdge = .16f, grassOpen = .2f, grassHeight = .6f, grassTint = new UnityEngine.Color(.41f, .48f, .27f), // turf stays green where it grows between stones
+            grassInterior = .1f, grassEdge = .16f, grassOpen = .2f, grassHeight = .6f, grassWhere = Turf, grassTint = new UnityEngine.Color(.41f, .48f, .27f), // turf stays green where it grows between stones
 
             plants = new[]
             {

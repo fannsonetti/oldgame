@@ -142,7 +142,7 @@ namespace Primal.Planet
             height = b.grassHeight * (.76f + .45f * s.scrub + .27f * s.bank);
             if (tint.a == 0) tint = Color.Lerp(Biomes.All[s.paint].color, Biomes.All[s.second].color, .5f * Spot.Ramp(.1f, .5f, s.blend));
             tint = Color.Lerp(tint, Biomes.All[Biomes.Woodland].color, .4f * s.canopy * Spot.Ramp(.2f, .4f, s.moisture)); tint.a = 1;
-            float d = b.grassInterior * s.interior + b.grassEdge * s.edge + b.grassOpen * s.open;
+            float d = b.grassInterior * s.interior + b.grassEdge * s.edge + b.grassOpen * s.open; if (b.grassWhere != null) d *= b.grassWhere(s);
             return d * lush * (1 - 2 * s.frozen) * (1 - s.swept) * (1 - .8f * s.stone) * (1 - .75f * s.soil) * (.55f + .75f * s.scrub + .25f * s.bloom) * (1 - Spot.Ramp(b.cliffFrom - 5, b.cliffFrom + 3, s.steep));
         }
     }

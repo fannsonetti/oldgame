@@ -113,6 +113,8 @@ namespace Primal.WorldGen
         /// <summary>Grass tufts per m² inside forest, at its edge and in the open (at most .27 can be drawn), their height, and their colour (clear for the ground's own).</summary>
         public float grassInterior, grassEdge, grassOpen, grassHeight = 1;
         public Color grassTint;
+        /// <summary>Share of the grass a place keeps, where a biome's own bare ground should show; null for all.</summary>
+        public Func<Spot, float> grassWhere;
 
         // ------------------------------------------------------------------ what grows and lies on it
         public Plant[] plants = Array.Empty<Plant>();

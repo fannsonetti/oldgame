@@ -13,6 +13,7 @@ static class ChecksFrozen
     public static void Run(WorldPlan p, PlanetGround g, Action<bool, string> say)
     {
         var home = p.Centre(p.start); var picker = new PlantPicker(g, home.x, home.z, Plant.Usual); var seen = new HashSet<(int, int)>(); int stones = 0, flint = 0, deadwood = 0, alive = 0, all = 0; double white = 0;
+        // Shores are left out: driftwood lies there.
         for (int k = 0; k < p.Cells && seen.Count < 80; k++)
         {
             int i = (int)(k * 7919L % p.Cells); if (BiomeProfiles.Of(p.region[i]) != BiomeProfiles.Frozen || p.IsSea(i)) continue; var c = p.Centre(i); int x = (int)(c.x / 64), z = (int)(c.z / 64); if (!seen.Add((x, z))) continue;
@@ -20,7 +21,7 @@ static class ChecksFrozen
             var rocks = new List<OutcropRock>(); picker.Outcrops(x, z, rocks); var found = new List<Picked>(); picker.Chunk(x, z, land, g.Habitats?.Landmark(x, z) ?? default, rocks, found);
             foreach (var f in found)
             {
-                double px = (x + f.u) * 64, pz = (z + f.v) * 64, h = g.Generated(px, pz, out double water, out _); if (h < 0 || h < water) continue; var ice = g.FrozenGround(px, pz, h, out float amount);
+                double px = (x + f.u) * 64, pz = (z + f.v) * 64, h = g.Generated(px, pz, out double water, out _); if (h < 0 || h < water || p.coast[p.Index(px, pz)] != (byte)Coast.None) continue; var ice = g.FrozenGround(px, pz, h, out float amount);
                 if (amount < .5f || ice != Surface.Snow && ice != Surface.Glacier && ice != Surface.IceSheet) continue; all++;
                 if (f.kind == PlantKind.Rock) stones++; else if (f.kind == PlantKind.Flint) flint++; else if (f.kind == PlantKind.Stick || f.kind == PlantKind.Dead) { deadwood++; if (Deep(g, px, pz)) alive++; } else if (f.kind != PlantKind.Bone && Deep(g, px, pz)) alive++;
             }
