@@ -20,7 +20,7 @@ namespace Primal.WorldGen
                 // Tongues of broken rock through the ash, and ash in the hollows of the rock.
                 new Skin(Biomes.Volcanic, .92f, s => Math.Max(Math.Max(s.stone, Spot.Ramp(12, 24, s.steep)), .8f * Spot.Ramp(.6f, .72f, s.patch))),
                 new Skin(Biomes.Ash, .85f, s => Spot.Ramp(.48f, .64f, .6f * s.broad + .4f * (1 - s.patch))),
-                new Skin(Biomes.Taiga, .4f, s => s.scrub * Damp(s)), // moss
+                new Skin(Biomes.Taiga, .55f, s => s.scrub * Damp(s)), // moss
                 new Skin(Biomes.DrySoil, .3f, s => s.bank),
             },
             grassInterior = .05f, grassEdge = .05f, grassOpen = .008f, grassHeight = .7f, grassTint = new UnityEngine.Color(.36f, .36f, .22f),
@@ -28,7 +28,7 @@ namespace Primal.WorldGen
             plants = new[]
             {
                 // burnt woods, and single trunks on the open ground
-                new Plant("CharredTree", .9f, .5f, .06f) { min = .6f, max = 1.15f, span = 90, clump = .8f }, new Plant("DeadTree", .1f, .08f, .012f) { min = .5f, max = .9f },
+                new Plant("CharredTree", .9f, .55f, .11f) { min = .6f, max = 1.15f, span = 90, clump = .6f }, new Plant("DeadTree", .1f, .08f, .02f) { min = .5f, max = .9f },
                 new Plant("Log", .06f, .04f, .008f) { min = .6f, max = 1 }, new Plant("Stump", .04f, .03f, .005f) { min = .6f, max = .9f },
                 // pioneers
                 new Plant("Bush_Dead", .05f, .06f, .02f) { min = .5f, max = .9f, clump = .6f }, new Plant("Shrub", .12f, .14f, .12f) { min = .6f, max = 1.1f, clump = .7f, where = s => .15f + Damp(s) },
