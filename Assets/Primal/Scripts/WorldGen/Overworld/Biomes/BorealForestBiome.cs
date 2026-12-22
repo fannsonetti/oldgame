@@ -19,27 +19,29 @@ namespace Primal.WorldGen
             tempMin = .205, tempMax = .355, wetMin = .24, steepest = 36, weight = 1, wander = .08,
 
             // the treelines are wide, so that the forest thins over a long walk and not at a wall
-            closed = 1, clearing = .16, grove = 120, corridor = .25, warmEnough = .275, tooCold = .17, moistEnough = .26, tooDry = .14, lowEnough = 70, tooHigh = 150,
+            closed = 1, clearing = .2, grove = 130, corridor = .25, warmEnough = .275, tooCold = .17, moistEnough = .26, tooDry = .14, lowEnough = 70, tooHigh = 150,
 
             skins = new[]
             {
                 new Skin(Skin.Bedrock, .65f, s => s.stone * s.stone * (1 - .55f * s.interior)), // moss covers most stone under trees
                 new Skin(Biomes.Riverbed, .5f, s => s.bank * s.bank * (.4f + .6f * s.patch)),
                 new Skin(Biomes.Swamp, .6f, s => Bog(s) * (1 - s.interior) * (.4f + .6f * s.patch)), // peat moss
-                new Skin(Biomes.Rainforest, .6f, s => (s.interior + .5f * s.edge) * Math.Max(s.scrub, Spot.Ramp(.5f, .8f, s.patch)) * (1 - .7f * Dry(s))), // cushions of deep green moss
-                new Skin(Biomes.DrySoil, .35f, s => Math.Max(s.soil, .7f * Dry(s) * s.patch) * (1 - .4f * s.interior)), // needles and thin soil
+                new Skin(Biomes.Rainforest, .42f, s => (s.interior + .5f * s.edge) * Math.Max(s.scrub, Spot.Ramp(.5f, .8f, s.patch)) * (1 - .8f * Dry(s))), // cushions of deep green moss; more of it turns black in the shade
+                new Skin(Biomes.Riverbed, .55f, s => (s.interior + .5f * s.edge) * Math.Max(s.soil, 1 - Spot.Ramp(.24f, .5f, s.patch))), // brown needles
+                new Skin(Biomes.Tundra, .5f, s => Dry(s) * (.4f + .6f * s.patch)), // pale lichen under the pines
+                new Skin(Biomes.DrySoil, .25f, s => s.soil * s.open), // thin soil
                 new Skin(Biomes.Tundra, .7f, s => Math.Max(s.open * Spot.Ramp(.35f, .7f, s.patch), 1 - s.stand)), // lichen and heath
             },
             grassInterior = .025f, grassEdge = .1f, grassOpen = .17f, grassHeight = .8f,
 
             plants = new[]
             {
-                // two sizes with patches of their own: tall stands, and thickets of young trees between them
-                new Plant("Spruce", 2.2f, 1.1f, .03f) { min = .75f, max = 1.45f, span = 46, clump = .55f, where = s => 1 - .65f * Dry(s) },
-                new Plant("Spruce", .85f, .8f, .1f) { min = .35f, max = .7f, skew = 1.4f, span = 21, clump = .9f, where = s => 1 - .5f * Dry(s) },
-                new Plant("ScotsPine", .8f, .6f, .06f) { min = .8f, max = 1.25f, span = 60, clump = .3f, where = s => (.1f + 1.9f * Dry(s)) * s.stand },
+                // tall stands with open aisles between them, and thickets of young trees along the edges and in the glades, not in the aisles
+                new Plant("Spruce", 2, 1, .02f) { min = .8f, max = 1.5f, span = 44, clump = .8f, where = s => (1 - .9f * Dry(s)) * (.4f + .6f * s.stand) },
+                new Plant("Spruce", .3f, .8f, .1f) { min = .35f, max = .7f, skew = 1.4f, span = 21, clump = .95f, where = s => (1 - .7f * Dry(s)) * (.4f + .6f * s.stand) },
+                new Plant("ScotsPine", 1.1f, .8f, .06f) { min = .8f, max = 1.25f, span = 50, clump = .6f, where = s => (.02f + .98f * Dry(s)) * s.stand },
                 new Plant("MountainPine", .08f, .25f, .06f) { min = .5f, max = 1, where = s => .3f + 2 * (1 - s.stand) + s.stone },
-                new Plant("Birch", .04f, .16f, .02f) { bank = .3f, min = .6f, max = .95f, span = 60, clump = .8f, where = s => s.stand },
+                new Plant("Birch", .01f, .12f, .02f) { bank = .3f, min = .6f, max = .95f, span = 60, clump = .8f, where = s => s.stand },
                 new Plant("DeadTree", .12f, .1f, .025f) { min = .6f, max = 1.1f, span = 55, clump = .75f, where = s => .8f + Bog(s) },
                 new Plant("Bush_Tall", .03f, .1f, .03f) { min = .5f, max = .85f },
                 new Plant("Berry_Blue", .2f, .4f, .2f) { min = .45f, max = .8f, span = 26, clump = .85f }, new Plant("Berry_Red", .06f, .14f, .1f) { min = .4f, max = .65f, span = 22, clump = .9f, where = s => .4f + Dry(s) },

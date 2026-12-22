@@ -260,11 +260,13 @@ namespace Primal.WorldGen
                 {
                     if (p.IsSea(i) || p.IsLake(i) || White(p.cover[i])) continue;
                     var b = BiomeProfiles.All[BiomeProfiles.Of(p.region[i])]; if (b.closed <= 0) continue;
-                    double stand = b.Stand(p.temperature[i] / 255.0, p.moisture[i] / 255.0, p.Metres(i)); if (stand <= 0) continue;
-                    double n = GenNoise.Fbm(seed, p.dirX[i] * g / b.grove, p.dirY[i] * g / b.grove, p.dirZ[i] * g / b.grove, 3) / Spread, near = 1 - Smooth(14, 62, Metres(fresh[i]));
+                    double n = GenNoise.Fbm(seed, p.dirX[i] * g / b.grove, p.dirY[i] * g / b.grove, p.dirZ[i] * g / b.grove, 3) / Spread;
+                    // Good places carry trees a little past the line and poor ones lose them before it, so a treeline runs in tongues and bays and not along a contour.
+                    double stand = b.Stand(p.temperature[i] / 255.0 + .012 * n, p.moisture[i] / 255.0 + .012 * n, p.Metres(i) - 9 * n); if (stand <= 0) continue;
+                    double near = 1 - Smooth(14, 62, Metres(fresh[i]));
                     // Towards a treeline clearings widen until only the best places still carry trees.
                     double open = 1 - (1 - b.clearing) * stand, over = n - Under(open) + 1.9 * b.corridor * near * stand;
-                    double v = b.closed * Smooth(-.38, .38, over) * (.45 + .55 * stand) * (1 - Smooth(27, 40, p.Slope(i)));
+                    double v = b.closed * Smooth(-.27, .27, over) * (.6 + .4 * stand) * (1 - Smooth(27, 40, p.Slope(i)));
                     var form = (Landform)p.landform[i]; if (form == Landform.Ridge || form == Landform.Escarpment) v *= .7;
                     raw[i] = (float)v;
                 }
