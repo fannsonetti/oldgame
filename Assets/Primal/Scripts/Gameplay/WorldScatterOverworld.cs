@@ -54,12 +54,12 @@ namespace Primal.Gameplay
 
         void GrassOverworld(Cell c, MeshBuilder b)
         {
-            var rng = Rng(c, 3); var land = Picker.Land(Mathf.RoundToInt(c.cx / Chunk), Mathf.RoundToInt(c.cz / Chunk)); const int n = PlantPicker.Lattice, draws = 1100;
+            var rng = Rng(c, 3); var land = Picker.Land(Mathf.RoundToInt(c.cx / Chunk), Mathf.RoundToInt(c.cz / Chunk)); const int n = PlantPicker.Lattice, draws = 1800; const float full = 1.6f; // the profiles' tufts, thickened: .27 a m² there is .43 here
             for (int k = 0; k < draws; k++)
             {
                 float u = (float)rng.NextDouble(), v = (float)rng.NextDouble(), roll = (float)rng.NextDouble(), size = (float)rng.NextDouble(), yaw = Turn(c, (float)rng.NextDouble() * 180), shade = .82f + (float)rng.NextDouble() * .24f;
                 var here = land[Mathf.Min((int)(v * n), n - 1) * n + Mathf.Min((int)(u * n), n - 1)];
-                if (roll >= Picker.Grass(here, out float height, out var tint) * Chunk * Chunk / draws) continue;
+                if (roll >= Picker.Grass(here, out float height, out var tint) * full * Chunk * Chunk / draws) continue;
                 Spot(c, u, v, out float x, out float z, out float nx, out float nz); if (c.site.Contains(nx, nz) || Home(nx, nz) < 5) continue;
                 float y = Height(x, z); if (y < MapPanel.SeaLevel + .9f || WaterMap.Depth(new Vector3(x, y, z)) > -.04f || Mathf.Abs(Moved(new Vector3(x, y, z))) > TurfGone) continue;
                 float s = (size < .28f ? Mathf.Lerp(.18f, .30f, size / .28f) : .35f + size * .45f) * env.tuftHeight * height; Color foot = tint * shade, tip = foot; /* MeshBuilder makes them linear */ foot.a = 0; tip.a = 1;
