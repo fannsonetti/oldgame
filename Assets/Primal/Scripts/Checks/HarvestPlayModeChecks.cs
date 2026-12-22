@@ -67,8 +67,13 @@ namespace Primal.Gameplay
             yield return new WaitForSeconds(hands.impactDelay + .06f);
             Check(tree.remaining == before - 1, "Damage lands at delayed punch impact");
             var mesh = tree.visual.transform.Find("Tree Bark").GetComponent<MeshFilter>().sharedMesh;
-            Check(mesh.subMeshCount == 2 && mesh.GetTriangles(1).Length > 0, "Punch strips bark to expose cut wood in the notch");
-            Check(mesh.vertices.Zip(tree.barkVerts, (a, b) => Vector3.Distance(a, b)).Max() > .001f, "Notch deforms actual trunk vertices");
+            if (tree.notchMaterial) // a modelled species: the bark's shader cuts the notch (ResourceField.CarveShaded)
+                Check(tree.notchMaterial.IsKeywordEnabled("PRIMAL_NOTCH") && tree.notchMaterial.GetVector("_NotchU").w > 0, "Punch cuts a notch into the trunk");
+            else
+            {
+                Check(mesh.subMeshCount == 2 && mesh.GetTriangles(1).Length > 0, "Punch strips bark to expose cut wood in the notch");
+                Check(mesh.vertices.Zip(tree.barkVerts, (a, b) => Vector3.Distance(a, b)).Max() > .001f, "Notch deforms actual trunk vertices");
+            }
 
             Set(hands, "<Target>k__BackingField", tree); stamina.SetValue(100); Call(hands, "Swing");
             before = tree.remaining; actor.transform.position += Vector3.right * 10;

@@ -67,9 +67,9 @@ namespace Primal
         /// Bark (and, where cut deep or capped, pale wood) between the given rings. Colour and texture run continuously up
         /// the trunk, so the same stretch looks the same however it is divided. Vertex alpha is wind sway.
         /// </summary>
-        public static void Surface(MeshBuilder bark, MeshBuilder wood, Vector3 basePos, Quaternion rot, float r0, float r1, float h, List<float> rings, List<TrunkCut> cuts, float sway, bool capLow, bool capHigh)
+        public static void Surface(MeshBuilder bark, MeshBuilder wood, Vector3 basePos, Quaternion rot, float r0, float r1, float h, List<float> rings, List<TrunkCut> cuts, float sway, bool capLow, bool capHigh, MeshBuilder ends = null, bool notchEnds = false)
         {
-            wood ??= bark;
+            wood ??= bark; notchEnds &= ends != null;
             Vector3 P(int s, float y, out float cut)
             {
                 float a = s * Mathf.PI * 2 / Sides, r = Radius(r0, r1, h, y);
@@ -85,18 +85,23 @@ namespace Primal
                 {
                     var p00 = P(s, y0, out float a); var p01 = P(s + 1, y0, out float b); var p10 = P(s, y1, out float c); var p11 = P(s + 1, y1, out float d);
                     float u0 = (float)s / Sides * tiles, u1 = (float)(s + 1) / Sides * tiles;
-                    var into = Mathf.Max(Mathf.Max(a, b), Mathf.Max(c, d)) > .08f ? wood : bark;
-                    into.Quad(p00, p10, p11, p01, new Vector2(u0, y0), new Vector2(u0, y1), new Vector2(u1, y1), new Vector2(u1, y0), c0, c1, c1, c0);
+                    bool cut = Mathf.Max(Mathf.Max(a, b), Mathf.Max(c, d)) > .08f;
+                    if (cut && notchEnds)
+                    {
+                        Vector2 E(Vector3 p, float y) => EndUv(Quaternion.Inverse(rot) * (p - basePos), 2 * Radius(r0, r1, h, y));
+                        ends.Quad(p00, p10, p11, p01, E(p00, y0), E(p10, y1), E(p11, y1), E(p01, y0), sap, sap, sap, sap);
+                    }
+                    else (cut ? wood : bark).Quad(p00, p10, p11, p01, new Vector2(u0, y0), new Vector2(u0, y1), new Vector2(u1, y1), new Vector2(u1, y0), c0, c1, c1, c0);
                 }
             }
             void Cap(float y, bool up)
             {
-                var centre = basePos + rot * new Vector3(0, y, 0);
+                var centre = basePos + rot * new Vector3(0, y, 0); var into = ends ?? wood; float across = 2 * Radius(r0, r1, h, y);
                 for (int s = 0; s < Sides; s++)
                 {
                     var a = P(s, y, out _); var b = P(s + 1, y, out _);
-                    Vector2 Uv(Vector3 p) { var l = Quaternion.Inverse(rot) * (p - basePos); return new Vector2(l.x, l.z) * 2; }
-                    if (up) wood.Tri(centre, b, a, Uv(centre), Uv(b), Uv(a), sap, sap, sap); else wood.Tri(centre, a, b, Uv(centre), Uv(a), Uv(b), sap, sap, sap);
+                    Vector2 Uv(Vector3 p) { var l = Quaternion.Inverse(rot) * (p - basePos); return ends != null ? EndUv(l, across) : new Vector2(l.x, l.z) * 2; }
+                    if (up) into.Tri(centre, b, a, Uv(centre), Uv(b), Uv(a), sap, sap, sap); else into.Tri(centre, a, b, Uv(centre), Uv(a), Uv(b), sap, sap, sap);
                 }
             }
             if (capLow) Cap(rings[0], false);
@@ -104,21 +109,26 @@ namespace Primal
         }
 
         /// <summary>A whole trunk section, or the slice of one when <paramref name="sweep"/> is under 360 degrees.</summary>
-        public static void Section(MeshBuilder bark, MeshBuilder wood, float r0, float r1, float h, float y0, float y1, List<TrunkCut> cuts, float a0, float sweep, bool capLow, bool capHigh)
+        public static void Section(MeshBuilder bark, MeshBuilder wood, float r0, float r1, float h, float y0, float y1, List<TrunkCut> cuts, float a0, float sweep, bool capLow, bool capHigh, MeshBuilder ends = null, bool notchEnds = false)
         {
             var rings = Rings(y0, y1);
-            if (sweep >= 359.5f) Surface(bark, wood, Vector3.zero, Quaternion.identity, r0, r1, h, rings, cuts, 0, capLow, capHigh);
-            else Wedge(bark, wood, r0, r1, h, rings, cuts, a0, sweep, capLow, capHigh);
+            if (sweep >= 359.5f) Surface(bark, wood, Vector3.zero, Quaternion.identity, r0, r1, h, rings, cuts, 0, capLow, capHigh, ends, notchEnds);
+            else Wedge(bark, wood, r0, r1, h, rings, cuts, a0, sweep, capLow, capHigh, ends, notchEnds);
         }
+
+        /// <summary>Where a point of a cut end falls on an end-grain picture: the pith at its middle, the bark at its rim, so every end
+        /// shows the whole picture. With <c>notchEnds</c> the faces of a notch take it too, laid straight down the trunk from where they
+        /// stand across it, so a notch shows the rings as the cut top does (the split faces keep their split grain).</summary>
+        public static Vector2 EndUv(Vector3 local, float across) => new Vector2(local.x / across + .5f, local.z / across + .5f);
 
         /// <summary>
         /// A lengthwise slice of a trunk, from angle <paramref name="a0"/> through <paramref name="sweep"/> degrees (0 is +x, turning
         /// toward +z). The bark and the end caps keep the whole trunk's own surface and texture coordinates, and the caps are fanned
         /// from the trunk's axis, so a quarter shows the pith at its inner corner. The flat faces where it was split are wood.
         /// </summary>
-        public static void Wedge(MeshBuilder bark, MeshBuilder wood, float r0, float r1, float h, List<float> rings, List<TrunkCut> cuts, float a0, float sweep, bool capLow, bool capHigh)
+        public static void Wedge(MeshBuilder bark, MeshBuilder wood, float r0, float r1, float h, List<float> rings, List<TrunkCut> cuts, float a0, float sweep, bool capLow, bool capHigh, MeshBuilder ends = null, bool notchEnds = false)
         {
-            wood ??= bark;
+            wood ??= bark; notchEnds &= ends != null;
             int n = Mathf.Max(1, Mathf.CeilToInt(sweep / 60f - .001f));
             float Angle(int s) => (a0 + sweep * s / n) * Mathf.Deg2Rad;
             Vector3 Rim(int s, float y, out float cut)
@@ -135,8 +145,9 @@ namespace Primal
                 {
                     var p00 = Rim(s, y0, out float a); var p01 = Rim(s + 1, y0, out float b); var p10 = Rim(s, y1, out float c); var p11 = Rim(s + 1, y1, out float d);
                     float u0 = Angle(s) * Mathf.Rad2Deg / 360 * tiles, u1 = Angle(s + 1) * Mathf.Rad2Deg / 360 * tiles;
-                    var into = Mathf.Max(Mathf.Max(a, b), Mathf.Max(c, d)) > .08f ? wood : bark;
-                    into.Quad(p00, p10, p11, p01, new Vector2(u0, y0), new Vector2(u0, y1), new Vector2(u1, y1), new Vector2(u1, y0), c0, c1, c1, c0);
+                    bool cut = Mathf.Max(Mathf.Max(a, b), Mathf.Max(c, d)) > .08f;
+                    if (cut && notchEnds) ends.Quad(p00, p10, p11, p01, EndUv(p00, 2 * Radius(r0, r1, h, y0)), EndUv(p10, 2 * Radius(r0, r1, h, y1)), EndUv(p11, 2 * Radius(r0, r1, h, y1)), EndUv(p01, 2 * Radius(r0, r1, h, y0)), sap, sap, sap, sap);
+                    else (cut ? wood : bark).Quad(p00, p10, p11, p01, new Vector2(u0, y0), new Vector2(u0, y1), new Vector2(u1, y1), new Vector2(u1, y0), c0, c1, c1, c0);
                 }
             }
             // the two faces the split opened: along the grain, from the axis out to the rim
@@ -156,12 +167,12 @@ namespace Primal
             }
             void Cap(float y, bool up)
             {
-                var centre = new Vector3(0, y, 0);
-                Vector2 Uv(Vector3 p) => new Vector2(p.x, p.z) * 2;
+                var centre = new Vector3(0, y, 0); var into = ends ?? wood; float across = 2 * Radius(r0, r1, h, y);
+                Vector2 Uv(Vector3 p) => ends != null ? EndUv(p, across) : new Vector2(p.x, p.z) * 2;
                 for (int s = 0; s < n; s++)
                 {
                     var a = Rim(s, y, out _); var b = Rim(s + 1, y, out _);
-                    if (up) wood.Tri(centre, b, a, Uv(centre), Uv(b), Uv(a), sap, sap, sap); else wood.Tri(centre, a, b, Uv(centre), Uv(a), Uv(b), sap, sap, sap);
+                    if (up) into.Tri(centre, b, a, Uv(centre), Uv(b), Uv(a), sap, sap, sap); else into.Tri(centre, a, b, Uv(centre), Uv(a), Uv(b), sap, sap, sap);
                 }
             }
             if (capLow) Cap(rings[0], false);

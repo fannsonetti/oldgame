@@ -62,7 +62,7 @@ namespace Primal.Gameplay
             if (stack.item == ItemId.Log)
             {
                 var yard = UnityEngine.Object.FindObjectOfType<TimberYard>();
-                materials = yard ? yard.CarryMaterials : new[] { ItemModels.HeldMaterial(ItemId.Log), ItemModels.HeldMaterial(ItemId.Log) };
+                materials = yard ? yard.CarryMaterialsFor(stack.timber) : new[] { ItemModels.HeldMaterial(ItemId.Log), ItemModels.HeldMaterial(ItemId.Log), ItemModels.HeldMaterial(ItemId.Log) };
                 return TimberData.Checked(stack.timber).Mesh();
             }
             var mesh = FoodLook.ItemMesh(stack, out var material); materials = new[] { material };

@@ -62,7 +62,7 @@ namespace Primal.EditorTools
             return "Rewrote " + written + " scatter prefab slots to the modelled species.";
         }
 
-        static void WriteSlot(string kind, int n, string model)
+        internal static void WriteSlot(string kind, int n, string model)
         {
             string path = Dir + "/" + kind + "_" + n + ".prefab";
             bool exists = File.Exists(path);

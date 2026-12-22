@@ -71,8 +71,16 @@ namespace Primal.Gameplay
             var toward = root.rotation * shape.rot * new Vector3(tree.notch[0].toward.x, 0, tree.notch[0].toward.y);
             Check(Vector3.Dot(toward, side) > .9f, "The notch faces the striker");
             var bark = root.Find("Tree Bark").GetComponent<MeshFilter>().sharedMesh;
-            var moved = bark.vertices.Select((v, i) => (v, i)).Where(p => p.i < shape.trunkVerts && Vector3.Distance(p.v, tree.barkVerts[p.i]) > .001f).Select(p => p.v.y).ToList();
-            Check(moved.Count > 0 && moved.All(y => Mathf.Abs(y - (shape.basePos.y + .8f)) < TrunkShape.HalfWidth + .01f), "Only the trunk around the notch is carved");
+            if (tree.notchMaterial) // a modelled species: the bark's shader cuts the notch, centred on the cut's height up the axis
+            {
+                var centre = tree.notchMaterial.GetVector("_NotchO"); var up = root.rotation * shape.rot * Vector3.up;
+                float at = Vector3.Dot((Vector3)centre - basePoint, up) / root.lossyScale.x;
+                Check(Mathf.Abs(at - tree.notch[0].y) < .01f && tree.notchMaterial.GetVector("_NotchU").w > 0, $"Only the trunk around the notch is cut ({at:F2} m up)");
+            }
+            else {
+            var moved = bark.vertices.Select((v, i) => (v, i)).Where(p => p.i < shape.trunkVerts && Vector3.Distance(p.v, tree.barkVerts[p.i]) > .001f).Select(p => (Quaternion.Inverse(shape.rot) * (tree.barkVerts[p.i] - shape.basePos)).y).ToList(); // up the trunk's own (leaning) axis
+            Check(moved.Count > 0 && moved.All(y => Mathf.Abs(y - .8f) < TrunkShape.HalfWidth + .01f), "Only the trunk around the notch is carved");
+            }
             while (tree.remaining > TimberRules.Power(ItemId.None)) field.Punch(tree, from, low);
             yield return Shot("1-notched", from + side * 1.5f + Vector3.up * 1.4f + Vector3.Cross(side, Vector3.up) * 1.2f, basePoint + Vector3.up * .8f);
 
@@ -113,7 +121,7 @@ namespace Primal.Gameplay
 
             // cut a log from the butt end, then a short length of wood
             int id = top.id; float cutAt = top.y0 + 1.75f / top.Scale; var clockCut = Stopwatch.StartNew(); int blows = 0;
-            while (yard.pieces.ContainsKey(id) && blows < 20) { yard.Apply(id, cutAt, Vector2.up, 1); blows++; }
+            while (yard.pieces.ContainsKey(id) && blows < 200) { yard.Apply(id, cutAt, Vector2.up, 1); blows++; } // a life-size butt log takes dozens
             float perBlow = (float)clockCut.Elapsed.TotalMilliseconds / blows;
             var halves = yard.pieces.Values.Where(p => !p.stump && p.id > id).ToList();
             Check(!yard.pieces.ContainsKey(id) && halves.Count == 2, $"A cut through the trunk leaves two pieces ({blows} blows, {perBlow:F2} ms each)");
