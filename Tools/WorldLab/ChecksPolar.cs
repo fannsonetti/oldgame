@@ -21,7 +21,23 @@ static class ChecksPolar
         // borders wander on purpose, so a few cells near them may differ
         say(seaOff <= sea * .06, $"sea ice lies where the plan says ({seaOff} of {sea} differ, {melted} of them open)"); say(freshOff <= Math.Max(3, fresh * .1), $"fresh ice lies where the plan says ({freshOff} of {fresh} differ)");
         say(landOff <= land * .1, $"frozen ground lies where the plan says ({landOff} of {land} differ)");
-        Sheets(p, g, say);
+        Sheets(p, g, say); Caps(p, say);
+    }
+
+    /// <summary>No cap is a plain disc: its edge is much longer than a circle's round the same area, and open ground or rock shows within the ice.</summary>
+    static void Caps(WorldPlan p, Action<bool, string> say)
+    {
+        foreach (int side in new[] { -1, 1 })
+        {
+            bool Icy(int i) => p.cover[i] >= (byte)Surface.Snow && p.cover[i] <= (byte)Surface.FrozenWater; int all = 0, edge = 0, cold = 0, bare = 0;
+            for (int i = 0; i < p.Cells; i++)
+            {
+                if (p.dirZ[i] * side < .6) continue; if (!p.IsSea(i) && p.temperature[i] < 20) { cold++; if (!Icy(i)) bare++; }
+                if (!Icy(i)) continue; all++; if (!Icy(p.Step(i, 1, 0))) edge++; if (!Icy(p.Step(i, -1, 0))) edge++; if (!Icy(p.Step(i, 0, 1))) edge++; if (!Icy(p.Step(i, 0, -1))) edge++;
+            }
+            if (all < 1000) continue; double round = edge / (4 * Math.Sqrt(4 * all / Math.PI)); // a disc on a grid has 4 diameters of edge
+            say(round > 2.4, $"the {(side < 0 ? "south" : "north")} cap is no disc (edge {round:0.0} times a circle's, {100.0 * bare / Math.Max(1, cold):0}% of its coldest land bare)");
+        }
     }
 
     /// <summary>The ice of tiles with frozen lakes, streams and shelves: no edge hangs over lower ground, and neighbours meet.</summary>
