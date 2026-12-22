@@ -14,7 +14,7 @@ namespace Primal.WorldGen
             name = "Temperate forest", paints = new[] { (byte)Biomes.Woodland },
             tempMin = .345, tempMax = .74, wetMin = .4, wetMax = .9, steepest = 36, weight = 1, wander = .1,
 
-            closed = 1, clearing = .14, grove = 170, corridor = .4, warmEnough = .3, tooCold = .2, moistEnough = .32, tooDry = .18,
+            closed = 1, clearing = .24, grove = 170, corridor = .4, warmEnough = .3, tooCold = .2, moistEnough = .32, tooDry = .18,
 
             // The biome's own paint bleaches in dry drifts, and limestone and dry soil are paler still. So the forest floor is laid in the dark paints, which do not.
             skins = new[]
