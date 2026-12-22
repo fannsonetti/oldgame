@@ -8,13 +8,13 @@ static class ChecksRainforest
 
     public static void Run(WorldPlan p, PlanetGround g, Action<bool, string> say)
     {
-        // chunks that are forest from corner to corner, from the whole planet; a cold or dry one may have none
+        // chunks that are nearly all forest, from the whole planet; a cold or dry one may have none
         var home = p.Centre(p.start); var picker = new PlantPicker(g, home.x, home.z, Plant.Usual); int chunks = 0, tried = 0, best = -1; double shade = 0, trees = 0, low = 0, inside = 0, all = 0, bright = 0, green = 0, most = 0; var part = new double[Biomes.Count];
         for (int k = 0; k < p.Cells && chunks < 24 && tried < 90; k++)
         {
             int i = (int)(k * 7919L % p.Cells); if (p.IsSea(i) || p.region[i] != Biomes.Rainforest || p.canopy[i] < 90) continue;
             var c = p.Centre(i); int x = (int)(c.x / 64), z = (int)(c.z / 64); if (p.Surface.Distance(c.x, c.z, home.x, home.z) < 250) continue;
-            tried++; var land = picker.Land(x, z); if (land.Any(s => s.biome != BiomeProfiles.Rainforest || s.depth > 0)) continue;
+            tried++; var land = picker.Land(x, z); if (land.Count(s => s.biome != BiomeProfiles.Rainforest || s.depth > 0) > 12) continue;
             double here = land.Average(s => (double)s.interior); all++; inside += here; if (here < .85) continue;
             var found = new List<Picked>(); picker.Chunk(x, z, land, g.Habitats?.Landmark(x, z) ?? default, null, found); chunks++; if (here > most) { most = here; best = i; }
             trees += found.Count(f => Crown(f) > 0); low += found.Count(f => f.slot >= PlantPicker.Points); shade += found.Sum(f => Math.PI / 4 * Math.Pow(Crown(f) * f.scale, 2));
