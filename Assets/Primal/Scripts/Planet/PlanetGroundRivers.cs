@@ -160,7 +160,9 @@ namespace Primal.Planet
                         for (int n = 0; n < Parts - 1; n++)
                         {
                             double ex = r.x[n + 1] - r.x[n], ez = r.z[n + 1] - r.z[n], qx = px - r.x[n], qz = pz - r.z[n], l2 = ex * ex + ez * ez; if (l2 < 1e-9) continue;
-                            double t = Math.Max(0, Math.Min(1, (qx * ex + qz * ez) / l2)), ox = qx - t * ex, oz = qz - t * ez, d2 = ox * ox + oz * oz; if (d2 >= near2) continue;
+                            double t = Math.Max(0, Math.Min(1, (qx * ex + qz * ez) / l2)), ox = qx - t * ex, oz = qz - t * ez, d2 = ox * ox + oz * oz, a = (n + t) / (Parts - 1), part = Bank + (r.wide0 + (r.wide1 - r.wide0) * a) / 2 - Math.Sqrt(d2);
+                            if (part > 0) { part *= part; part *= part; sum += part; levels += part * (r.level0 + (r.level1 - r.level0) * Math.Min(1, a / r.ramp)); spray += part * r.plunge; } // every piece counts, so that the surface has no seam on the inside of a bend
+                            if (d2 >= near2) continue;
                             near2 = d2; along = (n + t) / (Parts - 1); side = qx * ez - qz * ex; dirX = ex; dirZ = ez; // side: positive to the right of the stream
                         }
                         double d = Math.Sqrt(near2), w = r.wide0 + (r.wide1 - r.wide0) * along, edge = d - w / 2; if (edge > 24) continue;
@@ -168,7 +170,6 @@ namespace Primal.Planet
                         gorge = Math.Min(gorge, level + .4 + 1.6 * off + 24 * far * far * far * far);
                         double bend = r.bend * 4 * along * (1 - along) * (side < 0 ? -1 : 1);
                         if (edge < 0) { double q = d / (w / 2), foot = r.plunge * Math.Min(1, 3 * along) * Math.Max(0, 1 - Math.Max(0, along - r.ramp) * r.length / 9); deep = Math.Max(deep, (.45 + w / 15) * (1 - q * q) * (1 + .7 * bend * q) + foot * Math.Min(1, 3 * (1 - q))); }
-                        if (edge < Bank) { double part = (Bank - edge) * (Bank - edge); part *= part; sum += part; levels += part * level; spray += part * r.plunge; }
                         white |= r.plunge > 0 && edge < 3 && along < r.ramp + 3 / Math.Max(1, r.length); // a fall is white at its lip and its foot too, whichever reach is closest
                         if (edge >= best) continue; best = edge; lean = bend; wide = w; flat = r.level0 - r.level1 < .5 ? 1 : 0; double l = Math.Sqrt(dirX * dirX + dirZ * dirZ); if (turned) l = -l;
                         run = new Stream { x = (float)(dirX / l), z = (float)(dirZ / l), speed = (float)r.speed };
