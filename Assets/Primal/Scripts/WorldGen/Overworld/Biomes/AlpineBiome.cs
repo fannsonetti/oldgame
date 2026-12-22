@@ -36,7 +36,7 @@ namespace Primal.WorldGen
                 // krummholz: low, in small stands, smaller still towards the treeline, with mounds like juniper round and a little above them
                 new Plant("MountainPine", 1.2f, 1, .32f) { min = .35f, max = .85f, skew = 1.5f, steepest = 42, span = 26, clump = .85f, where = s => s.stand }, new Plant("Spruce", .2f, .08f, 0) { min = .45f, max = .8f, where = s => s.stand * s.stand },
                 new Plant("DeadTree", .03f, .05f, .015f) { min = .4f, max = .7f, where = s => s.stand },
-                new Plant("Bush_Mound", .6f, 1, .7f) { min = .35f, max = .75f, span = 24, clump = .85f, where = s => (.25f + .75f * Spot.Ramp(0, .3f, s.stand)) * Math.Max(.4f, Turf(s)) },
+                new Plant("Bush_Mound", .6f, 1, .7f) { min = .35f, max = .75f, span = 24, clump = .85f, where = s => (.25f + .75f * Spot.Ramp(0, .3f, s.stand)) * Math.Max(.4f * Spot.Ramp(.1f, .17f, s.temperature), Turf(s)) },
                 new Plant("Berry_Blue", .15f, .3f, .28f) { min = .4f, max = .7f, clump = .8f, where = Turf },
                 new Plant("Harebell", 0, 1.3f, 3) { clump = .75f, span = 34, where = Turf }, new Plant("Daisy", 0, 1, 2.6f) { clump = .75f, span = 40, where = Turf }, new Plant("Buttercup", 0, .7f, 1.8f) { bank = 1.2f, clump = .7f, span = 26, where = Turf },
                 new Plant("Sedge", 0, .15f, .35f) { bank = .6f, shallows = .3f, min = .5f, max = .85f, clump = .6f, where = s => s.depth > 0 ? 1 : Turf(s) }, new Plant("Fern_Small", .15f, .1f, 0) { clump = .6f },
@@ -56,8 +56,8 @@ namespace Primal.WorldGen
         static float Stony(Spot s) => Math.Max(Bare(s), Spot.Ramp(.3f, .55f, Math.Max(s.stone, Spot.Ramp(17, 27, s.steep) * (.6f + .4f * s.patch))));
         /// <summary>Limestone stays mostly pale: less dark stone and gravel lies on it.</summary>
         static float Pale(Spot s) => s.rock == Rock.Limestone ? .45f : 1;
-        /// <summary>What needs soil: all of the meadow, and little of the bare ground.</summary>
-        static float Turf(Spot s) => Bare(s) > 0 ? .05f + .4f * s.scrub * (1 - s.stone) : 1 - .85f * Stony(s);
+        /// <summary>What needs soil: all of the meadow, and little of the bare ground; less and less towards the lasting snow.</summary>
+        static float Turf(Spot s) => (Bare(s) > 0 ? .05f + .4f * s.scrub * (1 - s.stone) : 1 - .85f * Stony(s)) * Spot.Ramp(.1f, .17f, s.temperature);
         /// <summary>How thickly fallen stone lies, 0 to 2. Loose stone comes to rest at up to some 38 degrees, most of it on the steeper half of that.</summary>
         static float Rubble(Spot s)
         {
