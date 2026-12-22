@@ -32,7 +32,7 @@ namespace Primal.EditorTools
             t.alphaIsTransparency = true;
             t.npotScale = TextureImporterNPOTScale.None;
             if (assetPath.Contains("/Characters/Layers/")) t.isReadable = true; // clothing art is composed from them at runtime
-            t.wrapMode = InFindings(assetPath) || assetPath.Contains("flame") || assetPath.Contains("smoke") || assetPath.Contains("grass_tuft") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.wrapMode = InFindings(assetPath) || assetPath.Contains("flame") || assetPath.Contains("smoke") || assetPath.Contains("grass_tuft") || assetPath.StartsWith("Assets/Primal/Resources/Vegetation/Wood/") && assetPath.Contains("_end") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
         }
 
         void OnPreprocessModel()

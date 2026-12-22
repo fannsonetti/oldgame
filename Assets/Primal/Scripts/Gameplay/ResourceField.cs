@@ -47,7 +47,8 @@ namespace Primal.Gameplay
             /// <summary>Felled timber this source is: a stump to break, or a piece to pick up.</summary>
             public TimberPiece timber;
             public bool IsStump => timber && timber.stump;
-            internal Mesh bark; internal Vector3[] barkVerts; internal int[] barkTris; internal List<TrunkCut> notch; internal int notchHits; internal bool clean;
+            internal Mesh bark; internal Vector3[] barkVerts; internal int[] barkTris; internal Vector2[] barkUv; internal Color[] barkColours;
+            internal Material notchMaterial; internal float[] notchIn, notchOut; internal float notchReach, notchSpan = 1; internal List<TrunkCut> notch; internal int notchHits; internal bool clean;
             internal float rustle; internal Quaternion rest;
             /// <summary>The named or unnamed landmark this is (a notable tree, a rock formation), or null for ordinary resources.</summary>
             public LandmarkWorld.Entry landmark;
@@ -654,12 +655,13 @@ namespace Primal.Gameplay
         {
             var root = s.visual.transform; var part = root.Find("Tree Bark"); if (!part) return;
             TreeLod.Strip(root);
+            if (s.notchMaterial || !s.bark && CutWood.Known(CutWood.Of(part.GetComponent<MeshRenderer>().sharedMaterial))) { CarveShaded(s, shape, part); return; }
             if (!s.bark)
             {
                 s.bark = part.GetComponent<MeshFilter>().mesh; // a private copy: scattered trees share their prototype's mesh
                 s.barkVerts = s.bark.vertices; s.barkTris = s.bark.triangles;
                 var r = part.GetComponent<MeshRenderer>();
-                r.sharedMaterials = new[] { r.sharedMaterial, WoodMaterial(r.sharedMaterial) };
+                r.sharedMaterials = new[] { r.sharedMaterial, CutWood.Notch(r.sharedMaterial, WoodMaterial(r.sharedMaterial), 2 * shape.Radius(TrunkShape.NotchLow) * root.lossyScale.x) ?? WoodMaterial(r.sharedMaterial) };
             }
             var inverse = Quaternion.Inverse(shape.rot);
             var verts = (Vector3[])s.barkVerts.Clone(); var cuts = new float[verts.Length];
@@ -676,8 +678,108 @@ namespace Primal.Gameplay
                 var into = Mathf.Max(cuts[a], Mathf.Max(cuts[b], cuts[c])) > .08f ? wood : bark;
                 into.Add(a); into.Add(b); into.Add(c);
             }
-            s.bark.vertices = verts; s.bark.subMeshCount = 2; s.bark.SetTriangles(bark, 0); s.bark.SetTriangles(wood, 1);
+            if (part.GetComponent<MeshRenderer>().sharedMaterials[1].name.EndsWith(" notch"))
+            {
+                // a modelled species (CutWood.Notch): the notch's faces get corners of their own, placed on the top's end picture by where
+                // they stand across the trunk, so the cut shows the rings as a top does; the bark keeps its own corners and coordinates
+                s.barkUv ??= s.bark.uv; s.barkColours ??= s.bark.colors; bool coloured = s.barkColours.Length == verts.Length;
+                var all = new List<Vector3>(verts); var uv = new List<Vector2>(s.barkUv); var colours = new List<Color>(s.barkColours);
+                var own = new Dictionary<int, int>();
+                for (int i = 0; i < wood.Count; i++)
+                {
+                    int a = wood[i];
+                    if (!own.TryGetValue(a, out int copy))
+                    {
+                        var q = inverse * (verts[a] - shape.basePos);
+                        copy = own[a] = all.Count; all.Add(verts[a]); uv.Add(TrunkShape.EndUv(q, 2 * shape.Radius(q.y)));
+                        if (coloured) colours.Add(s.barkColours[a]);
+                    }
+                    wood[i] = copy;
+                }
+                s.bark.subMeshCount = 1; s.bark.triangles = bark.ToArray(); // so the corners can change in number
+                s.bark.SetVertices(all); s.bark.SetUVs(0, uv); if (coloured) s.bark.SetColors(colours);
+            }
+            else s.bark.vertices = verts;
+            s.bark.subMeshCount = 2; s.bark.SetTriangles(bark, 0); s.bark.SetTriangles(wood, 1);
             s.bark.RecalculateNormals(); s.bark.RecalculateBounds();
+        }
+
+        /// <summary>A modelled species' notch, cut by its bark's shader (PS1 Lit, PRIMAL_NOTCH) rather than by moving vertices: the trunk
+        /// and its root flare keep their plain meshes, the cut-out and its faces cost nothing in triangles, and the V is the same shape
+        /// as <see cref="TrunkShape.Deform"/>'s. Its faces show the top's end picture (CutWood.Notch), the root flare's too.</summary>
+        void CarveShaded(Source s, TrunkShape shape, Transform trunk)
+        {
+            var cut = s.notch[0]; float k = trunk.lossyScale.x, across = 2 * shape.Radius(cut.y) * k;
+            if (!s.notchMaterial)
+            {
+                var r = trunk.GetComponent<MeshRenderer>(); var bark = r.sharedMaterial;
+                var m = new Material(bark) { name = bark.name + " notched" }; m.EnableKeyword("PRIMAL_NOTCH"); m.SetFloat("_Cull", 0);
+                var wide = CutWood.WideEnd(CutWood.Of(bark), across); // the rings run on over the roots
+                if (wide) { m.SetTexture("_NotchTex", wide); s.notchSpan = 2; }
+                else { var end = CutWood.Notch(bark, WoodMaterial(bark), across); if (end) m.SetTexture("_NotchTex", end.mainTexture); s.notchSpan = 1; }
+                var mats = r.sharedMaterials; mats[0] = m; r.sharedMaterials = mats;
+                var roots = s.visual.transform.Find("Stump Roots"); var rr = roots ? roots.GetComponent<MeshRenderer>() : null;
+                if (rr) { var rm = rr.sharedMaterials; for (int i = 0; i < rm.Length; i++) if (rm[i] == bark) rm[i] = m; rr.sharedMaterials = rm; }
+                NotchProfile(shape, trunk, roots, cut.y, out var inner, out var outer);
+                for (int i = 0; i < inner.Length; i++) { inner[i] *= k; outer[i] *= k; }
+                s.notchIn = inner; s.notchOut = outer; s.notchReach = Mathf.Max(outer);
+                m.SetFloatArray("_NotchIn", inner); m.SetFloatArray("_NotchOut", outer);
+                s.notchMaterial = m;
+            }
+            Vector3 Dir(Vector3 v) => trunk.TransformDirection(shape.rot * v).normalized;
+            var o = trunk.TransformPoint(shape.basePos + shape.rot * new Vector3(0, cut.y, 0));
+            Vector4 V(Vector3 v, float w) => new Vector4(v.x, v.y, v.z, w);
+            var n = s.notchMaterial;
+            n.SetVector("_NotchO", V(o, (cut.stone ? TrunkShape.HalfWidth * .8f : TrunkShape.HalfWidth) * k));
+            n.SetVector("_NotchU", V(Dir(Vector3.up), cut.depth));
+            n.SetVector("_NotchX", V(Dir(Vector3.right), 1 / (across * s.notchSpan)));
+            n.SetVector("_NotchZ", V(Dir(Vector3.forward), cut.stone ? 1 : 0));
+            n.SetVector("_NotchT", V(Dir(new Vector3(cut.toward.x, 0, cut.toward.y)), s.notchReach));
+        }
+
+        /// <summary>The wood a notch at <paramref name="y"/> cuts through, round the axis in 16 directions (in the trunk's frame): the
+        /// trunk's narrowest radius, which the V is measured against, and how far the trunk or its root flare reaches, which bounds it.
+        /// Taken where the trunk's and the roots' triangles cross the band's bottom, middle and top, and from their corners within it.</summary>
+        static void NotchProfile(TrunkShape shape, Transform trunk, Transform roots, float y, out float[] inner, out float[] outer)
+        {
+            const int Bins = 16; float w = TrunkShape.HalfWidth;
+            var lo = new float[Bins]; var hi = new float[Bins]; for (int i = 0; i < Bins; i++) lo[i] = float.MaxValue;
+            var unturn = Quaternion.Inverse(shape.rot);
+            void Take(Vector3 q, bool core)
+            {
+                float rho = new Vector2(q.x, q.z).magnitude, th = Mathf.Atan2(q.z, q.x); if (th < 0) th += 2 * Mathf.PI;
+                int b = Mathf.RoundToInt(th / (2 * Mathf.PI) * Bins) % Bins;
+                if (core) lo[b] = Mathf.Min(lo[b], rho); hi[b] = Mathf.Max(hi[b], rho);
+            }
+            void Slice(Mesh mesh, Matrix4x4 toTrunk, int limit, bool core)
+            {
+                var v = mesh.vertices; var t = mesh.triangles; var q = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++) q[i] = unturn * (toTrunk.MultiplyPoint3x4(v[i]) - shape.basePos);
+                for (int i = 0; i < v.Length && i < limit; i++) if (Mathf.Abs(q[i].y - y) <= w) Take(q[i], core);
+                var cross = new List<Vector3>(2);
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    int a = t[i], b = t[i + 1], c = t[i + 2]; if (a >= limit || b >= limit || c >= limit) continue;
+                    for (int h = -1; h <= 1; h++)
+                    {
+                        float at = y + h * w; cross.Clear();
+                        void Edge(Vector3 p, Vector3 e) { if ((p.y - at) * (e.y - at) < 0) cross.Add(Vector3.Lerp(p, e, (at - p.y) / (e.y - p.y))); }
+                        Edge(q[a], q[b]); Edge(q[b], q[c]); Edge(q[c], q[a]);
+                        if (cross.Count == 2) for (int j = 0; j <= 4; j++) Take(Vector3.Lerp(cross[0], cross[1], j / 4f), core);
+                    }
+                }
+            }
+            Slice(trunk.GetComponent<MeshFilter>().sharedMesh, Matrix4x4.identity, shape.trunkVerts, true);
+            if (roots) Slice(roots.GetComponent<MeshFilter>().sharedMesh, trunk.worldToLocalMatrix * roots.localToWorldMatrix, int.MaxValue, false);
+            inner = new float[Bins]; outer = new float[Bins];
+            for (int i = 0; i < Bins; i++)
+            {
+                float best = float.MaxValue;
+                for (int d = 0; d < Bins / 2 && best == float.MaxValue; d++) best = Mathf.Min(lo[(i + d) % Bins], lo[(i - d + Bins) % Bins]);
+                inner[i] = best == float.MaxValue ? shape.Radius(y) : best;
+            }
+            // a little past the farthest wood either side, so faces between the samples are still cut
+            for (int i = 0; i < Bins; i++) outer[i] = Mathf.Max(inner[i], Mathf.Max(hi[i], Mathf.Max(hi[(i + 1) % Bins], hi[(i + Bins - 1) % Bins]))) * 1.03f + .03f;
         }
 
         /// <summary>The pale cut-wood material that goes with a bark material.</summary>

@@ -116,17 +116,20 @@ namespace Primal.Gameplay
         /// <summary>The slice of the trunk this is: from angle a0, through sweep degrees (0 or 360: the whole trunk).</summary>
         public float a0, sweep;
         public TrunkCut[] cuts;
+        /// <summary>Whose wood this is (CutWood.Kinds); empty for a tree without wood textures of its own.</summary>
+        public string wood;
         public static TimberData Standard => new TimberData { r0 = .11f, r1 = .11f, height = 1.8f, y1 = 1.8f };
         static bool Finite(float n) => !float.IsNaN(n) && !float.IsInfinity(n);
         public bool Valid => Finite(r0) && Finite(r1) && Finite(height) && Finite(y0) && Finite(y1) && Finite(scale)
             && r0 > 0 && r0 <= 3 && r1 >= 0 && r1 <= 3 && height > 0 && height <= 100 && y0 >= 0 && y1 > y0 && y1 <= height
             && Finite(a0) && Finite(sweep) && sweep >= 0 && sweep <= 360 && (sweep == 0 || sweep >= 5)
-            && scale >= .05f && scale <= 10 && Length <= 3.61f && Diameter > 0 && Diameter <= 6 && (cuts == null || cuts.Length <= 64);
+            && scale >= .05f && scale <= 10 && Length <= 3.61f && Diameter > 0 && Diameter <= 10 && (cuts == null || cuts.Length <= 64);
         public static TimberData Checked(TimberData data)
         {
             if (data == null || !data.Valid) return Standard;
             if (data.cuts != null) foreach (var c in data.cuts)
                 if (!Finite(c.y) || !Finite(c.depth) || !Finite(c.toward.x) || !Finite(c.toward.y) || c.y < data.y0 || c.y > data.y1 || c.depth < 0 || c.depth > 1) return Standard;
+            if (!string.IsNullOrEmpty(data.wood) && !CutWood.Known(data.wood)) data.wood = null;
             return data;
         }
         public float Length => (y1 - y0) * scale;
@@ -147,12 +150,9 @@ namespace Primal.Gameplay
         }
         public Mesh Mesh()
         {
-            var bark = new MeshBuilder(); var wood = new MeshBuilder();
-            TrunkShape.Section(bark, wood, r0, r1, height, y0, y1, cuts == null ? new List<TrunkCut>() : new List<TrunkCut>(cuts), a0, Sweep, true, true);
-            var a = bark.ToMesh("Carried bark"); var b = wood.ToMesh("Carried wood");
-            var mesh = new Mesh { name = "Original timber" };
-            mesh.CombineMeshes(new[] { new CombineInstance { mesh = a, transform = Matrix4x4.identity }, new CombineInstance { mesh = b, transform = Matrix4x4.identity } }, false, false);
-            if (Application.isPlaying) { Object.Destroy(a); Object.Destroy(b); } else { Object.DestroyImmediate(a); Object.DestroyImmediate(b); }
+            var bark = new MeshBuilder(); var wood = new MeshBuilder(); var ends = new MeshBuilder();
+            TrunkShape.Section(bark, wood, r0, r1, height, y0, y1, cuts == null ? new List<TrunkCut>() : new List<TrunkCut>(cuts), a0, Sweep, true, true, ends, CutWood.Known(this.wood));
+            var mesh = MeshBuilder.Join("Original timber", bark, wood, ends);
             var v = mesh.vertices;
             for (int i = 0; i < v.Length; i++) v[i] = (v[i] - Vector3.up * ((y0 + y1) * .5f)) * scale;
             mesh.vertices = v; mesh.RecalculateBounds();
@@ -189,6 +189,8 @@ namespace Primal.Gameplay
         public void OriginMoved(Vector3 by) { restFrom += by; restTo += by; previousA += by; previousB += by; }
 
         public int id; public TimberYard yard; public bool stump;
+        /// <summary>Whose wood (CutWood): its cut ends and split faces show that species' grain.</summary>
+        public string species;
         public float r0, r1, height, crownStart, y0, y1;
         /// <summary>A stump's height as cut, before it is beaten down.</summary>
         public float full;
@@ -226,7 +228,7 @@ namespace Primal.Gameplay
             {
                 var cuts = new List<TrunkCut>(ends);
                 foreach (var c in cutting) cuts.Add(Kerf(c.Key, c.Value));
-                return new TimberData { r0 = r0, r1 = r1, height = height, y0 = y0, y1 = y1, scale = Scale, a0 = a0, sweep = Sector ? sweep : 0, cuts = cuts.ToArray() };
+                return new TimberData { r0 = r0, r1 = r1, height = height, y0 = y0, y1 = y1, scale = Scale, a0 = a0, sweep = Sector ? sweep : 0, cuts = cuts.ToArray(), wood = species };
             }
         }
         public bool HasCrown => crown;
@@ -234,15 +236,15 @@ namespace Primal.Gameplay
         public int Need(float y) => giant ? TimberRules.GiantEffort(Radius(y) * Scale) : TimberRules.Effort(Radius(y) * Scale);
         /// <summary>Cut from a notable tree: its wood keeps the giant's effort, and rounds too heavy to stand are split where they lie.</summary>
         public bool giant;
-        /// <summary>A giant round, short enough to split and too heavy to stand on end: the stone axe splits it lying down.</summary>
-        public bool SplitsLying => giant && !Upright && !stump && Length <= TimberRules.MaxSplitLength + .0001f && Thickness > TimberRules.MaxCarryThickness;
+        /// <summary>A round short enough to split and too heavy to stand on end (a giant's, or a thick forest trunk's): the stone axe splits it lying down.</summary>
+        public bool SplitsLying => !Upright && !stump && Length <= TimberRules.MaxSplitLength + .0001f && Thickness > TimberRules.MaxCarryThickness;
         public float Thickness => TimberRules.Thickness(Radius((y0 + y1) * .5f) * Scale, sweep);
         public int CrownNeed => TimberRules.CrownBlow * (giant ? Mathf.RoundToInt(height * Scale * 3) : Mathf.Clamp(2 + Mathf.RoundToInt(height * Scale / 4), 3, 6));
 
         public void Build(Material bark, Material wood)
         {
             filter = gameObject.AddComponent<MeshFilter>();
-            gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { bark, wood };
+            gameObject.AddComponent<MeshRenderer>().sharedMaterials = yard ? yard.MaterialsFor(species, 2 * Radius(y0) * Scale) : new[] { bark, wood, wood };
             capsule = gameObject.AddComponent<CapsuleCollider>(); capsule.sharedMaterial = Grip;
             Rebuild();
         }
@@ -296,12 +298,9 @@ namespace Primal.Gameplay
             }
             var cuts = new List<TrunkCut>(ends);
             foreach (var pair in cutting) cuts.Add(Kerf(pair.Key, pair.Value));
-            var bark = new MeshBuilder(); var wood = new MeshBuilder();
-            TrunkShape.Section(bark, wood, r0, r1, height, y0, y1, cuts, a0, sweep, !stump, true);
-            var a = bark.ToMesh("Timber bark"); var b = wood.ToMesh("Timber wood");
-            var mesh = new Mesh { name = stump ? "Stump" : "Timber" };
-            mesh.CombineMeshes(new[] { new CombineInstance { mesh = a, transform = Matrix4x4.identity }, new CombineInstance { mesh = b, transform = Matrix4x4.identity } }, false, false);
-            Destroy(a); Destroy(b);
+            var bark = new MeshBuilder(); var wood = new MeshBuilder(); var grain = new MeshBuilder();
+            TrunkShape.Section(bark, wood, r0, r1, height, y0, y1, cuts, a0, sweep, !stump, true, grain, CutWood.Known(species));
+            var mesh = MeshBuilder.Join(stump ? "Stump" : "Timber", bark, wood, grain);
             if (filter.sharedMesh) Destroy(filter.sharedMesh);
             filter.sharedMesh = mesh;
             float r = Radius((y0 + y1) * .5f);
@@ -602,7 +601,20 @@ namespace Primal.Gameplay
         public event System.Action<TimberPiece> Rested;
         bool Authority => Request == null;
 
-        public Material[] CarryMaterials { get { Materials(); return new[] { bark, wood }; } }
+        public Material[] CarryMaterials => MaterialsFor(null);
+        /// <summary>Bark, split grain and end grain for timber of this data's species.</summary>
+        public Material[] CarryMaterialsFor(TimberData data) => data == null ? MaterialsFor(null) : MaterialsFor(data.wood, 2 * TrunkShape.Radius(data.r0, data.r1, data.height, data.y0) * data.scale);
+        Material genericEnds;
+        /// <summary>Bark, split grain and end grain, the submeshes of every piece and carried log, for a species (CutWood) or none.</summary>
+        /// <param name="across">How thick the piece is at its thick end, in metres: it picks the size of its end picture (CutWood.Felled).</param>
+        public Material[] MaterialsFor(string species, float across = 0)
+        {
+            Materials();
+            var own = CutWood.Felled(species, wood, across);
+            if (own != null) return new[] { CutWood.FelledBark(species) ?? bark, own[0], own[1] };
+            if (!genericEnds) genericEnds = new Material(wood) { name = "Cut ends", mainTextureScale = new Vector2(3, 4) }; // ends now span the texture once
+            return new[] { bark, wood, genericEnds };
+        }
         public void Materials()
         {
             if (bark) return;
@@ -680,12 +692,13 @@ namespace Primal.Gameplay
 
             // a notable tree's two pieces take ids of their own (see LandmarkWorld.StumpId) so a saved felling restores identically everywhere
             bool giant = tree.landmark != null;
+            var kind = CutWood.Of(root.Find("Tree Bark") ? root.Find("Tree Bark").GetComponent<Renderer>().sharedMaterial : null);
             var stump = giant ? Fixed(LandmarkWorld.StumpId(tree.id), () => Piece("Stump", frame, scale, shape.r0, shape.r1, shape.height, shape.crownStart, 0, notch.y, true))
                 : Piece("Stump", frame, scale, shape.r0, shape.r1, shape.height, shape.crownStart, 0, notch.y, true);
-            stump.giant = giant; stump.ends.Add(face); stump.full = notch.y; stump.Build(bark, wood);
+            stump.species = kind; stump.giant = giant; stump.ends.Add(face); stump.full = notch.y; stump.Build(bark, wood);
             var top = giant ? Fixed(LandmarkWorld.TopId(tree.id), () => Piece("Felled " + root.name, frame, scale, shape.r0, shape.r1, shape.height, shape.crownStart, notch.y, shape.height, false))
                 : Piece("Felled tree", frame, scale, shape.r0, shape.r1, shape.height, shape.crownStart, notch.y, shape.height, false);
-            top.giant = giant; top.ends.Add(face); top.Build(bark, wood);
+            top.species = kind; top.giant = giant; top.ends.Add(face); top.Build(bark, wood);
 
             // the crown and the branches growing from the trunk go with the top
             var crown = new GameObject("Crown").transform; crown.SetParent(root, false);
@@ -769,7 +782,7 @@ namespace Primal.Gameplay
             var p = Piece("Dropped log", frame, data.scale, data.r0, data.r1, data.height, data.height, data.y0, data.y1, false);
             pieces.Remove(p.id); nextId = counter; p.id = id; pieces[id] = p;
             if (data.cuts != null) p.ends.AddRange(data.cuts);
-            p.a0 = data.a0; p.sweep = data.Sweep;
+            p.a0 = data.a0; p.sweep = data.Sweep; p.species = data.wood;
             p.Build(bark, wood);
             p.Upright = upright;
             if (upright) { p.RestAt(p.transform.position, p.transform.rotation); Offer(p); }
@@ -873,7 +886,7 @@ namespace Primal.Gameplay
                 var p = Fixed(r.id, () => Piece(r.stump ? "Stump" : "Timber", frame, d.scale, d.r0, d.r1, d.height, r.crownStart, d.y0, d.y1, r.stump));
                 Destroy(frame.gameObject);
                 if (r.id > 0 && r.id < FirstId) natural.Add(r.id);
-                p.full = r.full; p.giant = r.giant; p.Upright = r.upright; p.a0 = d.a0; p.sweep = d.Sweep;
+                p.species = d.wood; p.full = r.full; p.giant = r.giant; p.Upright = r.upright; p.a0 = d.a0; p.sweep = d.Sweep;
                 if (d.cuts != null) p.ends.AddRange(d.cuts);
                 if (r.cutting != null) foreach (var c in r.cutting) p.cutting[c.ring] = (c.hits, c.toward, c.clean);
                 p.Build(bark, wood);
@@ -985,7 +998,7 @@ namespace Primal.Gameplay
                 slice.a0 = Mathf.Repeat(start + i * half, 360); slice.sweep = half;
                 slice.ends.AddRange(p.ends);
                 slice.Build(bark, wood);
-                slice.Upright = p.Upright; slice.giant = p.giant;
+                slice.Upright = p.Upright; slice.giant = p.giant; slice.species = p.species;
                 float middle = (slice.a0 + half * .5f) * Mathf.Deg2Rad;
                 slice.RestAt(position + p.transform.TransformDirection(new Vector3(Mathf.Cos(middle), 0, Mathf.Sin(middle))) * gap, rotation);
                 slices[i] = slice;
@@ -1004,7 +1017,7 @@ namespace Primal.Gameplay
             TimberPiece Half(float a, float b)
             {
                 var half = Piece("Timber", p.transform, p.Scale, p.r0, p.r1, p.height, p.crownStart, a, b, false);
-                half.a0 = p.a0; half.sweep = p.sweep; half.giant = p.giant;
+                half.a0 = p.a0; half.sweep = p.sweep; half.giant = p.giant; half.species = p.species;
                 foreach (var e in p.ends) if (e.y >= a - .01f && e.y <= b + .01f) half.ends.Add(e);
                 half.ends.Add(end);
                 foreach (var c in p.cutting) { float y = c.Key * TrunkShape.Ring; if (y > a && y < b) half.cutting[c.Key] = c.Value; }

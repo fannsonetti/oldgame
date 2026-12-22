@@ -9,8 +9,8 @@ namespace Primal
     /// </summary>
     public static class EnvironmentModels
     {
-        public static readonly string[] Pine = { "Spruce_A", "Spruce_B", "Spruce_C", "ScotsPine_A", "ScotsPine_B", "ScotsPine_C", "MountainPine_A", "MountainPine_B" };
-        public static readonly string[] Broadleaf = { "Oak_A", "Oak_B", "Oak_C", "Birch_A", "Birch_B", "Birch_C", "Willow_A", "Willow_B", "Palm_A", "Palm_B" };
+        public static readonly string[] Pine = { "Spruce_01", "Spruce_01", "Spruce_01", "Pine_01", "Pine_01", "Pine_01", "MountainPine_A", "MountainPine_B" };
+        public static readonly string[] Broadleaf = { "Oak_01", "Oak_01", "Beech_01", "Birch_01", "Birch_01", "Birch_01", "Willow_A", "Willow_B", "Palm_A", "Palm_B" };
         public static readonly string[] Tall = { "Cypress_A", "Cypress_B", "Emergent_A", "Emergent_B", "Emergent_C" };
         public static readonly string[] Acacia = { "Acacia_A", "Acacia_B", "Acacia_C", "Baobab_A", "Baobab_B" };
         public static readonly string[] Dead = { "DeadTree_A", "DeadTree_B", "DeadTree_C", "CharredTree_A", "CharredTree_B" };
@@ -32,7 +32,8 @@ namespace Primal
 
         public static GameObject Load(string model) => Resources.Load<GameObject>("Vegetation/Environment/Prefabs/" + model);
 
-        // slot ranges of the tables above
+        // slot ranges of the tables above. The modelled species stand at life size, one model filling all of a species' slots;
+        // the oaks' third slot is a beech, which grows wherever oaks do
         const int Spruce = 0, Scots = 3, Mountain = 6, Oak = 0, Birch = 3, Willow = 6, Palm = 8, Cypress = 0, Emergent = 2, Baobab = 3, Charred = 3,
             Granite = 0, Large = 5, Sandstone = 8, Limestone = 10, Basalt = 12;
 

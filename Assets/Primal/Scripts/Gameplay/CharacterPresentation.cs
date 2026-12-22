@@ -787,7 +787,7 @@ namespace Primal.Gameplay
                     if (Held == ItemId.Log)
                     {
                         var yard = FindObjectOfType<TimberYard>();
-                        if (yard) heldModel.GetComponent<MeshRenderer>().sharedMaterials = yard.CarryMaterials;
+                        if (yard) heldModel.GetComponent<MeshRenderer>().sharedMaterials = yard.CarryMaterialsFor(CarriedLogData);
                     }
                     if(Held==ItemId.Stone){var shrunk=mesh.vertices;for(int i=0;i<shrunk.Length;i++)shrunk[i]*=.65f;mesh.vertices=shrunk;mesh.RecalculateBounds();} // wider than the hand at world size
                     FitGrip(Held,mesh.bounds);

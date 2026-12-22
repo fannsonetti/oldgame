@@ -20,6 +20,9 @@ namespace Primal.EditorTools
         /// <summary>Switch distances, in multiples of the tree's largest dimension, at a LOD bias of 1 and a 75 degree view
         /// (GameSettings keeps the bias between 0.8 and 1.5).</summary>
         static readonly float[] Distance = { 3, 5.5f, 8.5f };
+        /// <summary>The same for trees of many hundred leaf cards (TreeModelBuilder), ten times as heavy up close.</summary>
+        static readonly float[] DenseDistance = { .6f, 1.6f, 4 };
+        const int DenseCards = 400;
 
         [MenuItem("PRIMAL/World/Build Tree LODs")]
         static void Menu() => Debug.Log(Run());
@@ -74,9 +77,10 @@ namespace Primal.EditorTools
                     r.lightProbeUsage = full[0].lightProbeUsage; r.reflectionProbeUsage = full[0].reflectionProbeUsage;
                     lods[level].renderers = new Renderer[] { r };
                 }
+                var distance = source.Contains("/TreeModels/") ? DenseDistance : Distance;
                 for (int i = 0; i < 4; i++)
                 {
-                    lods[i].screenRelativeTransitionHeight = i < 3 ? 1 / (view * Distance[i]) : 0; // LOD3 never culls: streaming and the far plane do
+                    lods[i].screenRelativeTransitionHeight = i < 3 ? 1 / (view * distance[i]) : 0; // LOD3 never culls: streaming and the far plane do
                     lods[i].fadeTransitionWidth = .1f;
                 }
                 var group = root.AddComponent<LODGroup>();
@@ -179,6 +183,7 @@ namespace Primal.EditorTools
             var all = renderers.Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
             float height = Mathf.Max(all.size.x, all.size.y, all.size.z);
             bool conifer = renderers.Any(r => r.name == "Pine Foliage"); // their limbs show as bare sticks at distance
+            bool dense = AssetDatabase.GetAssetPath(renderers[0].GetComponent<MeshFilter>().sharedMesh).Contains("/TreeModels/");
             var oak = AssetDatabase.LoadAssetAtPath<Material>("Assets/Primal/Resources/Vegetation/Environment/Materials/bark_oak.mat");
             foreach (var r in renderers)
             {
@@ -189,7 +194,7 @@ namespace Primal.EditorTools
                 {
                     var material = r.sharedMaterials[sub]; var tris = mesh.GetTriangles(sub); if (tris.Length == 0) continue;
                     // at the lowest level (and so in the far tier) all dark barks are drawn as one, to merge into one mesh
-                    var drawn = level == 3 && material.name.StartsWith("bark_") && material.name != "bark_birch" ? oak : material;
+                    var drawn = level == 3 && material.name.StartsWith("bark_") && !material.name.StartsWith("bark_birch") && !material.name.StartsWith("bark_beech") ? oak : material;
                     if (!materials.Contains(drawn)) materials.Add(drawn);
                     var into = o.t[materials.IndexOf(drawn)];
                     bool leaves = material.name.Contains("foliage"), bark = material.name.ToLowerInvariant().Contains("bark");
@@ -203,7 +208,7 @@ namespace Primal.EditorTools
                             if (level == 1) Tube(o, into, s, p, shape.rot * Vector3.up, 5, notable ? 7 : 3);
                             else Tube(o, into, s, p, shape.rot * Vector3.up, level == 2 ? 4 : 3, level == 2 ? (notable ? 6 : 3) : (notable ? 3 : 1));
                         var limbs = pieces.Except(trunk).Where(p => p.length > height * (level == 1 ? .09f : .14f)).OrderByDescending(p => p.length * p.radius);
-                        foreach (var p in limbs.Take(level == 1 ? int.MaxValue : level == 2 ? (notable ? 24 : 8) : (notable ? 9 : conifer ? 0 : 2)))
+                        foreach (var p in limbs.Take(level == 1 ? (dense ? 24 : int.MaxValue) : level == 2 ? (notable ? 24 : 8) : (notable ? 9 : conifer ? 0 : 2)))
                             Tube(o, into, s, p, p.axis, level == 1 && p.radius > height * .012f ? 4 : 3, level == 1 ? 2 : level == 2 ? 2 : 1);
                     }
                 }
@@ -231,7 +236,8 @@ namespace Primal.EditorTools
             var points = p.verts.Select(i => s.m.MultiplyPoint3x4(s.v[i])).ToArray();
             var along = points.Select(q => Vector3.Dot(q - p.centre, axis)).ToArray();
             float low = along.Min(), span = Mathf.Max(.001f, along.Max() - low);
-            float uSpan = Mathf.Max(1, Mathf.Round(p.verts.Max(i => s.uv[i].x) - p.verts.Min(i => s.uv[i].x)));
+            float uLow = p.verts.Min(i => s.uv[i].x), uSpan = p.verts.Max(i => s.uv[i].x) - uLow;
+            if (uSpan > .75f) { uLow = 0; uSpan = Mathf.Max(1, Mathf.Round(uSpan)); } // less: half of a sheet with two barks side by side
             var rings = new List<(Vector3 centre, float radius, float v, Color col)>();
             for (int k = 0; k <= segments; k++)
             {
@@ -254,7 +260,7 @@ namespace Primal.EditorTools
                 {
                     float a = k * Mathf.PI * 2 / sides; var d = x * Mathf.Cos(a) + z * Mathf.Sin(a);
                     // an inscribed polygon looks thinner than the round it replaces
-                    o.Add(ring.centre + d * ring.radius * (sides == 3 ? 1.2f : 1.08f), d, new Vector2(k * uSpan / sides, ring.v), ring.col);
+                    o.Add(ring.centre + d * ring.radius * (sides == 3 ? 1.2f : 1.08f), d, new Vector2(uLow + k * uSpan / sides, ring.v), ring.col);
                 }
             for (int r = 0; r + 1 < rings.Count; r++)
                 for (int k = 0; k < sides; k++)
@@ -277,7 +283,9 @@ namespace Primal.EditorTools
             if (cards.Count == 0) return;
             var heart = cards.Aggregate(Vector3.zero, (a, p) => a + p.centre) / cards.Count;
             int keep = level == 1 ? Mathf.CeilToInt(cards.Count * .6f) : level == 2 ? Mathf.Max(Mathf.CeilToInt(cards.Count * .35f), Mathf.Min(cards.Count, 9)) : Mathf.Min(cards.Count, notable ? 64 : 8);
-            float grow = Mathf.Min(level == 1 ? 1.2f : level == 2 ? 1.5f : 2.4f, Mathf.Sqrt(cards.Count / (float)keep));
+            bool dense = cards.Count > DenseCards;
+            if (dense) keep = Mathf.CeilToInt(cards.Count * (level == 1 ? .32f : level == 2 ? .14f : .045f));
+            float grow = Mathf.Min(dense ? 4 : level == 1 ? 1.2f : level == 2 ? 1.5f : 2.4f, Mathf.Sqrt(cards.Count / (float)keep));
             var chosen = new List<Piece>();
             if (cards[0].tris.Count > 18) // conifer boughs and fronds: thinned evenly from foot to top, so no stretch of trunk goes bare
             {

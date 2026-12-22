@@ -39,6 +39,7 @@ Shader "Primal/PS1 Lit"
         _Desaturate ("Greyed out (absent survivor)", Range(0,1)) = 0
         _Cooking ("Meat: vertex alpha picks the cooking column", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        [HideInInspector] _NotchTex ("Notch: end picture on its cut faces", 2D) = "white" {}
     }
     SubShader
     {
@@ -53,6 +54,7 @@ Shader "Primal/PS1 Lit"
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap
             #pragma multi_compile_instancing
             #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local _ PRIMAL_NOTCH
             #pragma target 3.0
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
@@ -145,7 +147,7 @@ Shader "Primal/PS1 Lit"
                 float3 world : TEXCOORD4;
                 float4 sun : TEXCOORD5;     // rgb = directional light * vertex colour (shadowed per pixel), a = fog toward sun
                 SHADOW_COORDS(6)
-                float cook : TEXCOORD7;     // meat atlas column, 0 raw .. 3 burnt
+                float2 cook : TEXCOORD7;    // x = meat atlas column, 0 raw .. 3 burnt; y = 1 with vertex lights (VERTEXLIGHT_ON is the vertex stage's alone)
                 float4 rest : TEXCOORD8;    // rest-space position and flesh part, for bandages
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -164,7 +166,10 @@ Shader "Primal/PS1 Lit"
                 }
                 float4 clip = PS1Snap(mul(UNITY_MATRIX_VP,float4(wpos,1)));
                 o.pos = clip;
-                o.cook = v.color.a * 3;
+                o.cook = float2(v.color.a * 3, 0);
+                #ifdef VERTEXLIGHT_ON
+                o.cook.y = 1;
+                #endif
                 o.rest = _CrackCount > .5 ? float4(v.vertex.xyz, 0) : v.rest; // rocks have no rest channel: carry the position
                 o.world=wpos;
 
@@ -198,9 +203,115 @@ Shader "Primal/PS1 Lit"
                 return o;
             }
 
-            fixed4 frag (v2f i) : SV_Target
+            #ifdef PRIMAL_NOTCH
+            // A felling notch cut out of a standing tree's trunk and root flare without touching its mesh (ResourceField.Notch).
+            // The shape is TrunkShape.Deform's: within the band each point keeps 1 - depth * facing * (1 - |dy| / width) of its
+            // radius, measured here against the trunk's narrowest radius per direction (_NotchIn); the roots are cut out of the band
+            // as far as they reach (_NotchOut). Front faces inside the cut are dropped; the back faces seen through the hole draw the
+            // cut face the eye ray meets first, on the top's end picture, at its own depth.
+            sampler2D _NotchTex;
+            float4 _NotchO; // axis point at the notch height, w = half width of the band (m)
+            float4 _NotchU; // up the trunk, w = depth (share of the radius)
+            float4 _NotchX; // trunk across x, w = 1 / the end picture's width (m)
+            float4 _NotchZ; // trunk across z, w = 1 for a stone axe's cut
+            float4 _NotchT; // toward the struck side, w = farthest reach of the roots (m)
+            float _NotchIn[16], _NotchOut[16]; // per direction round the axis: the trunk's narrowest radius, the roots' reach (m)
+
+            float NotchTable(float th, bool outer)
+            {
+                float b = th * 2.5464791; // 16 / 2 pi
+                float k = floor(b), f = b - k; int a = (int)k % 16, c = (a + 1) % 16;
+                return outer ? lerp(_NotchOut[a], _NotchOut[c], f) : lerp(_NotchIn[a], _NotchIn[c], f);
+            }
+            // f > 0 outside the kept wood; reach < 0 within the roots' outline; dy up the trunk from the notch
+            void NotchAt(float3 p, out float f, out float reach, out float dy, out float3 n)
+            {
+                float3 d = p - _NotchO.xyz; dy = dot(d, _NotchU.xyz);
+                float3 h = d - _NotchU.xyz * dy; float rho = length(h); float3 dir = h / max(rho, 1e-5);
+                float th = atan2(dot(dir, _NotchZ.xyz), dot(dir, _NotchX.xyz)); th += th < 0 ? 6.2831853 : 0;
+                float t = dot(dir, _NotchT.xyz), w = _NotchO.w;
+                float facing = saturate(_NotchZ.w > .5 ? t * .9 + .35 : t * .7 + .45); // a wedge on the struck side, a shallow kerf round the back
+                float inner = NotchTable(th, false), bite = _NotchU.w * facing;
+                f = rho - (1 - bite * saturate(1 - abs(dy) / w)) * inner;
+                reach = rho - NotchTable(th, true);
+                n = normalize(dir - _NotchU.xyz * (sign(dy) * inner * bite / w)); // the cut face's outward normal
+            }
+            bool NotchRemoved(float3 p)
+            {
+                float f, reach, dy; float3 n; NotchAt(p, f, reach, dy, n);
+                return abs(dy) < _NotchO.w && f > 0 && reach < 0;
+            }
+            // the first cut face along the eye ray before the back face at p; false where the ray sees straight through
+            bool NotchCap(float3 p, out float3 hit, out float3 n)
+            {
+                hit = p; n = float3(0, 1, 0);
+                float3 eye = _WorldSpaceCameraPos, ray = p - eye; float far = length(ray); ray /= far;
+                float3 o = eye - _NotchO.xyz, u = _NotchU.xyz; float w = _NotchO.w;
+                float a0 = dot(o, u), a1 = dot(ray, u), ta = -1e6, tb = 1e6;
+                if (abs(a1) > 1e-5) { float t1 = (-w - a0) / a1, t2 = (w - a0) / a1; ta = min(t1, t2); tb = max(t1, t2); }
+                else if (abs(a0) >= w) return false;
+                float3 h0 = o - u * a0, hd = ray - u * a1; float A = dot(hd, hd), B = 2 * dot(h0, hd), C = dot(h0, h0) - _NotchT.w * _NotchT.w;
+                float disc = B * B - 4 * A * C; if (disc <= 0 || A < 1e-8) return false;
+                float sq = sqrt(disc), tc1 = (-B - sq) / (2 * A), tc2 = (-B + sq) / (2 * A);
+                float lo = max(max(ta, tc1), 0), hi = min(min(tb, tc2), far + 1e-3); if (lo >= hi) return false;
+                float f, reach, dy, prev = lo;
+                for (int k = 0; k <= 20; k++)
+                {
+                    float t = lerp(lo, hi, k / 20.0); NotchAt(eye + ray * t, f, reach, dy, n);
+                    if (abs(dy) < w && f <= 0) // into the kept wood: close in on its face
+                    {
+                        float a = prev, b = t;
+                        for (int j = 0; j < 6; j++) { float m = (a + b) * .5; NotchAt(eye + ray * m, f, reach, dy, n); if (f <= 0) b = m; else a = m; }
+                        hit = eye + ray * b; NotchAt(hit, f, reach, dy, n); return true;
+                    }
+                    prev = t;
+                }
+                // out of the band through its top or bottom, still within the roots: the root's cut face
+                if (tb <= hi + 1e-4 && tb < far)
+                {
+                    NotchAt(eye + ray * tb, f, reach, dy, n);
+                    if (reach < 0) { hit = eye + ray * tb; n = u * -sign(a1); return true; }
+                }
+                return false;
+            }
+            fixed4 NotchFace(v2f i, float3 p, float3 n)
+            {
+                float3 d = p - _NotchO.xyz;
+                float2 uv = float2(dot(d, _NotchX.xyz), dot(d, _NotchZ.xyz)) * _NotchX.w + .5; // TrunkShape.EndUv: straight down the trunk
+                float3 tex = tex2D(_NotchTex, uv).rgb;
+                float3 sky = UNITY_LIGHTMODEL_AMBIENT.rgb;
+                float3 lit = lerp(sky, lerp(_PS1_AmbientGround.rgb, sky, n.y * .5 + .5), _PS1_AmbientGround.a);
+                for (int k = 0; k < 4 * i.cook.y; k++) // the fire and lamps, as the vertices take them (vert)
+                {
+                    float3 toL = float3(unity_4LightPosX0[k], unity_4LightPosY0[k], unity_4LightPosZ0[k]) - p;
+                    float d2 = max(dot(toL, toL), 1e-4), r2 = 25.0 / max(unity_4LightAtten0[k], 1e-4), fade = saturate(1 - d2 / r2);
+                    lit += unity_LightColor[k].rgb * fade * fade / (1 + d2 * 3.0 / r2) * saturate(dot(n, toL * rsqrt(d2)) * 0.8 + 0.2);
+                }
+                float3 sun = _LightColor0.rgb * saturate(dot(n, _WorldSpaceLightPos0.xyz)) * PrimalCloudShadow(p) * SHADOW_ATTENUATION(i);
+                float3 col = tex * (lit + sun) * _Color.rgb;
+                col = lerp(col, dot(col, float3(.299, .587, .114)).xxx, _Desaturate);
+                col = lerp(lerp(_PS1_FogColor.rgb, _PS1_SunFog.rgb, i.sun.a), col, i.light.a);
+                float2 pixel = i.screen.xy / i.screen.w * _ScreenParams.xy;
+                return fixed4(PS1Quantize(col, pixel), 1);
+            }
+            #define PS1_FRAG_ARGS v2f i, float face : VFACE, out float depthOut : SV_Depth
+            #else
+            #define PS1_FRAG_ARGS v2f i
+            #endif
+
+            fixed4 frag (PS1_FRAG_ARGS) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #ifdef PRIMAL_NOTCH
+                depthOut = i.pos.z;
+                if (face > 0) { if (NotchRemoved(i.world)) discard; }
+                else
+                {
+                    float3 hit, n; if (!NotchCap(i.world, hit, n)) discard;
+                    float4 at = mul(UNITY_MATRIX_VP, float4(hit, 1)); depthOut = at.z / at.w;
+                    return NotchFace(i, hit, n);
+                }
+                #endif
                 clip(dot(float4(i.world, 1), _RevealPlane));
                 float2 uv = lerp(i.uv, i.uvAffine.xy / i.uvAffine.z, _PS1_Affine*(1-_ActorDetail));
                 if (_Cloth < .5 && _HideHead + _HideFeet > 0)
@@ -212,8 +323,8 @@ Shader "Primal/PS1 Lit"
                 if (_Cooking > .5)
                 {
                     // raw, partly cooked, cooked and burnt sit side by side, a quarter of the atlas apart
-                    float from = floor(i.cook);
-                    tex = lerp(tex2D(_MainTex, uv + float2(from * .25, 0)), tex2D(_MainTex, uv + float2(min(from + 1, 3) * .25, 0)), i.cook - from);
+                    float from = floor(i.cook.x);
+                    tex = lerp(tex2D(_MainTex, uv + float2(from * .25, 0)), tex2D(_MainTex, uv + float2(min(from + 1, 3) * .25, 0)), i.cook.x - from);
                 }
                 if (_IndexedAppearance > .5)
                 {

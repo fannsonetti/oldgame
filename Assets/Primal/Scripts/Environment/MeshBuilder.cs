@@ -107,6 +107,24 @@ namespace Primal
             return m;
         }
 
+        /// <summary>One mesh with a submesh for each part, in order, even an empty one, so the materials always line up with them
+        /// (Mesh.CombineMeshes leaves an empty mesh out and shifts the parts after it onto the wrong material).</summary>
+        public static Mesh Join(string name, params MeshBuilder[] parts)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>();
+            foreach (var p in parts) { v.AddRange(p.v); n.AddRange(p.n); uv.AddRange(p.uv); c.AddRange(p.c); }
+            var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetColors(c); m.subMeshCount = parts.Length;
+            int start = 0;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var t = new List<int>(parts[i].t.Count); foreach (int k in parts[i].t) t.Add(k + start);
+                m.SetTriangles(t, i); start += parts[i].v.Count;
+            }
+            m.RecalculateBounds();
+            return m;
+        }
+
         // Mesh colours are not colour-space converted by Unity, so convert here and author in sRGB.
         static Color Lin(Color col) => QualitySettings.activeColorSpace == ColorSpace.Linear
             ? new Color(Mathf.GammaToLinearSpace(col.r), Mathf.GammaToLinearSpace(col.g), Mathf.GammaToLinearSpace(col.b), col.a)
