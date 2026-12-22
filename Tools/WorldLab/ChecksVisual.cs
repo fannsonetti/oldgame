@@ -31,7 +31,8 @@ static class ChecksVisual
                 {
                     double x = at.x + a * 4, z = at.z + b * 4; var f = p.Surface.Fold(x, z); x = f.x; z = f.z; double bed = g.Height(x, z, out double water);
                     double ex = g.Height(x + 2, z, out _) - g.Height(x - 2, z, out _), ez = g.Height(x, z + 2, out _) - g.Height(x, z - 2, out _); var c = Palette.Place(g, x, z, bed, water, Math.Sqrt(ex * ex + ez * ez) / 4);
-                    ground += c; count++; if (bed >= 0) land++; else if (g.Frozen(x, z, water) > 0) under++; if (c.r > .7f && c.r - c.b > .2f) sand++; if (c.b > .84f) white++;
+                    // snow over sandstone reaches .22 more red than blue at this brightness, sand of any kind .27
+                    ground += c; count++; if (bed >= 0) land++; else if (g.Frozen(x, z, water) > 0) under++; if (c.r > .7f && c.r - c.b > .23f) sand++; if (c.b > .84f) white++;
                     int here = p.Index(x, z); for (int k = 0; k < 9; k++) { int j = p.Step(here, k % 3 - 1, k / 3 - 1); sandy |= p.coast[j] == (byte)Coast.Sand || p.region[j] == Biomes.Sand || p.region[j] == Biomes.Desert || p.region[j] == Biomes.Savanna || p.region[j] == Biomes.SaltFlat || p.rock[j] == (byte)Rock.Limestone; frozen |= p.cover[j] != 0 || p.region[j] == Biomes.Snow || p.ice[j] != 0 || p.coast[j] == (byte)Coast.Ice; }
                 }
             ground /= count; if (sand > 0 && !sandy) falseSand++; if (white > 0 && !frozen) falseWhite++;

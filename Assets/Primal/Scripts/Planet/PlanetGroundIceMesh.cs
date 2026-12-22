@@ -66,6 +66,8 @@ namespace Primal.Planet
                     {
                         // where a stream runs out under the sea's ice the two sheets are joined; anywhere else the fresh one ends on its bank
                         bool mouth = false, dry = false; foreach (var c in corners) if (!c.fresh) { float h = c.ground + c.at.y; mouth |= h < 0; dry |= h >= Washed; } mixed = !mouth || dry;
+                        // there every corner keeps the height it has in the squares beside this one
+                        if (!mixed) for (int k = 0; k < 4; k++) { int w = corners[k].k, h = w / n * 4 * Samples + w % n * 4; if (float.IsNaN(tile.Water[w])) { float y = Stand(x0 + w % n * 4, z0 + w / n * 4, tile.Ice[w], tile.Heights[h]); corners[k] = (new Vector3(corners[k].at.x, y, corners[k].at.z), tile.Ice[w], tile.Heights[h] - y, false, w); } }
                     }
                     else mixed |= corners[0].fresh == sea;
                     if (!any || !over || mixed) continue;
@@ -73,7 +75,8 @@ namespace Primal.Planet
                     for (int k = 0; k < 4; k++)
                     {
                         var a = corners[k]; var b = corners[(k + 1) & 3]; if (a.ice > 0) cut.Add((a.at, false, a.k));
-                        if (a.ice > 0 == b.ice > 0) continue; var iced = a.ice > 0 ? a : b; var rim = Vector3.Lerp(a.at, b.at, a.ice / (a.ice - b.ice)); if (sea) rim.y = iced.at.y; cut.Add((rim, true, iced.k)); // a shelf ends in a wall
+                        if (a.ice > 0 == b.ice > 0) continue; var iced = a.ice > 0 ? a : b; if (own && b.ice > 0) (a, b) = (b, a); var rim = Vector3.Lerp(a.at, b.at, a.ice / (a.ice - b.ice)); // from the iced end, so that the square across finds the same point to the bit
+                        if (sea) rim.y = iced.at.y; cut.Add((rim, true, iced.k)); // a shelf ends in a wall
                     }
                     int first = points.Count; foreach (var c in cut) points.Add(c.at); for (int k = 2; k < cut.Count; k++) { faces.Add(first); faces.Add(first + k - 1); faces.Add(first + k); }
                     if (own)
@@ -93,7 +96,8 @@ namespace Primal.Planet
         /// <summary>A side below an edge of the sheet, given in the order of the face it belongs to. At sea it goes down into the water.</summary>
         static void Wall(IceSheet sheet, Vector3 a, Vector3 b, bool sea, bool own, float shelf)
         {
-            Vector3 under = a + Vector3.down * Lip, beside = b + Vector3.down * Lip; if (sea) under.y = beside.y = Freeboard - Lip; var points = sheet.Points; var faces = sheet.Faces;
+            float deep = own ? Lip + Mathf.Abs(a.y - b.y) / 2 : Lip; // an edge runs straight over the bend of a fall, at most this much above it
+            Vector3 under = a + Vector3.down * deep, beside = b + Vector3.down * deep; if (sea) under.y = beside.y = Freeboard - Lip; var points = sheet.Points; var faces = sheet.Faces;
             int at = points.Count; points.Add(a); points.Add(b); points.Add(under); points.Add(beside); sheet.Lips.Add(at);
             faces.Add(at); faces.Add(at + 2); faces.Add(at + 1); faces.Add(at + 1); faces.Add(at + 2); faces.Add(at + 3);
             if (own) { var side = Vector3.Cross(under - a, b - a).normalized; for (int q = 0; q < 4; q++) { sheet.Normals.Add(side); sheet.Shelf.Add(shelf); } }
