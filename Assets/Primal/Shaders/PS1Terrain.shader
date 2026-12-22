@@ -100,7 +100,9 @@ Shader "Primal/PS1 Terrain"
                 bed *= lerp(1.05, .68, saturate(depth / 1.8)); // light fails with depth
                 float rim = depth + (fine - .5) * .16 + (grit - .5) * .05;
                 col *= lerp(1, .74, smoothstep(-.4, -.12, rim)); // damp bank
-                return lerp(col, bed, smoothstep(-.14, .02, rim));
+                // Where a river comes down to the sea its bed gives way to the sea's own floor; elsewhere they would meet in a straight line.
+                float inland = _PrimalBeds > 0 ? smoothstep(.02, .4, depth + world.y + 36) : 1;
+                return lerp(col, bed, smoothstep(-.14, .02, rim) * inland);
             }
 
             v2f vert (appdata v)
