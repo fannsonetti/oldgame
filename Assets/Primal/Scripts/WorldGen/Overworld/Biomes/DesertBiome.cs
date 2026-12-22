@@ -7,8 +7,8 @@ namespace Primal.WorldGen
     {
         /// <summary>Cactus country: stony ground and gravel. Sand carries little, and salt nothing.</summary>
         static float Stony(Spot s) => s.paint == Biomes.SaltFlat ? 0 : (s.paint == Biomes.Desert ? .25f : .9f) + 2 * s.stone;
-        /// <summary>1 in general, more along the floors of dry valleys, where the rare rain gathers; nothing on salt.</summary>
-        static float Wash(Spot s, float more) => s.paint == Biomes.SaltFlat ? 0 : 1 + (s.landform == Landform.Valley || s.landform == Landform.Ravine ? more * (1 - Spot.Ramp(10, 22, s.steep)) : 0);
+        /// <summary>1 in general, more along the floors of dry valleys, where the rare rain gathers, but not in an oasis; nothing on salt.</summary>
+        static float Wash(Spot s, float more) => s.paint == Biomes.SaltFlat ? 0 : 1 + (s.landform == Landform.Valley || s.landform == Landform.Ravine ? more * s.open * (1 - s.bank) * (1 - Spot.Ramp(10, 22, s.steep)) : 0);
         /// <summary>Level ground, where springs and slow water make an oasis; a gully keeps its thorns.</summary>
         static float Level(Spot s) => 1 - .9f * Spot.Ramp(10, 22, s.steep);
 
@@ -21,7 +21,7 @@ namespace Primal.WorldGen
             suits = c => { double damp = .14 * c.wetness; return Math.Min(4 * damp, 4 * Math.Max(0, c.moisture - .3)) + 2 * Math.Max(-.15, Math.Min(.1, .25 - (c.moisture - damp))) + (c.rock == Rock.Sandstone ? .2 * (1 - GridTools.Smooth(6, 14, c.slope)) : 0); },
             // Sand gathers on gentle ground; hard rock, steeper slopes and cooler land keep bare soil and gravel; level hollows dry to salt.
             paint = c => c.landform == Landform.Basin && c.slope < 3 && c.fresh > 40 ? (byte)Biomes.SaltFlat
-                : c.temperature < .52 || c.slope > 20 || c.wander + (c.rock == Rock.Sandstone ? -.3 : c.rock == Rock.Sediment ? -.15 : .1) > .6 ? (byte)Biomes.DrySoil : (byte)Biomes.Desert,
+                : c.temperature < .52 || c.slope > 20 || c.wander + (c.rock == Rock.Sandstone ? -.3 : c.rock == Rock.Sediment ? -.1 : .2) > .35 ? (byte)Biomes.DrySoil : (byte)Biomes.Desert,
 
             closed = .7, clearing = 1, grove = 60, corridor = .9, moistEnough = .12, tooDry = .02, // an oasis is a stream or lake with its trees
 
