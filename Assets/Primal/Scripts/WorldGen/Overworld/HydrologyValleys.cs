@@ -77,9 +77,9 @@ namespace Primal.WorldGen
                 int seed = GenNoise.Stream(p.Seed, Plains); var was = (int[])ground.Clone();
                 for (int k = 0; k < land; k++)
                 {
-                    int i = order[k]; if (p.river[i] == 0 && !wash[i]) continue; double grade = Grade(i), level = 1 - Smooth(.012, .07, grade), w = p.river[i];
+                    int i = order[k]; if (p.river[i] == 0 && !wash[i]) continue; double grade = Grade(i), level = 1 - Smooth(.012, .07, grade), w = 1 + .55 * p.river[i]; // more than this and rivers undermine the ranges they pass
                     double floor = wash[i] ? 3 : w / 2 + 3 + level * w * Math.Max(.6, 2.6 + 2.4 * Noise(seed, i, 260, 2)), reach = wash[i] ? 40 : 40 + 3.4 * w; int r = Math.Min(14, (int)((floor + reach) / Cell) + 1), rise = Metre * 3 / 10;
-                    bool plain = level > .5 && w >= 6 && p.water[i] != Dry;
+                    bool plain = level > .5 && p.river[i] >= 8 && p.water[i] != Dry;
                     for (int dz = -r; dz <= r; dz++)
                         for (int dx = -r; dx <= r; dx++)
                         {
@@ -88,9 +88,14 @@ namespace Primal.WorldGen
                             var form = (Landform)p.landform[j]; if (form == Landform.Delta || form == Landform.Floodplain || was[j] > to + 40 * Metre) continue;
                             if (plain && x <= 0 && ground[j] < bed[i] + 2 * Metre) p.landform[j] = (byte)Landform.Floodplain;
                             else if (x <= 16 && grade > .1 && was[j] - bed[i] > 3 * Metre) p.landform[j] = (byte)Landform.Ravine;
-                            else if (x <= (w < 5 ? 10 : 24) && form != Landform.Ravine && (d < Cell || was[j] - bed[i] < 12 * Metre)) p.landform[j] = (byte)Landform.Valley;
+                            else if (x <= (p.river[i] < 6 ? 10 : 24) && form != Landform.Ravine && (d < Cell || was[j] - bed[i] < 12 * Metre)) p.landform[j] = (byte)Landform.Valley;
                         }
                 }
+                // Shores slope gently into a lake for some way instead of standing round it like the wall of a pit.
+                for (int i = 0; i < cells; i++) if (Land(i) && p.IsLake(i)) for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++)
+                        {
+                            double d = Math.Sqrt(dx * dx + dz * dz) - 1; int j = p.Step(i, dx, dz); if (d > 3.2 || !Land(j) || p.water[j] != Dry) continue; d = Math.Max(0, d); ground[j] = Math.Min(ground[j], p.water[i] + (int)((.5 + .9 * d + 1.3 * d * d) * Metre));
+                        }
                 for (int i = 0; i < cells; i++) if (Land(i) && (p.IsLake(i) || hollow[i] && p.landform[i] <= (byte)Landform.Rolling)) p.landform[i] = (byte)Landform.Basin;
             }
 
@@ -185,7 +190,7 @@ namespace Primal.WorldGen
                     {
                         if (!Land(i)) continue; if (fresh[i]) { wet[i] = 1; continue; }
                         double above = Math.Max(0, p.height[i] - drain[i]) / (double)Metre, away = far == null ? 1e6 : far[i] * Unit * Cell, slope = p.Slope(i) / 45, low = 1 / (1 + above * above / 9);
-                        double soak = low * (.22 + .78 / (1 + away * away / 14000)), gather = area[i] / (area[i] + 14.0) * .75 / (1 + 60 * slope * slope), marsh = p.landform[i] == (byte)Landform.Delta ? .85 : 0;
+                        double soak = low * (.22 + .78 / (1 + away * away / 9000)), gather = area[i] / (area[i] + 14.0) * .66 / (1 + 60 * slope * slope), marsh = p.landform[i] == (byte)Landform.Delta ? .85 : 0;
                         wet[i] = Math.Max(marsh, (1 - (1 - soak) * (1 - gather)) * (.45 + .55 * Smooth(20, 150, p.rain[i])));
                     }
                 });

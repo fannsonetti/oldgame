@@ -12,7 +12,7 @@ namespace Primal.WorldGen
     /// </summary>
     static partial class HydrologyStage
     {
-        const int Wander = 1200, Uneven = 1201, Keep = 1202, Ponds = 1203, Falls = 1204, Plains = 1205, Mouths = 1206, Swamps = 1209; // 1207 and 1208 are PlanetGroundRivers'
+        const int Wander = 1200, Uneven = 1201, Keep = 1202, Ponds = 1203, Falls = 1204, Plains = 1205, Mouths = 1206, Swamps = 1209; // 1207, 1208 and 1210 are PlanetGroundRivers'
         const short Dry = WorldPlan.Dry;
         const int Metre = WorldPlan.Steps, Cell = WorldPlan.Cell;
         /// <summary>Lowest river surface, a little over the sea, so a river mouth stays above its bed.</summary>
@@ -24,7 +24,7 @@ namespace Primal.WorldGen
 
         public static void Run(WorldPlan p, CancellationToken cancel)
         {
-            var w = new Work(p); w.Slopes(cancel); w.DigPonds();
+            var w = new Work(p); w.Slopes(cancel); w.Draw(); w.DigPonds();
             for (int pass = 0; ; pass++) { cancel.ThrowIfCancellationRequested(); w.Flood(); if (!w.Basins(pass >= 9)) break; }
             w.Downhill(); w.Gather(cancel); w.Surfaces(); w.Deltas(); cancel.ThrowIfCancellationRequested();
             w.Valleys(); w.Pools(); w.Banks(); w.Slump(); w.Finish(); cancel.ThrowIfCancellationRequested(); w.Wet(cancel);
@@ -40,12 +40,14 @@ namespace Primal.WorldGen
             readonly int[] level, order, rank;
             /// <summary>Cells that drain through each one, whatever the rain; surfaces of streams and beds of dry channels.</summary>
             readonly int[] area, bed;
+            /// <summary>Flow where a cell's water comes to the sea, and what its own flow counts for (<see cref="Weigh"/>).</summary>
+            readonly int[] mouth, weight;
             readonly bool[] wash, dug, hollow;
 
             public Work(WorldPlan p)
             {
                 this.p = p; cells = p.Cells; density = p.Settings.rivers; ground = new int[cells]; route = new int[cells]; level = new int[cells]; order = new int[cells]; rank = new int[cells];
-                area = new int[cells]; bed = new int[cells]; wash = new bool[cells]; dug = new bool[cells]; hollow = new bool[cells];
+                area = new int[cells]; bed = new int[cells]; mouth = new int[cells]; weight = new int[cells]; wash = new bool[cells]; dug = new bool[cells]; hollow = new bool[cells];
                 p.down = new int[cells]; p.flow = new int[cells]; p.water = new short[cells]; p.river = new byte[cells]; for (int i = 0; i < cells; i++) p.water[i] = Dry;
             }
 
@@ -59,8 +61,22 @@ namespace Primal.WorldGen
                 int seed = GenNoise.Stream(p.Seed, Wander);
                 Rows(p.Rows, cancel, row =>
                 {
-                    for (int i = row * p.N; i < (row + 1) * p.N; i++) if (Land(i)) { ground[i] = p.height[i]; route[i] = Math.Max(0, ground[i] + (int)Math.Floor(1.5 * Metre * Noise(seed, i, 150, 2))); }
+                    for (int i = row * p.N; i < (row + 1) * p.N; i++) if (Land(i)) { ground[i] = p.height[i]; route[i] = Math.Max(0, ground[i] + (int)Math.Floor(2.2 * Metre * Noise(seed, i, 150, 3))); }
                 });
+            }
+
+            /// <summary>Larger streams draw the land round them down a little, as water sees it, so that on gentle ground small ones turn to them instead of running to the sea side by side.</summary>
+            public void Draw()
+            {
+                if (density == 0) return; Flood(); var dip = new int[cells];
+                for (int k = land - 1; k >= 0; k--) { int i = order[k], d = p.down[i]; area[i]++; if (Land(d)) area[d] += area[i]; }
+                for (int k = 0; k < land; k++)
+                {
+                    int i = order[k]; if (area[i] < 120) continue; double size = Math.Sqrt(area[i]), deep = Math.Min(3.5, size * .12) * Metre, far = Math.Min(10, 4 + size / 6); int r = (int)far;
+                    for (int dz = -r; dz <= r; dz++)
+                        for (int dx = -r; dx <= r; dx++) { double d = Math.Sqrt(dx * dx + dz * dz); if (d >= far) continue; int j = p.Step(i, dx, dz); dip[j] = Math.Max(dip[j], (int)(deep * (1 - d / far))); }
+                }
+                for (int i = 0; i < cells; i++) route[i] = Math.Max(0, route[i] - dip[i]);
             }
 
             /// <summary>Hollows for ponds and small lakes on level ground where it rains. The flood then fills them to their own rims, so each has one level and an outlet.</summary>
@@ -81,7 +97,7 @@ namespace Primal.WorldGen
                     for (int dz = -far; dz <= far; dz++)
                         for (int dx = -far; dx <= far; dx++)
                         {
-                            int j = p.Step(i, dx, dz); double q = Math.Sqrt(dx * dx + dz * dz) / (r * (.8 + .3 * Noise(seed, j, 60, 2))); if (q >= 1) continue;
+                            int j = p.Step(i, dx, dz); double q = Math.Sqrt(dx * dx + dz * dz) / (r * (.72 + .85 * Noise(seed, j, 75, 2))); if (q >= 1) continue;
                             int to = Math.Max(0, low - (int)((.7 + .55 * r) * Metre * (1 - q * q)) - Metre / 4); route[j] = Math.Min(route[j], to); ground[j] = Math.Min(ground[j], to); dug[j] = true;
                         }
                 }
@@ -145,7 +161,7 @@ namespace Primal.WorldGen
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             int j = p.Step(i, dx, dz); if (level[j] >= level[i]) continue; // lower means earlier in the order
-                            double fall = (level[i] - level[j]) * (dx != 0 && dz != 0 ? .70710678118654757 : 1) * (.7 + .6 * GenNoise.Unit(seed, i, j)); if (fall > best) { best = fall; p.down[i] = j; }
+                            double fall = (level[i] - level[j]) * (dx != 0 && dz != 0 ? .70710678118654757 : 1) * (.55 + .9 * GenNoise.Unit(seed, i, j)); if (fall > best) { best = fall; p.down[i] = j; }
                         }
                 }
             }
@@ -163,21 +179,30 @@ namespace Primal.WorldGen
                 {
                     cancel.ThrowIfCancellationRequested(); for (int k = 0; k < land; k++) { p.flow[order[k]] = runoff[order[k]]; area[order[k]] = 1; }
                     for (int k = land - 1; k >= 0; k--) { int i = order[k], d = p.down[i]; if (Land(d)) { p.flow[d] += p.flow[i]; area[d] += area[i]; } }
-                    if (density > 0 && land > 0) enough = Enough(all / land / Ordinary);
+                    Weigh(all / land * 400); if (density > 0 && land > 0) enough = Enough(all / land / Ordinary);
                     stream = Marked(enough); if (pass < 3) Capture(stream);
                 }
                 for (int i = 0; i < cells; i++)
                 {
-                    if (stream[i]) p.river[i] = (byte)Math.Min(36, 2.6 + 9 * Math.Sqrt(p.flow[i] / (double)Ordinary * Cell * Cell / 1e6));
+                    if (stream[i]) p.river[i] = (byte)Wide(p.flow[i] / (double)Ordinary * Cell * Cell / 1e6);
                     else wash[i] = Land(i) && !p.IsLake(i) && !Ice(i) && area[i] * 90L >= enough && p.flow[i] < area[i] * 45L; // dry country: water only after rain
                 }
+            }
+
+            /// <summary>Metres across, by the km² of ordinary rain gathered: 4 m for a brook, 10 m and deep enough to swim from about a seventh of a km².</summary>
+            static double Wide(double km) => Math.Min(36, 2 + 9 * Math.Sqrt(km) + 30 * km);
+
+            /// <summary>What a cell's flow counts for when streams are chosen: more in a large river's basin, so that it has tributaries, and less in a small one that runs straight to the sea.</summary>
+            void Weigh(double usual)
+            {
+                for (int k = 0; k < land; k++) { int i = order[k], d = p.down[i]; mouth[i] = Land(d) ? mouth[d] : p.flow[i]; weight[i] = (int)(p.flow[i] * Math.Max(.4, Math.Min(3, mouth[i] / usual))); }
             }
 
             /// <summary>The flow from which water runs all year, chosen so that the wanted length of stream comes out on any land: about 3 km for a km² at 50, less on a dry planet.</summary>
             int Enough(double climate)
             {
                 double share = .064 * density / 50 * Math.Min(1.15, Math.Max(.2, climate)); var many = new int[4097]; const int bin = Ordinary / 2; int left = (int)(share * land), least = 5 * Ordinary;
-                for (int k = 0; k < land; k++) if (!p.IsLake(order[k])) many[Math.Min(4096, p.flow[order[k]] / bin)]++;
+                for (int k = 0; k < land; k++) if (!p.IsLake(order[k])) many[Math.Min(4096, weight[order[k]] / bin)]++;
                 for (int b = 4096; b > 0; b--) if ((left -= many[b]) <= 0) return Math.Max(least, b * bin);
                 return least;
             }
@@ -188,7 +213,7 @@ namespace Primal.WorldGen
                 var stream = new bool[cells]; var reach = new int[cells]; var main = new int[cells]; var whole = new int[cells]; for (int i = 0; i < cells; i++) main[i] = -1;
                 for (int k = land - 1; k >= 0; k--) // upstream first: how far back each stream goes; a lake feeds one of any length
                 {
-                    int i = order[k], d = p.down[i]; if (p.IsLake(i)) reach[i] = Shortest; else if (stream[i] = p.flow[i] >= enough && !Ice(i)) reach[i]++; else continue;
+                    int i = order[k], d = p.down[i]; if (p.IsLake(i)) reach[i] = Shortest; else if (stream[i] = weight[i] >= enough && !Ice(i)) reach[i]++; else continue;
                     if (reach[i] > reach[d]) { reach[d] = reach[i]; main[d] = i; }
                 }
                 for (int k = 0; k < land; k++)
