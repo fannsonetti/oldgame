@@ -2,41 +2,52 @@ using System;
 
 namespace Primal.WorldGen
 {
-    /// <summary>High ground above the woods: short meadows between crags, scree under the cliffs, and dwarf pines at the treeline.</summary>
+    /// <summary>High ground above the woods: flowering meadows on the shelves, bare crags with scree at their feet, and dwarf pines that end at a treeline.</summary>
     static class AlpineBiome
     {
         public static BiomeProfile Make() => new BiomeProfile
         {
             name = "Alpine", paints = new[] { (byte)Biomes.AlpineMeadow, (byte)Biomes.MountainRock, (byte)Biomes.Limestone },
-            tempMin = .1, tempMax = .44, lowest = 62, weight = 1.03, wander = .1,
-            suits = c => (c.landform == Landform.Ridge || c.landform == Landform.Mountain ? .06 : 0) + (c.metres > 110 ? .12 : 0) - (c.landform == Landform.Valley ? .08 : 0),
-            // Crests and steep faces are bare; the shelves between them carry grass.
-            paint = c => c.slope > 27 || c.landform == Landform.Ridge && c.slope > 15 || c.temperature < .15 || c.metres > 130 && c.slope > 16 ? c.rock == Rock.Limestone ? (byte)Biomes.Limestone : (byte)Biomes.MountainRock : (byte)Biomes.AlpineMeadow,
+            tempMin = .1, tempMax = .44, lowest = 58, weight = 1.03, wander = .1,
+            // Height stands in for cold: a tall mountain in a mild country is alpine too, a hot one only on its crags.
+            suits = c => (c.landform == Landform.Ridge || c.landform == Landform.Mountain ? .06 : 0) + .5 * GridTools.Smooth(72, 118, c.metres) - (c.landform == Landform.Valley ? .08 : 0),
+            // Steep faces, crests and the highest and coldest ground are bare, and so are fields of scree here and there; the gentle shelves carry the meadows.
+            paint = c => c.slope > 23 || c.landform == Landform.Ridge && c.slope > 12 || c.temperature < .15 || c.metres > 125 && c.slope > 11 || c.wander > .45 && c.slope > 13 ? c.rock == Rock.Limestone ? (byte)Biomes.Limestone : (byte)Biomes.MountainRock : (byte)Biomes.AlpineMeadow,
 
-            closed = .75, clearing = .72, grove = 80, corridor = .2, warmEnough = .33, tooCold = .19, lowEnough = 75, tooHigh = 135,
+            closed = .7, clearing = .7, grove = 60, corridor = .15, warmEnough = .33, tooCold = .19, lowEnough = 78, tooHigh = 128,
 
-            cliffFrom = 28, cliffTo = 38,
+            cliffFrom = 25, cliffTo = 35,
             skins = new[]
             {
-                new Skin(Skin.Bedrock, .85f, s => Math.Max(s.stone, Spot.Ramp(17, 30, s.steep) * (.5f + .5f * s.patch))),
+                new Skin(Biomes.AlpineMeadow, .7f, s => s.scrub * (1 - s.stone) * (1 - Spot.Ramp(14, 26, s.steep)) * Spot.Ramp(.12f, .2f, s.temperature)), // turf in the pockets of the bare ground
+                new Skin(Skin.Bedrock, .85f, s => Math.Max(s.stone, Spot.Ramp(15, 27, s.steep) * (.5f + .5f * s.patch))),
+                new Skin(Biomes.Cliff, .5f, s => Bare(s) * Spot.Ramp(.5f, .8f, s.patch)), // dark weathered stone, so that no slope is one colour
                 new Skin(Biomes.Riverbed, .4f, s => s.bank * s.bank * s.patch),
-                new Skin(Biomes.Tundra, .55f, s => Spot.Ramp(.45f, .75f, s.broad)),
-                new Skin(Biomes.DrySoil, .3f, s => s.soil),
+                new Skin(Biomes.Tundra, .5f, s => Spot.Ramp(.5f, .8f, s.broad)),
+                new Skin(Biomes.DrySoil, .2f, s => s.soil * (1 - Bare(s))),
             },
-            grassInterior = .08f, grassEdge = .14f, grassOpen = .17f, grassHeight = .7f,
+            grassInterior = .1f, grassEdge = .16f, grassOpen = .2f, grassHeight = .6f, grassTint = new UnityEngine.Color(.41f, .48f, .27f), // turf stays green where it grows between stones
 
             plants = new[]
             {
-                new Plant("MountainPine", 1.3f, .7f, .03f) { min = .55f, max = 1.15f, steepest = 42 }, new Plant("Spruce", .4f, .2f, 0) { min = .5f, max = .95f, where = s => s.stand },
-                new Plant("DeadTree", .03f, .05f, .008f) { min = .5f, max = .8f },
-                new Plant("Bush_Mound", .05f, .12f, .05f) { min = .5f, max = .8f, clump = .7f, where = s => .3f + .7f * s.stand }, new Plant("Berry_Blue", .04f, .08f, .03f) { min = .5f, max = .8f, clump = .7f, where = s => s.stand },
-                new Plant("Harebell", 0, .2f, .5f) { clump = .95f, span = 34 }, new Plant("Daisy", 0, .1f, .35f) { clump = .95f, span = 40 }, new Plant("Buttercup", 0, 0, .1f) { bank = .4f, clump = .9f },
-                new Plant("Sedge", 0, .05f, .12f) { bank = .6f, shallows = .3f, min = .6f, max = 1, clump = .6f }, new Plant("Fern_Small", .15f, .1f, 0) { clump = .6f },
-                new Plant("MedicinalHerb", .02f, .03f, .035f),
-                new Plant("Bedrock", .15f, .2f, .26f) { min = .25f, max = 3, skew = 2.1f, where = s => .3f + 2.2f * s.stone + 1.2f * Spot.Ramp(16, 32, s.steep) }, // scree
-                new Plant("Stump", .03f, .02f, 0) { min = .6f, max = .9f }, new Plant("Log", .04f, .03f, 0) { min = .6f, max = 1 },
-                new Plant("Stick", .35f, .2f, .015f), new Plant("Flint", .05f, .05f, .06f) { where = s => .6f + 2.5f * s.stone },
+                // krummholz: low, in small stands, smaller still towards the treeline
+                new Plant("MountainPine", 1.1f, .6f, .035f) { min = .4f, max = .95f, skew = 1.4f, steepest = 42, span = 22, clump = .5f }, new Plant("Spruce", .25f, .1f, 0) { min = .45f, max = .8f, where = s => s.stand * s.stand },
+                new Plant("DeadTree", .03f, .05f, .008f) { min = .45f, max = .7f },
+                new Plant("Bush_Mound", .05f, .12f, .06f) { min = .45f, max = .75f, clump = .7f, where = s => (.3f + .7f * s.stand) * Turf(s) }, new Plant("Berry_Blue", .05f, .1f, .05f) { min = .45f, max = .75f, clump = .7f, where = s => (.3f + .7f * s.stand) * Turf(s) },
+                new Plant("Harebell", 0, .5f, 1.1f) { clump = .9f, span = 34, where = Turf }, new Plant("Daisy", 0, .3f, .9f) { clump = .9f, span = 40, where = Turf }, new Plant("Buttercup", 0, .15f, .5f) { bank = .9f, clump = .85f, span = 26, where = Turf },
+                new Plant("Sedge", 0, .06f, .14f) { bank = .6f, shallows = .3f, min = .55f, max = .9f, clump = .6f }, new Plant("Fern_Small", .15f, .1f, 0) { clump = .6f },
+                new Plant("MedicinalHerb", .02f, .04f, .045f) { where = Turf },
+                // scree: many small stones below and between the crags; and the boulders that came down with it
+                new Plant("Bedrock", .1f, .15f, .3f) { min = .2f, max = .75f, skew = 1.6f, span = 28, clump = .6f, where = s => .2f + 2.2f * Math.Max(Bare(s) * Spot.Ramp(8, 20, s.steep), s.stone) },
+                new Plant("Bedrock", .08f, .1f, .14f) { min = .8f, max = 3.2f, skew = 2.4f, span = 45, clump = .5f, where = s => .4f + 1.6f * Math.Max(Bare(s), s.stone) },
+                new Plant("Stump", .03f, .02f, 0) { min = .5f, max = .8f }, new Plant("Log", .04f, .03f, 0) { min = .5f, max = .9f },
+                new Plant("Stick", .35f, .25f, .02f), new Plant("Flint", .05f, .05f, .06f) { where = s => .6f + 2.5f * s.stone },
             },
         };
+
+        /// <summary>1 on the biome's bare paints, 0 on its meadow.</summary>
+        static float Bare(Spot s) => s.paint == Biomes.AlpineMeadow ? 0 : 1;
+        /// <summary>What needs soil: all of the meadow, and little of the bare ground.</summary>
+        static float Turf(Spot s) => Bare(s) > 0 ? .15f + .3f * s.scrub : 1;
     }
 }
