@@ -106,7 +106,8 @@ static partial class Program
             for (int k = 0; k < p.Cells && left > 0; k++)
             {
                 int i = (int)(k * 7919L % p.Cells); if (!Is("region", p.region, i) || !Is("landform", p.landform, i) || !Is("cover", p.cover, i) || !Is("coast", p.coast, i) || !Is("rock", p.rock, i) || opt.ContainsKey("river") && p.river[i] == 0 || opt.ContainsKey("lake") && (p.IsSea(i) || !p.IsLake(i)) || p.Metres(i) < Num("high", -999)) continue;
-                left--; Console.WriteLine($"seed {seed} cell {i}: {p.Metres(i):0.0} m, latitude {Math.Asin(p.dirZ[i]) * 57.3:0}, slope {p.Slope(i):0}, {(p.IsSea(i) ? "sea" : Biomes.All[p.region[i]].name)}");
+                int yaw = -1; if (opt.ContainsKey("next")) { int x = i % p.N, z = i / p.N; if (x < 2 || z < 2 || x > p.N - 3 || z > p.Cells / p.N - 3 || p.IsSea(i) || p.Slope(i) > 14) continue; for (int d = 0; d < 4 && yaw < 0; d++) { int j = i + (d == 0 ? p.N : d == 1 ? 1 : d == 2 ? -p.N : -1); if (!p.IsSea(j) && p.region[j] == Int("next", 0) && p.region[2 * j - i] == p.region[j]) yaw = d * 90; } if (yaw < 0) continue; }
+                left--; Console.WriteLine($"seed {seed} cell {i}: {p.Metres(i):0.0} m, latitude {Math.Asin(p.dirZ[i]) * 57.3:0}, slope {p.Slope(i):0}, {(p.IsSea(i) ? "sea" : Biomes.All[p.region[i]].name)}{(yaw < 0 ? "" : ", yaw " + yaw)}");
             }
         }
         return 0;

@@ -13,6 +13,7 @@ namespace Primal.Planet
         [MenuItem("PRIMAL/World/Trials/Animals")] static void Animals() => Go("animals");
         [MenuItem("PRIMAL/World/Trials/Tides and Swimming")] static void Swim() => Go("swim");
         [MenuItem("PRIMAL/World/Trials/Digging")] static void Mine() => Go("mine");
+        [MenuItem("PRIMAL/World/Trials/Frame Times on the Run")] static void Run() => Go("run");
 
         static void Go(string trial)
         {
@@ -25,8 +26,8 @@ namespace Primal.Planet
         static void Begin()
         {
             string trial = SessionState.GetString(Asked, ""); if (trial == "") return; SessionState.EraseString(Asked); Application.runInBackground = true;
-            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt";
-            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : typeof(PlanetMineTrial));
+            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = PlanetRunTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt";
+            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : trial == "run" ? typeof(PlanetRunTrial) : typeof(PlanetMineTrial));
         }
     }
 }
