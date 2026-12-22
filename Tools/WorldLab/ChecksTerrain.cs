@@ -6,17 +6,19 @@ static class ChecksTerrain
 {
     public static void Run(WorldPlan p, PlanetGround g, Action<bool, string> say)
     {
-        if (p.rock == null) return; int land = 0, gentle = 0, odd = 0, names = 0, plateau = 0, tilted = 0; double top = 0;
+        if (p.rock == null) return; int land = 0, gentle = 0, level = 0, odd = 0, names = 0, plateau = 0, tilted = 0; double top = 0;
         double Up(int i) => Math.Max(0, p.Metres(i));
         double Steep(int i) { double x = Up(p.Step(i, 1, 0)) - Up(p.Step(i, -1, 0)), z = Up(p.Step(i, 0, 1)) - Up(p.Step(i, 0, -1)); return Math.Atan(Math.Sqrt(x * x + z * z) / 32) * 57.3; }
         for (int i = 0; i < p.Cells; i++)
         {
             if (p.IsSea(i) != (p.landform[i] == (byte)Landform.Sea)) names++; if (p.IsSea(i)) { if (p.Metres(i) < -115 || p.Metres(i) > -.5) odd++; continue; }
-            land++; top = Math.Max(top, p.Metres(i)); double s = Steep(i); if (s < 12) gentle++; if (p.landform[i] == (byte)Landform.Plateau) { plateau++; if (s > 20) tilted++; }
+            land++; top = Math.Max(top, p.Metres(i)); double s = Steep(i); if (s < 12) gentle++; if (s < 6) level++; if (p.landform[i] == (byte)Landform.Plateau) { plateau++; if (s > 20) tilted++; }
         }
         // streams cut into plateaus after they were named, so a few steep cells are right
         say(odd == 0 && top < 500, $"heights stay in range ({odd} cells do not, highest {top:0} m)"); say(names == 0, $"only the sea is named sea ({names} cells)"); say(tilted * 100 <= plateau * 15, $"plateaus are flat ({tilted} of {plateau} are not)");
         say(p.Settings.roughness > 60 || p.Settings.mountains > 85 || gentle * 100 >= land * 38, $"there is room to build ({100 * gentle / Math.Max(1, land)}% under 12 degrees)");
+
+        say(p.Settings.roughness > 60 || p.Settings.mountains > 85 || level * 100 >= land * 32, $"open country is broad and gentle ({100 * level / Math.Max(1, land)}% under 6 degrees)");
 
         // Walking cell to cell without a step of 35 degrees: most of the largest landmass must hang together.
         int[] mass = Join(p, (a, b, far) => true, out var sizes), walk = Join(p, (a, b, far) => Math.Abs(p.Metres(a) - p.Metres(b)) < .7 * far, out _);
