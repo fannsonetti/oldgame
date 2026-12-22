@@ -50,8 +50,10 @@ namespace Primal.Planet
         static IEnumerator Rest(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
         static void Press(string name) => FindObjectsOfType<MenuButton>().First(b => b.name == name && b.isActiveAndEnabled).OnSubmit(null);
 
+        bool eyes; // the saved view; in first person a body faces its camera, not the way it was sent
         IEnumerator Run()
         {
+            eyes = GameSettings.Data.firstPerson; GameSettings.Data.firstPerson = false;
             yield return Until(() => Menu && Menu.Current is MainMenuPage && !Menu.Busy, 60, "The main menu opens");
             SaveData save = null;
             if (me == "host")
@@ -107,7 +109,7 @@ namespace Primal.Planet
             Finish();
         }
 
-        void Finish() { report.AppendLine($"{checks} checks; failures: {failures}"); Write(); Application.Quit(failures); }
+        void Finish() { GameSettings.Data.firstPerson = eyes; report.AppendLine($"{checks} checks; failures: {failures}"); Write(); Application.Quit(failures); }
 
         /// <summary>A stretch of the z = Period/2 seam where all five stand on land, the same on every machine.</summary>
         void FindSeam()

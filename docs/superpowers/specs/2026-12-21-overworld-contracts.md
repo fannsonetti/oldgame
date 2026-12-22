@@ -70,4 +70,8 @@ Lab checks: each workstream adds `Tools/WorldLab/Checks<Name>.cs`.
 - **Rock follows climate** (`GeologyStage`). Never paint `Biomes.Badlands` or place `Sandstone` models by hand outside badlands, desert and savanna; use `Skin.Bedrock` and `Plant("Bedrock")`.
 - **Soil covers rock.** `Spot.stone` is cut by up to four fifths on damp, mild ground under 15 to 29 degrees, before any profile sees it.
 - **Short turf** (`PlanetTurf`, `PlanetRegionTurf`) is drawn wherever a paint carries it, by `TurfCover`: it goes by the paint and never by the biome. A profile gets bare ground by laying a bare paint, and grass by laying a grassy one. The profile's `grass*` numbers are only the tall tufts standing in the turf.
-- **Dunes** run across the wind (the globe's axis), 52 m apart and up to 7 m high, with a slip face, on `Biomes.Desert` cells that are gentle and dry (`PlanetGroundDetail`).
+- **Dunes** (`PlanetGroundDetail`) run across the wind, the globe's axis, in two ridge sets 58 m and 36 m apart that fork and join, up to 8.5 m high, on gentle dry `Biomes.Desert` cells. Sand partly levels the ground under a field.
+- **Fine relief lives in one table**, `PlanetGroundDetail.Grain`: beds, gullies, badlands benches, lava ridges, dunes, snow drifts, crevasses and the sea floor. Add a field there; do not add noise elsewhere.
+- **Open country is smooth** (`TerrainErosion`, soil creep), so slope alone no longer keeps plants apart. Use `Spot.broad` or `patch` as well.
+- **Things on slopes are bedded in `WorldScatterOverworld`** (rocks, cypresses, root stumps), never by a biome profile.
+- **Under ice the swimmer takes no stair step** (`PlayerSwimming`): a 0.3 m step on a steep bed lifted it through the sheet.
