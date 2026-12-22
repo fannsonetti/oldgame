@@ -18,7 +18,7 @@ namespace Primal.WorldGen
             // Drainage alone makes a swamp: flat ground that stays full of water. Valley floors, deltas and basins hold it longer.
             suits = c =>
             {
-                double full = Gathers(c.landform) ? .6 : .68; if (c.wetness < full || c.slope > 6) return -9;
+                double full = Gathers(c.landform) ? .6 : .68; if (c.wetness < full || c.slope > 6 || c.temperature < .3) return -9; // cold bogs are the taiga's and the tundra's
                 return .08 + 1.1 * (c.wetness - full) + (c.landform == Landform.Delta || c.landform == Landform.Basin ? .15 : c.landform == Landform.Floodplain ? .06 : 0);
             },
 
