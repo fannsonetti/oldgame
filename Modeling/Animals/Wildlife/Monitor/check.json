@@ -1,0 +1,46 @@
+{
+ "species": "Monitor",
+ "tris": 2072,
+ "verts": 1110,
+ "dims_xyz_m": [
+  0.338,
+  1.163,
+  0.132
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 192,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 35,
+ "deform_bones": 34,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "MouthOpen",
+  "TongueFlick",
+  "Walk"
+ ],
+ "lowest_z": {
+  "MouthOpen": 0.0,
+  "TongueFlick": 0.0,
+  "Walk": -0.0062
+ },
+ "density_by_region": {
+  "head": 194,
+  "body": 194,
+  "tail": 191,
+  "neck": 190,
+  "palate": 200,
+  "claw": 195,
+  "digit": 195,
+  "leg": 191,
+  "foot": 185,
+  "mandible": 197
+ },
+ "problems": []
+}

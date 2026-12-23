@@ -1,0 +1,48 @@
+{
+ "species": "Fox",
+ "tris": 1800,
+ "verts": 944,
+ "dims_xyz_m": [
+  0.168,
+  0.994,
+  0.528
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 96,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 32,
+ "deform_bones": 31,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "MouthOpen",
+  "Sniff",
+  "Walk"
+ ],
+ "lowest_z": {
+  "MouthOpen": -0.0,
+  "Sniff": -0.0003,
+  "Walk": -0.001
+ },
+ "density_by_region": {
+  "body": 94,
+  "jaw": 98,
+  "mouth": 97,
+  "muzzle": 99,
+  "head": 98,
+  "socket": 95,
+  "paw": 99,
+  "leg": 98,
+  "tail": 96,
+  "earin": 101,
+  "ear": 91,
+  "toe": 96
+ },
+ "problems": []
+}

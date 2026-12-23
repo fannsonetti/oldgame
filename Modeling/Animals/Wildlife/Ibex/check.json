@@ -1,0 +1,47 @@
+{
+ "species": "Ibex",
+ "tris": 2554,
+ "verts": 1333,
+ "dims_xyz_m": [
+  0.471,
+  1.554,
+  1.404
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 30,
+ "deform_bones": 29,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "HeadDown",
+  "MouthOpen",
+  "Walk"
+ ],
+ "lowest_z": {
+  "HeadDown": -0.0,
+  "MouthOpen": -0.0,
+  "Walk": -0.0019
+ },
+ "density_by_region": {
+  "body": 64,
+  "neck": 62,
+  "head": 63,
+  "leg": 65,
+  "muzzle": 64,
+  "horn": 65,
+  "ear": 63,
+  "brow": 62,
+  "hoof": 66,
+  "tail": 57,
+  "beard": 59
+ },
+ "problems": []
+}

@@ -1,0 +1,44 @@
+{
+ "species": "Rattlesnake",
+ "tris": 1896,
+ "verts": 972,
+ "dims_xyz_m": [
+  0.258,
+  0.28,
+  0.205
+ ],
+ "ground_z": 0.0,
+ "texture": 512,
+ "texels_per_m": 320,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 37,
+ "deform_bones": 36,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "MouthOpen",
+  "Slither",
+  "Strike"
+ ],
+ "lowest_z": {
+  "MouthOpen": -0.0,
+  "Slither": -0.0033,
+  "Strike": 0.0
+ },
+ "density_by_region": {
+  "body": 321,
+  "head": 320,
+  "mouth": 320,
+  "lower": 320,
+  "brow": 320,
+  "fang": 320,
+  "tongue": 320,
+  "rattle": 320
+ },
+ "problems": []
+}
