@@ -1,0 +1,51 @@
+{
+ "species": "Ostrich",
+ "tris": 2912,
+ "verts": 1602,
+ "dims_xyz_m": [
+  0.773,
+  2.097,
+  2.47
+ ],
+ "ground_z": 0.0,
+ "texture": 512,
+ "texels_per_m": 96,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 25,
+ "deform_bones": 24,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Graze",
+  "MouthOpen",
+  "Walk",
+  "WingsOut"
+ ],
+ "lowest_z": {
+  "Graze": -0.0,
+  "MouthOpen": -0.0,
+  "Walk": -0.0021,
+  "WingsOut": -0.0
+ },
+ "density_by_region": {
+  "body": 94,
+  "head": 95,
+  "neck": 94,
+  "leg": 96,
+  "toe": 93,
+  "claw": 91,
+  "billup": 91,
+  "billlow": 93,
+  "covert": 99,
+  "primary": 98,
+  "wing": 98,
+  "plume": 95,
+  "tail": 95
+ },
+ "problems": []
+}
