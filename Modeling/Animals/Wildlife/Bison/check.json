@@ -1,0 +1,52 @@
+{
+ "species": "Bison",
+ "tris": 2358,
+ "verts": 1259,
+ "dims_xyz_m": [
+  0.937,
+  3.071,
+  1.815
+ ],
+ "ground_z": 0.0,
+ "texture": 512,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 31,
+ "deform_bones": 30,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Graze",
+  "MouthOpen",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Graze": -0.0015,
+  "MouthOpen": -0.0,
+  "Walk": -0.0015
+ },
+ "density_by_region": {
+  "body": 64,
+  "wool": 64,
+  "mop": 64,
+  "muzzle": 64,
+  "head": 63,
+  "socket": 64,
+  "chap": 65,
+  "leg": 65,
+  "hoof": 66,
+  "horn": 62,
+  "ear": 63,
+  "tuft": 64,
+  "fringe": 61,
+  "beard": 63,
+  "tail": 63,
+  "tailhair": 63
+ },
+ "problems": []
+}

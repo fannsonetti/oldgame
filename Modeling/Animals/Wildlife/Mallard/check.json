@@ -1,0 +1,62 @@
+{
+ "species": "Mallard",
+ "tris": 2140,
+ "verts": 1120,
+ "dims_xyz_m": [
+  0.896,
+  0.582,
+  0.319
+ ],
+ "ground_z": 0.0,
+ "texture": 512,
+ "texels_per_m": 256,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 43,
+ "deform_bones": 42,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [
+  "Forearm.L",
+  "Forearm.R",
+  "Hand.L",
+  "Hand.R",
+  "Wing.L",
+  "Wing.R"
+ ],
+ "poses": [
+  "Extended",
+  "Folded",
+  "HalfFold"
+ ],
+ "lowest_z": {
+  "Extended": 0.0468,
+  "Folded": -0.0,
+  "HalfFold": -0.0
+ },
+ "density_by_region": {
+  "body": 250,
+  "collar": 243,
+  "neck": 246,
+  "head": 245,
+  "bill": 251,
+  "mouth": 263,
+  "leg": 260,
+  "foot": 255,
+  "wingT": 265,
+  "wundT": 265,
+  "wingS": 255,
+  "wundS": 265,
+  "wingP": 265,
+  "wundP": 265,
+  "scap": 252,
+  "flank": 254,
+  "tail": 264,
+  "tund": 264,
+  "curl": 244
+ },
+ "problems": []
+}

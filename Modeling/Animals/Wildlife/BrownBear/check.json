@@ -1,0 +1,45 @@
+{
+ "species": "BrownBear",
+ "tris": 2624,
+ "verts": 1430,
+ "dims_xyz_m": [
+  0.663,
+  2.026,
+  1.184
+ ],
+ "ground_z": 0.002,
+ "texture": 256,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 29,
+ "deform_bones": 28,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Graze",
+  "Roar",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Graze": 0.002,
+  "Roar": 0.002,
+  "Walk": 0.002
+ },
+ "density_by_region": {
+  "body": 64,
+  "head": 63,
+  "muzzle": 64,
+  "leg": 64,
+  "paw": 64,
+  "claw": 63,
+  "ear": 62,
+  "nose": 65,
+  "tail": 62
+ },
+ "problems": []
+}

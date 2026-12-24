@@ -1,0 +1,48 @@
+{
+ "species": "Frog",
+ "tris": 1384,
+ "verts": 750,
+ "dims_xyz_m": [
+  0.115,
+  0.084,
+  0.049
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 512,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 22,
+ "deform_bones": 21,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Leap",
+  "MouthOpen"
+ ],
+ "lowest_z": {
+  "Leap": 0.0046,
+  "MouthOpen": 0.0
+ },
+ "density_by_region": {
+  "jaw": 511,
+  "mouth": 544,
+  "snout": 509,
+  "head": 521,
+  "body": 523,
+  "socket": 445,
+  "orbit": 507,
+  "eye": 504,
+  "leg": 501,
+  "arm": 500,
+  "web": 527,
+  "finger": 501,
+  "toe": 499,
+  "tymp": 534
+ },
+ "problems": []
+}
