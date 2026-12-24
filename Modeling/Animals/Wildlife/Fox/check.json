@@ -1,10 +1,10 @@
 {
  "species": "Fox",
- "tris": 1800,
- "verts": 944,
+ "tris": 2600,
+ "verts": 1504,
  "dims_xyz_m": [
-  0.168,
-  0.994,
+  0.198,
+  1.018,
   0.528
  ],
  "ground_z": 0.0,
@@ -31,18 +31,23 @@
   "Walk": -0.001
  },
  "density_by_region": {
-  "body": 94,
+  "body": 95,
   "jaw": 98,
-  "mouth": 97,
-  "muzzle": 99,
-  "head": 98,
+  "mouth": 99,
+  "muzzle": 100,
+  "head": 97,
   "socket": 95,
   "paw": 99,
-  "leg": 98,
-  "tail": 96,
-  "earin": 101,
-  "ear": 91,
-  "toe": 96
+  "leg": 99,
+  "brush": 96,
+  "earin": 92,
+  "ear": 92,
+  "toe": 97,
+  "tail": 95,
+  "eartuft": 95,
+  "bib": 95,
+  "fur": 95,
+  "ruff": 94
  },
  "problems": []
 }
