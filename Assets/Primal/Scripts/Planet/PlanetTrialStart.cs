@@ -17,6 +17,8 @@ namespace Primal.Planet
         [MenuItem("PRIMAL/World/Trials/Round the Planet")] static void Round() => Go("round");
         [MenuItem("PRIMAL/World/Trials/Under the Edge of the Ice")] static void Ice() => Go("ice");
         [MenuItem("PRIMAL/World/Trials/Round the Planet, East Only")] static void East() => Go("east");
+        [MenuItem("PRIMAL/World/Trials/New Animals (Fox, Ibex, Monitor, Ostrich, Rattlesnake)")] static void Newcomers() => Go("newcomers");
+        [MenuItem("PRIMAL/World/Trials/New Animals, Deaths Only")] static void Deaths() => Go("deaths");
 
         static void Go(string trial)
         {
@@ -29,8 +31,8 @@ namespace Primal.Planet
         static void Begin()
         {
             string trial = SessionState.GetString(Asked, ""); if (trial == "") return; SessionState.EraseString(Asked); Application.runInBackground = true; PlanetRoundTrial.Part = trial;
-            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = PlanetRunTrial.Out = PlanetRoundTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt";
-            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : trial == "round" || trial == "ice" || trial == "east" ? typeof(PlanetRoundTrial) : trial == "run" ? typeof(PlanetRunTrial) : typeof(PlanetMineTrial));
+            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = PlanetRunTrial.Out = PlanetRoundTrial.Out = PlanetNewcomerTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt"; PlanetNewcomerTrial.DeathsOnly = trial == "deaths";
+            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : trial == "round" || trial == "ice" || trial == "east" ? typeof(PlanetRoundTrial) : trial == "run" ? typeof(PlanetRunTrial) : trial == "newcomers" || trial == "deaths" ? typeof(PlanetNewcomerTrial) : typeof(PlanetMineTrial));
         }
     }
 }

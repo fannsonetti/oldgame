@@ -13,7 +13,7 @@ namespace Primal.Gameplay
     /// </summary>
     public class AnimalAnimationDriver : MonoBehaviour
     {
-        Animator animator;
+        protected Animator animator;
         readonly HashSet<string> has = new HashSet<string>();
 
         void Bind()

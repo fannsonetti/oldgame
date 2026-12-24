@@ -121,7 +121,8 @@ namespace Primal.EditorTools
                 boxes.Add(Box("UpperArm" + side, "Forearm" + side, .07f, 2, 2.5f, 10, 40)); boxes.Add(Box("Forearm" + side, "Cannon" + side, .045f, 2, 1, 5, 40));
                 boxes.Add(Box("Thigh" + side, "Shin" + side, .08f, 2, 3, 10, 40)); boxes.Add(Box("Shin" + side, "HindCannon" + side, .05f, 2, 1.2f, 5, 40));
             }
-            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), ragdoll = true, ragdollAfter = 10 / 24f, hitRadius = .5f, hitHeight = .55f, recoil = 14 };
+            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), hitRadius = .5f, hitHeight = .55f, recoil = 14 };
+            AnimalAssetBuilder.Limp(s.displayName, s.body);
             s.movement = new AnimalSpecies.MovementConfig { walkSpeed = .6f, runSpeed = 4.5f, crawlSpeed = .2f, turnSpeed = 200, injuredSpeedFloor = .35f, castHeight = .5f, castRadius = .22f, castDistance = 1.2f, slopeLength = 1, arcTurns = true };
             s.animation = new AnimalSpecies.AnimationConfig { walkClipSpeed = .6f, runClipSpeed = 4.5f, injuredWalkClipSpeed = .45f, injuredRunClipSpeed = 2, crawlClipSpeed = .2f, hitClipDamage = 12 };
             s.behaviour = new AnimalSpecies.BehaviourConfig
