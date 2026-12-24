@@ -1,0 +1,61 @@
+{
+ "species": "Scorpion",
+ "tris": 1368,
+ "verts": 812,
+ "dims_xyz_m": [
+  0.069,
+  0.113,
+  0.052
+ ],
+ "ground_z": 0.0002,
+ "texture": 256,
+ "texels_per_m": 512,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 57,
+ "deform_bones": 56,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Strike",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Strike": 0.0001,
+  "Walk": 0.0001
+ },
+ "density_by_region": {
+  "cara": 511,
+  "chel": 513,
+  "chelf": 517,
+  "tub": 513,
+  "meso1": 516,
+  "meso2": 516,
+  "meso3": 516,
+  "meso4": 515,
+  "meso5": 515,
+  "meso6": 514,
+  "meso7": 514,
+  "pect": 509,
+  "meta1": 507,
+  "meta2": 509,
+  "meta3": 507,
+  "meta4": 509,
+  "meta5": 511,
+  "telson": 509,
+  "sting": 508,
+  "leg0": 511,
+  "leg1": 512,
+  "leg2": 511,
+  "leg3": 511,
+  "palp0": 510,
+  "palp1": 510,
+  "chela": 510,
+  "finger": 509
+ },
+ "problems": []
+}

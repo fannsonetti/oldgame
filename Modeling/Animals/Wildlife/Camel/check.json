@@ -1,0 +1,51 @@
+{
+ "species": "Camel",
+ "tris": 2798,
+ "verts": 1423,
+ "dims_xyz_m": [
+  0.61,
+  2.923,
+  2.156
+ ],
+ "ground_z": 0.0,
+ "texture": 512,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 36,
+ "deform_bones": 35,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Graze",
+  "MouthOpen",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Graze": -0.009,
+  "MouthOpen": -0.0,
+  "Walk": -0.0044
+ },
+ "density_by_region": {
+  "body": 64,
+  "neck": 64,
+  "head": 64,
+  "muzzle": 65,
+  "mouth": 67,
+  "jaw": 63,
+  "leg": 64,
+  "foot": 63,
+  "sole": 66,
+  "tail": 64,
+  "tuft": 63,
+  "wing": 60,
+  "brow": 62,
+  "ear": 63,
+  "ear_in": 63
+ },
+ "problems": []
+}

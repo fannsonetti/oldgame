@@ -1,0 +1,48 @@
+{
+ "species": "Boar",
+ "tris": 1908,
+ "verts": 1036,
+ "dims_xyz_m": [
+  0.441,
+  1.654,
+  0.992
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 29,
+ "deform_bones": 28,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "MouthOpen",
+  "Root",
+  "Walk"
+ ],
+ "lowest_z": {
+  "MouthOpen": -0.0,
+  "Root": -0.0043,
+  "Walk": -0.0034
+ },
+ "density_by_region": {
+  "body": 64,
+  "disc": 57,
+  "head": 64,
+  "palate": 60,
+  "leg": 65,
+  "hoof": 66,
+  "tusk": 62,
+  "ear": 62,
+  "mandible": 63,
+  "mane": 64,
+  "tail": 63,
+  "tuft": 65
+ },
+ "problems": []
+}

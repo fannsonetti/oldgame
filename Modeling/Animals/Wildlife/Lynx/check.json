@@ -1,0 +1,50 @@
+{
+ "species": "Lynx",
+ "tris": 1746,
+ "verts": 941,
+ "dims_xyz_m": [
+  0.297,
+  1.019,
+  0.902
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 96,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 30,
+ "deform_bones": 29,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Crouch",
+  "MouthOpen",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Crouch": -0.0013,
+  "MouthOpen": -0.0,
+  "Walk": 0.0005
+ },
+ "density_by_region": {
+  "body": 96,
+  "head": 94,
+  "muzzle": 95,
+  "eye": 93,
+  "mouth": 100,
+  "jaw": 95,
+  "tooth": 97,
+  "ear": 94,
+  "earback": 95,
+  "tuft": 96,
+  "ruff": 88,
+  "leg": 97,
+  "paw": 99,
+  "tail": 94
+ },
+ "problems": []
+}

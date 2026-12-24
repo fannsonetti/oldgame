@@ -1,6 +1,6 @@
 # Fox (red fox)
 
-1800 tris, 256 texture at 96 texels/m everywhere. See check.json for exact figures.
+2600 tris, 256 texture at 96 texels/m everywhere. See check.json for exact figures.
 
 ## References (viewed on https://en.wikipedia.org/wiki/Red_fox , nothing downloaded)
 - Side profile, walking fox in grass: from the page's behaviour / colour galleries (I judged it by eye; the exact Commons file name was not recorded).
@@ -14,7 +14,7 @@ Shoulder about .40, nose to rump .69, brush .40 along its curve and .13 thick; 0
 
 ## Anatomy decisions
 - Upper and lower jaw are separate closed snouts on a shared corner edge (`split_mouth`), so the mouth really opens; lining is painted. The dark lip line is a thin face strip of its own.
-- Cheek ruff overlaps the neck as a fold of skin. Ears are cupped, black behind, dark warm inside with a cream rim.
+- Cheek ruff is a fold of skin with two rows of tufts over it. Ears are cupped, black behind, dark warm inside with a cream rim.
 - Eyes are drawn in the texture: dark lid, amber iris, one-texel pupil, tear mark.
 - Four toes with dark claw tips per paw. The dewclaw is left out.
 
@@ -32,6 +32,7 @@ Poses: Walk, Sniff, MouthOpen.
 
 ## Known limits
 - No teeth or tongue geometry.
+- At 96 texels/m a texel is about 1 cm, so drawn hair clumps are three or four texels wide and look like short dashes close up.
 - The eye is three texels wide, slightly larger than life; the cheek edge is stepped.
 
 ## Revision 2 (user: one pixel density, no abrupt humps, drawn eyes)
@@ -40,4 +41,12 @@ Poses: Walk, Sniff, MouthOpen.
 - Croup 5 mm lower and the brush root sunk into the rump, for a smooth back line.
 - Head noise coarser, ear inside simpler.
 
-Scripts: `build_fox.py`, `paint_fox.py`, `rig_fox.py` (all use `../Bison/helpers_bison.py`).
+## Revision 3 (user: visible fur)
+References (viewed, nothing downloaded), winter red foxes in snow: https://commons.wikimedia.org/wiki/File:Vulpes_vulpes_ssp_fulvus.jpg , https://commons.wikimedia.org/wiki/File:Vulpes_vulpes_ssp_fulvus_6568084.jpg , https://commons.wikimedia.org/wiki/File:Vulpes_vulpes_ssp_fulvus_6568085.jpg
+- 80 tufts (`fur()`): cheek ruff in two rows, layered chest bib, neck, nape, shoulder, belly edge, elbow, back of the thigh, inside of the ears, and five rows round the brush. Each is a closed flat wedge of 10 tris with its root sunk in the skin and the weights of the skin under it.
+- Brush rebuilt fuller, ending in a longer pointed white tip; rust, then dark brown, then white.
+- Neck and back pushed out by 2-9 mm (`puff()`).
+- Drawn fur: long staggered clumps along the lie of the coat, darker root and lighter tip; short on the face and upper legs, none on the dark stockings.
+- Overall 0.198 x 1.018 x 0.528 m (was 0.168 x 0.994 x 0.528).
+
+Scripts: `build_fox.py`, `fur_fox.py` (fur, repeatable; `puff` ran once), `paint_fox.py`, `rig_fox.py` (all use `../Bison/helpers_bison.py`).

@@ -1,0 +1,60 @@
+{
+ "species": "Puffin",
+ "tris": 1464,
+ "verts": 776,
+ "dims_xyz_m": [
+  0.553,
+  0.238,
+  0.269
+ ],
+ "ground_z": -0.0006,
+ "texture": 256,
+ "texels_per_m": 256,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 39,
+ "deform_bones": 38,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [
+  "Forearm.L",
+  "Forearm.R",
+  "Hand.L",
+  "Hand.R",
+  "Wing.L",
+  "Wing.R"
+ ],
+ "poses": [
+  "BillOpen",
+  "Extended",
+  "Folded"
+ ],
+ "lowest_z": {
+  "BillOpen": -0.0006,
+  "Extended": 0.0222,
+  "Folded": -0.0006
+ },
+ "density_by_region": {
+  "mantle": 251,
+  "body": 249,
+  "collar": 240,
+  "head": 244,
+  "cap": 257,
+  "wingT": 265,
+  "wundT": 265,
+  "wingS": 265,
+  "wundS": 265,
+  "wingP": 266,
+  "wundP": 265,
+  "tail": 256,
+  "tund": 259,
+  "thigh": 248,
+  "leg": 248,
+  "web": 259,
+  "toe": 241
+ },
+ "problems": []
+}
