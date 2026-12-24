@@ -23,6 +23,7 @@ namespace Primal.EditorTools
             m.bakeAxisConversion = true;
             m.importCameras = false; m.importLights = false; m.importBlendShapes = false;
             m.optimizeGameObjects = false;
+            m.isReadable = true;   // a dead one is made solid from its skin
             m.importAnimation = true;
             m.resampleCurves = false; m.animationCompression = ModelImporterAnimationCompression.Off; // keep authored keys exactly
         }
