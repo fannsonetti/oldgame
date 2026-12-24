@@ -1,0 +1,56 @@
+{
+ "species": "BarnOwl",
+ "tris": 1926,
+ "verts": 999,
+ "dims_xyz_m": [
+  0.891,
+  0.214,
+  0.351
+ ],
+ "ground_z": 0.0006,
+ "texture": 512,
+ "texels_per_m": 256,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 52,
+ "deform_bones": 51,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [
+  "Forearm.L",
+  "Forearm.R",
+  "Hand.L",
+  "Hand.R",
+  "Wing.L",
+  "Wing.R"
+ ],
+ "poses": [
+  "Extended",
+  "Folded"
+ ],
+ "lowest_z": {
+  "Extended": 0.0236,
+  "Folded": 0.0006
+ },
+ "density_by_region": {
+  "body": 243,
+  "head": 239,
+  "rim": 243,
+  "disc": 245,
+  "eye": 256,
+  "leg": 243,
+  "toe": 239,
+  "wingT": 260,
+  "wundT": 260,
+  "wingS": 261,
+  "wundS": 262,
+  "wingP": 262,
+  "wundP": 262,
+  "tail": 261,
+  "tund": 261
+ },
+ "problems": []
+}

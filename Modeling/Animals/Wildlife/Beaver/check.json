@@ -1,0 +1,50 @@
+{
+ "species": "Beaver",
+ "tris": 2194,
+ "verts": 1199,
+ "dims_xyz_m": [
+  0.46,
+  1.193,
+  0.42
+ ],
+ "ground_z": 0.0,
+ "texture": 256,
+ "texels_per_m": 96,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 28,
+ "deform_bones": 27,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Gnaw",
+  "TailSlap",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Gnaw": 0.0011,
+  "TailSlap": -0.0,
+  "Walk": -0.0014
+ },
+ "density_by_region": {
+  "body": 96,
+  "head": 95,
+  "temple": 96,
+  "muzzle": 94,
+  "jaw": 96,
+  "nose": 96,
+  "leg": 97,
+  "foot": 95,
+  "toe": 102,
+  "web": 93,
+  "tailfur": 91,
+  "tail": 93,
+  "ear_in": 94,
+  "ear": 97
+ },
+ "problems": []
+}

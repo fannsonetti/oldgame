@@ -1,0 +1,47 @@
+{
+ "species": "Moose",
+ "tris": 2448,
+ "verts": 1286,
+ "dims_xyz_m": [
+  1.5,
+  2.832,
+  2.48
+ ],
+ "ground_z": 0.0,
+ "texture": 512,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 34,
+ "deform_bones": 33,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "Graze",
+  "MouthOpen",
+  "Walk"
+ ],
+ "lowest_z": {
+  "Graze": -0.0078,
+  "MouthOpen": -0.0,
+  "Walk": -0.0002
+ },
+ "density_by_region": {
+  "body": 64,
+  "leg": 65,
+  "hoof": 66,
+  "head": 64,
+  "muzzle": 63,
+  "mouth": 67,
+  "jaw": 65,
+  "bell": 65,
+  "ear": 64,
+  "tail": 60,
+  "antler": 61
+ },
+ "problems": []
+}

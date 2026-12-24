@@ -1,0 +1,48 @@
+{
+ "species": "Alligator",
+ "tris": 2926,
+ "verts": 1787,
+ "dims_xyz_m": [
+  1.155,
+  3.607,
+  0.453
+ ],
+ "ground_z": 0.001,
+ "texture": 512,
+ "texels_per_m": 64,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "loose_verts": 0,
+ "zero_faces": 0,
+ "bones": 32,
+ "deform_bones": 31,
+ "unweighted": 0,
+ "over_3_influences": 0,
+ "groups_without_bone": [],
+ "bones_without_skin": [],
+ "poses": [
+  "MouthOpen",
+  "Swim",
+  "Walk"
+ ],
+ "lowest_z": {
+  "MouthOpen": 0.001,
+  "Swim": -0.1028,
+  "Walk": -0.0054
+ },
+ "density_by_region": {
+  "jaw": 64,
+  "mouth": 69,
+  "eye": 61,
+  "head": 64,
+  "body": 65,
+  "tail": 61,
+  "foot": 64,
+  "leg": 63,
+  "claw": 62,
+  "scute": 65,
+  "tongue": 69,
+  "tooth": 62
+ },
+ "problems": []
+}
