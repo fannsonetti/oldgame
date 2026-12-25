@@ -709,6 +709,7 @@ namespace Primal.Gameplay
                 crown.gameObject.AddComponent<MeshRenderer>().sharedMaterial = bark;
             }
             var roots = root.Find("Stump Roots"); if (roots) roots.SetParent(stump.transform, true); // a notable tree's root flare stays with its stump
+            CapRoots(stump, RootTop(notch)); // the roots the notch went through go with the top
             for (int i = root.childCount - 1; i >= 0; i--) { var child = root.GetChild(i); if (child != barkPart && child != crown) child.SetParent(crown, true); }
             crown.SetParent(top.transform, true);
             top.TakeCrown(crown.gameObject, shape.basePos, shape.rot, shape.crownStart >= shape.height * .9f);
@@ -1101,12 +1102,39 @@ namespace Primal.Gameplay
                 float k = 1 - s.remaining / (float)s.yield, top = Mathf.Max(.15f, p.full * (1 - .7f * k));
                 var notch = p.ends.Count > 0 ? p.ends[0] : default;
                 p.y1 = top; p.ends.Clear(); p.ends.Add(new TrunkCut { y = top, toward = notch.toward == default ? Vector2.right : notch.toward, depth = notch.depth * (1 - k) });
-                p.Rebuild(); BuildingFx.Hit(p.Point(top));
+                p.Rebuild(); CapRoots(p, RootTop(p.ends[0])); BuildingFx.Hit(p.Point(top));
                 return;
             }
             field.sources.Remove(s);
             Loose(ItemId.Wood, p.Point(0) + Vector3.up * .1f, p.id % 360, p.giant ? Mathf.Clamp(Mathf.RoundToInt(p.Radius(0) * p.Scale * 10), 6, 24) : 2);
             Retire(p);
+        }
+
+        /// <summary>How high a stump's root flare may reach under its top cut: the bottom of the cut's band, which the V reaches
+        /// down to on its side, so no root ever stands above the wood (a flat cut's own height).</summary>
+        static float RootTop(TrunkCut top) => top.depth > 0 ? top.y - TrunkShape.HalfWidth * (top.stone ? .8f : 1) : top.y;
+
+        /// <summary>Cuts a stump's root flare off flat <paramref name="y"/> up its axis: PS1 Lit drops what is above (PRIMAL_NOTCH,
+        /// _NotchCap) and shows the roots' cut face on the same end picture the notch showed, with the rings where they were.</summary>
+        static void CapRoots(TimberPiece stump, float y)
+        {
+            var roots = stump.transform.Find("Stump Roots"); var r = roots ? roots.GetComponent<MeshRenderer>() : null; if (!r) return;
+            var mats = r.sharedMaterials; Material m = null;
+            foreach (var x in mats) if (x && x.IsKeywordEnabled("PRIMAL_NOTCH")) m = x;
+            if (!m && mats.Length > 0 && mats[0])
+            {
+                // never notched (a restored or scattered stump): its own copy, laid on the stump's axis
+                var bark = mats[0]; float across = 2 * stump.Radius(y) * stump.Scale;
+                m = ResourceField.Notched(bark, across, out float span);
+                for (int i = 0; i < mats.Length; i++) if (mats[i] == bark) mats[i] = m;
+                r.sharedMaterials = mats;
+                var t = stump.transform;
+                m.SetVector("_NotchU", t.up); m.SetVector("_NotchZ", t.forward);
+                Vector4 x0 = t.right; x0.w = 1 / (across * span); m.SetVector("_NotchX", x0);
+            }
+            if (!m) return;
+            m.SetVector("_NotchO", stump.Point(Mathf.Max(0, y)));
+            m.SetVector("_NotchCap", new Vector4(0, 1, 0, 0));
         }
 
         // ------------------------------------------------------------------ loose things that came off it

@@ -704,6 +704,17 @@ namespace Primal.Gameplay
             s.bark.RecalculateNormals(); s.bark.RecalculateBounds();
         }
 
+        /// <summary>A copy of a bark material that PS1 Lit cuts into (PRIMAL_NOTCH), showing the end picture on its cut faces.
+        /// <paramref name="span"/>: how many trunk widths the picture covers (the wide pictures run on over the roots).</summary>
+        internal static Material Notched(Material bark, float across, out float span)
+        {
+            var m = new Material(bark) { name = bark.name + " notched" }; m.EnableKeyword("PRIMAL_NOTCH"); m.SetFloat("_Cull", 0);
+            var wide = CutWood.WideEnd(CutWood.Of(bark), across);
+            if (wide) { m.SetTexture("_NotchTex", wide); span = CutWood.WideSpan; }
+            else { var end = CutWood.Notch(bark, WoodMaterial(bark), across); if (end) m.SetTexture("_NotchTex", end.mainTexture); span = 1; }
+            return m;
+        }
+
         /// <summary>A modelled species' notch, cut by its bark's shader (PS1 Lit, PRIMAL_NOTCH) rather than by moving vertices: the trunk
         /// and its root flare keep their plain meshes, the cut-out and its faces cost nothing in triangles, and the V is the same shape
         /// as <see cref="TrunkShape.Deform"/>'s. Its faces show the top's end picture (CutWood.Notch), the root flare's too.</summary>
@@ -713,10 +724,7 @@ namespace Primal.Gameplay
             if (!s.notchMaterial)
             {
                 var r = trunk.GetComponent<MeshRenderer>(); var bark = r.sharedMaterial;
-                var m = new Material(bark) { name = bark.name + " notched" }; m.EnableKeyword("PRIMAL_NOTCH"); m.SetFloat("_Cull", 0);
-                var wide = CutWood.WideEnd(CutWood.Of(bark), across); // the rings run on over the roots
-                if (wide) { m.SetTexture("_NotchTex", wide); s.notchSpan = 2; }
-                else { var end = CutWood.Notch(bark, WoodMaterial(bark), across); if (end) m.SetTexture("_NotchTex", end.mainTexture); s.notchSpan = 1; }
+                var m = Notched(bark, across, out s.notchSpan);
                 var mats = r.sharedMaterials; mats[0] = m; r.sharedMaterials = mats;
                 var roots = s.visual.transform.Find("Stump Roots"); var rr = roots ? roots.GetComponent<MeshRenderer>() : null;
                 if (rr) { var rm = rr.sharedMaterials; for (int i = 0; i < rm.Length; i++) if (rm[i] == bark) rm[i] = m; rr.sharedMaterials = rm; }
