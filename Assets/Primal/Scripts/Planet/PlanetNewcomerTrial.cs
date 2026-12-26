@@ -21,6 +21,10 @@ namespace Primal.Planet
         /// <summary>Only the deaths: each killed standing and on the move, watched until it lies still.</summary>
         public static bool DeathsOnly;
         static readonly (string name, float height, float length)[] Kinds = { ("Fox", .53f, .99f), ("Ibex", 1.40f, 1.55f), ("Monitor", .13f, 1.16f), ("Ostrich", 2.47f, 2.10f), ("Rattlesnake", .205f, .28f) };
+        /// <summary>A later lot of animals instead of the first.</summary>
+        public static bool Land, Shore;
+        static readonly (string name, float height, float length)[] LandKinds = { ("Brown Bear", 1.18f, 2.03f), ("Boar", .99f, 1.65f), ("Bison", 1.81f, 3.07f), ("Moose", 2.48f, 2.83f), ("Lynx", .9f, 1.02f) };
+        static readonly (string name, float height, float length)[] ShoreKinds = { ("Beaver", .42f, 1.19f), ("Camel", 2.15f, 2.92f), ("Alligator", .45f, 3.61f), ("Frog", .049f, .084f), ("Scorpion", .052f, .113f) };
         static readonly (string name, float height)[] Older = { ("Wolf", 1.2f), ("Doe", 1.29f), ("Stag", 1.47f), ("Horse", 2), ("Sheep", 1.03f), ("Ram", 1.11f), ("Chicken", .59f), ("Rabbit", .36f) };
         readonly StringBuilder report = new StringBuilder(); int checks, failures; string folder;
         GameplaySession session; PlanetWorld planet; AnimalField field; Camera shot; PlayerMotor me; AnatomicalHealth health;
@@ -80,7 +84,7 @@ namespace Primal.Planet
 
         IEnumerator Start()
         {
-            folder = (Out ?? "Temp/Trials") + (DeathsOnly ? "/deaths" : "/newcomers"); Directory.CreateDirectory(folder); foreach (var f in Directory.GetFiles(folder)) File.Delete(f);
+            folder = (Out ?? "Temp/Trials") + (Shore ? DeathsOnly ? "/shoredeaths" : "/shore" : Land ? DeathsOnly ? "/landdeaths" : "/land" : DeathsOnly ? "/deaths" : "/newcomers"); Directory.CreateDirectory(folder); foreach (var f in Directory.GetFiles(folder)) File.Delete(f);
             session = FindObjectOfType<GameplaySession>(); planet = FindObjectOfType<PlanetWorld>();
             for (float end = Time.realtimeSinceStartup + 90; Time.realtimeSinceStartup < end && !(session && session.Ready && session.Animals && planet && planet.Local != null && planet.Local.Motor && planet.Local.Motor.controlsReady); ) yield return null;
             Check(session && session.Animals && planet && planet.Local != null && planet.Local.Motor, "The planet game is running"); if (failures > 0) yield break;
@@ -88,8 +92,8 @@ namespace Primal.Planet
             field = session.Animals; me = planet.Local.Motor; health = me.GetComponent<AnatomicalHealth>();
             yield return new WaitForSeconds(4);
             Check(field.species.Select(s => s.networkId).Distinct().Count() == field.species.Length, "Every species has its own network id");
-            foreach (var kind in Kinds) { session.SetHour(11); if (DeathsOnly) { yield return Fall(kind.name, kind.height, false); yield return Fall(kind.name, kind.height, true); } else yield return Try(kind.name, kind.height, kind.length); }
-            if (DeathsOnly) foreach (var kind in Older) { session.SetHour(11); yield return Fall(kind.name, kind.height, false); yield return Fall(kind.name, kind.height, true); }
+            foreach (var kind in Shore ? ShoreKinds : Land ? LandKinds : Kinds) { session.SetHour(11); if (DeathsOnly) { yield return Fall(kind.name, kind.height, false); yield return Fall(kind.name, kind.height, true); } else yield return Try(kind.name, kind.height, kind.length); }
+            if (DeathsOnly && !Land && !Shore) foreach (var kind in Older) { session.SetHour(11); yield return Fall(kind.name, kind.height, false); yield return Fall(kind.name, kind.height, true); }
             report.AppendLine($"{checks} checks; failures: {failures}"); File.WriteAllText(folder + ".txt", report.ToString());
         }
 
@@ -202,9 +206,9 @@ namespace Primal.Planet
             // ---- a person beside it
             if (kind.behaviour.aggroRadius > 0)
             {
-                float reach = snake ? .55f : .8f; a1.brain.ResetEncounter();
-                me.Teleport(On(a1.transform.position + a1.transform.forward * 3.5f) + Vector3.up * .1f, Quaternion.identity); yield return new WaitForSeconds(1.2f);
-                Check(a1.brain.Activity == AnimalActivity.Alert && State(a1) == "Alert", $"{name}: warns someone 3.5 m off ({a1.brain.Activity}, {State(a1)})"); Picture(name + "_alert", a1, near, new Vector3(1, .35f, .6f));
+                float warned = snake ? 3.5f : Mathf.Min(3.5f, kind.behaviour.aggroRadius * .7f), reach = snake ? .55f : kind.behaviour.biteReach * .85f; health.ResetHealth(); a1.brain.ResetEncounter();
+                me.Teleport(On(a1.transform.position + a1.transform.forward * warned) + Vector3.up * .1f, Quaternion.identity); yield return new WaitForSeconds(1.2f);
+                Check(a1.brain.Activity == AnimalActivity.Alert && State(a1) == "Alert", $"{name}: warns someone {warned:F1} m off ({a1.brain.Activity}, {State(a1)})"); Picture(name + "_alert", a1, near, new Vector3(1, .35f, .6f));
                 float whole = Hurts(); me.Teleport(On(a1.transform.position + a1.transform.forward * reach) + Vector3.up * .05f, Quaternion.identity);
                 yield return new WaitForSeconds(.4f); if (!snake) { Check(a1.brain.Activity != AnimalActivity.Attack, name + ": does not bite unprovoked"); a1.brain.Hurt(a1.transform.position, me.transform.position); }
                 seen.Clear(); bool pictured = false;
@@ -247,7 +251,9 @@ namespace Primal.Planet
             }
             field.Kill(a1.id); Check(a1.dead && a1.Ragdolled, name + ": dies and goes limp at once");
             yield return new WaitForSeconds(4); gap = Gap(a1); var final = Skin(a1); float lying = final.Max(p => p.y - Ground(p));
-            Check(a1.Ragdolled == kind.body.ragdoll && gap > -.15f && gap < .1f && lying < Mathf.Max(.2f, height * .75f), $"{name}: lies on the ground ({gap * 100:F0} to {lying * 100:F0} cm{(a1.Ragdolled ? ", ragdoll" : "")})");
+            // a low animal is hardly lower dead than alive: its trunk must be down on the ground instead
+            bool slumped = a1.Ragdolled && a1.PartBody(0).worldCenterOfMass.y - Ground(a1.PartBody(0).worldCenterOfMass) < kind.body.hitboxes[0].radius * 1.35f;
+            Check(a1.Ragdolled == kind.body.ragdoll && gap > -.15f && gap < .1f && (lying < Mathf.Max(.2f, height * .75f) || slumped), $"{name}: lies on the ground ({gap * 100:F0} to {lying * 100:F0} cm{(a1.Ragdolled ? ", ragdoll" : "")})");
             Check(a1.corpse != null, name + ": can be butchered"); Picture(name + "_dead", a1, near, new Vector3(1, .8f, .3f));
             field.Remove(a1); yield return null;
         }

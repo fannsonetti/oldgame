@@ -1,0 +1,341 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98186a0edb336264cace2991b79f43f1, type: 3}
+  m_Name: Frog
+  m_EditorClassIdentifier: 
+  displayName: Frog
+  networkId: 21
+  prefab: {fileID: 7372649370961046178, guid: 53386110288a7744abfeba7a7a2b668c, type: 3}
+  population:
+    count: 0
+    maximumBodies: 3
+    respawnSeconds: 420
+    spawnMin: 35
+    spawnMax: 90
+    territory: 60
+    leftBehind: 200
+    packMin: 1
+    packMax: 1
+    loneChance: 0.2
+    packSpacing: 8
+    spawnWeight: 0
+    biomes:
+    - biome: Swamp
+      weight: 1
+      packMin: 1
+      packMax: 4
+      loneChance: 0.4
+    - biome: Temperate Woodland
+      weight: 0.3
+      packMin: 1
+      packMax: 1
+      loneChance: 1
+    - biome: Rainforest
+      weight: 0.5
+      packMin: 1
+      packMax: 3
+      loneChance: 0.5
+    herdLeader: {fileID: 0}
+    leaderChance: 0
+    spread: 1
+  anatomy:
+    regions:
+    - name: Body
+      kind: 0
+      health: 3
+      resistance: 1
+      vital: 1
+      fractureDamage: 0
+    blunt: 1
+    cut: 1
+    pierce: 1
+    wounds: 0
+    bleedDrain: 0.6
+    stabBleed: 0.5
+    cutBleed: 0.35
+    clotRate: 0.004
+    fracturedMobility: 0.35
+    bruisedMobilityLoss: 0.3
+    minimumSupportingLimbs: 3
+    restTime: 20
+    recoveryRate: 0.2
+  body:
+    hitboxes:
+    - bone: Pelvis
+      to: Chest
+      radius: 0.015
+      region: 0
+      reach: 1
+      mass: 0.1
+      twist: 0
+      swing: 0
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Chest
+      to: Head
+      radius: 0.015
+      region: 0
+      reach: 1
+      mass: 0.1
+      twist: 8
+      swing: 12
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Head
+      to: HeadTip
+      radius: 0.012
+      region: 0
+      reach: 1
+      mass: 0.1
+      twist: 10
+      swing: 15
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: UpperArm.L
+      to: Forearm.L
+      radius: 0.005
+      region: 0
+      reach: 1
+      mass: 0.03
+      twist: 10
+      swing: 40
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Forearm.L
+      to: Hand.L
+      radius: 0.004
+      region: 0
+      reach: 1
+      mass: 0.03
+      twist: 5
+      swing: 40
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Thigh.L
+      to: Shin.L
+      radius: 0.007
+      region: 0
+      reach: 1
+      mass: 0.04
+      twist: 10
+      swing: 45
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Shin.L
+      to: Tarsus.L
+      radius: 0.006
+      region: 0
+      reach: 1
+      mass: 0.04
+      twist: 5
+      swing: 50
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Tarsus.L
+      to: Foot.L
+      radius: 0.004
+      region: 0
+      reach: 1
+      mass: 0.03
+      twist: 5
+      swing: 45
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: UpperArm.R
+      to: Forearm.R
+      radius: 0.005
+      region: 0
+      reach: 1
+      mass: 0.03
+      twist: 10
+      swing: 40
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Forearm.R
+      to: Hand.R
+      radius: 0.004
+      region: 0
+      reach: 1
+      mass: 0.03
+      twist: 5
+      swing: 40
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Thigh.R
+      to: Shin.R
+      radius: 0.007
+      region: 0
+      reach: 1
+      mass: 0.04
+      twist: 10
+      swing: 45
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Shin.R
+      to: Tarsus.R
+      radius: 0.006
+      region: 0
+      reach: 1
+      mass: 0.04
+      twist: 5
+      swing: 50
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Tarsus.R
+      to: Foot.R
+      radius: 0.004
+      region: 0
+      reach: 1
+      mass: 0.03
+      twist: 5
+      swing: 45
+      bend: {x: 0, y: 0}
+      on: 
+    localHits: 0
+    hitRadius: 0.22
+    hitHeight: 0.03
+    ragdoll: 1
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
+    recoil: 14
+  movement:
+    walkSpeed: 0.14
+    runSpeed: 1.2
+    crawlSpeed: 0.15
+    turnSpeed: 360
+    injuredBelow: 0.75
+    canRunAbove: 0.4
+    crippledBelow: 0.15
+    injuredSpeedFloor: 0.3
+    castHeight: 0.06
+    castRadius: 0.03
+    castDistance: 0.35
+    slopeLength: 0
+    arcTurns: 1
+  animation:
+    walkClipSpeed: 0.14
+    runClipSpeed: 0.66
+    injuredWalkClipSpeed: 0
+    injuredRunClipSpeed: 0
+    crawlClipSpeed: 0
+    hitClipDamage: 1
+  behaviour:
+    temperament: 1
+    behaviourOverride: {fileID: 0}
+    huntsWildlife: 0
+    sight: 6
+    hearing: 4
+    predatorRange: 4
+    rushRange: 2
+    viewAngle: 320
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
+    idle:
+      weight: 6
+      minimum: 5
+      maximum: 18
+    wander:
+      weight: 2
+      minimum: 2
+      maximum: 6
+    rest:
+      weight: 0
+      minimum: 1.5
+      maximum: 5
+    eat:
+      weight: 1
+      minimum: 2.7
+      maximum: 5.4
+    drink:
+      weight: 0
+      minimum: 1.5
+      maximum: 5
+    wanderTurn: 140
+    drinkSearch: 40
+    crouching: 0.8
+    still: 1.6
+    walking: 2.4
+    sprinting: 3.5
+    alertRange: 1.8
+    fleesPredators: 1
+    hunted: 0
+    aggroRadius: 0
+    giveUpRadius: 28
+    biteReach: 1.7
+    biteDamage: 10
+    biteCooldown: 2
+    legBiteChance: 0
+    legBiteDamage: 14
+    fleeMinimum: 1.5
+    fleeMaximum: 3
+    fleeScatter: 60
+  yield:
+    item: 23
+    amount: 1
+    gatherTime: 0.5
+    radius: 0.2
+  wool:
+    grows: 0
+    fullYield: 4
+    regrowDays: 3
+    minimumShear: 0.35
+    shearSeconds: 6
+    spawnMin: 0.55
+    spawnMax: 1
+    colours:
+    - {r: 1, g: 1, b: 1, a: 1}
+  voice:
+    calls: []
+    alarm: {fileID: 0}
+    callMin: 10
+    callMax: 30
+    volume: 0.7
+    pitchMin: 0.94
+    pitchMax: 1.06
+    maxDistance: 30
+  carcass:
+    hauled: 0
+    wholeModel: 
+    skinnedModel: 
+    peltModel: 
+    chunkModel: Items/RawMeat_PS1
+    wholeTexture: 
+    peltTexture: 
+    hook: 
+    weight: 2
+    edibleWhole: 0
+    skinSeconds: 4
+    cutSeconds: 1.2
+    chunkMeat: 0.35
+    organMeat: 0.35
+    nutrition: 0.6
+    pluckedModel: 
+    pluckedTexture: 
+    feathers: 0
+    pluckSeconds: 5
+    meatTexture: 
+    shornModel: 
+    shornTexture: 
+    wool: 0
+    antlers: 0
+    meatName: 
+    parts: []
+    pieces: []

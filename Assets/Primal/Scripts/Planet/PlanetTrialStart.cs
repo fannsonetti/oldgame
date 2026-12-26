@@ -19,6 +19,10 @@ namespace Primal.Planet
         [MenuItem("PRIMAL/World/Trials/Round the Planet, East Only")] static void East() => Go("east");
         [MenuItem("PRIMAL/World/Trials/New Animals (Fox, Ibex, Monitor, Ostrich, Rattlesnake)")] static void Newcomers() => Go("newcomers");
         [MenuItem("PRIMAL/World/Trials/New Animals, Deaths Only")] static void Deaths() => Go("deaths");
+        [MenuItem("PRIMAL/World/Trials/Land Animals (Brown Bear, Boar, Bison, Moose, Lynx)")] static void Land() => Go("land");
+        [MenuItem("PRIMAL/World/Trials/Land Animals, Deaths Only")] static void LandDeaths() => Go("landdeaths");
+        [MenuItem("PRIMAL/World/Trials/Shore Animals (Beaver, Camel, Alligator, Frog, Scorpion)")] static void Shore() => Go("shore");
+        [MenuItem("PRIMAL/World/Trials/Shore Animals, Deaths Only")] static void ShoreDeaths() => Go("shoredeaths");
 
         static void Go(string trial)
         {
@@ -31,8 +35,8 @@ namespace Primal.Planet
         static void Begin()
         {
             string trial = SessionState.GetString(Asked, ""); if (trial == "") return; SessionState.EraseString(Asked); Application.runInBackground = true; PlanetRoundTrial.Part = trial;
-            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = PlanetRunTrial.Out = PlanetRoundTrial.Out = PlanetNewcomerTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt"; PlanetNewcomerTrial.DeathsOnly = trial == "deaths";
-            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : trial == "round" || trial == "ice" || trial == "east" ? typeof(PlanetRoundTrial) : trial == "run" ? typeof(PlanetRunTrial) : trial == "newcomers" || trial == "deaths" ? typeof(PlanetNewcomerTrial) : typeof(PlanetMineTrial));
+            PlanetLookTrial.Out = PlanetSwimTrial.Out = PlanetMineTrial.Out = PlanetRunTrial.Out = PlanetRoundTrial.Out = PlanetNewcomerTrial.Out = Folder; PlanetAnimalTrial.Out = Folder + "/animals.txt"; PlanetNewcomerTrial.DeathsOnly = trial.EndsWith("deaths"); PlanetNewcomerTrial.Land = trial.StartsWith("land"); PlanetNewcomerTrial.Shore = trial.StartsWith("shore");
+            new GameObject("Trial").AddComponent(trial == "look" ? typeof(PlanetLookTrial) : trial == "animals" ? typeof(PlanetAnimalTrial) : trial == "swim" ? typeof(PlanetSwimTrial) : trial == "round" || trial == "ice" || trial == "east" ? typeof(PlanetRoundTrial) : trial == "run" ? typeof(PlanetRunTrial) : trial == "newcomers" || trial.EndsWith("deaths") || trial == "land" || trial == "shore" ? typeof(PlanetNewcomerTrial) : typeof(PlanetMineTrial));
         }
     }
 }

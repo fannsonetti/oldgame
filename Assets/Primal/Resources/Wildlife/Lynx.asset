@@ -1,0 +1,393 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98186a0edb336264cace2991b79f43f1, type: 3}
+  m_Name: Lynx
+  m_EditorClassIdentifier: 
+  displayName: Lynx
+  networkId: 17
+  prefab: {fileID: 3489961316603806982, guid: 3c0d0c93768660047beb93113dd5c783, type: 3}
+  population:
+    count: 0
+    maximumBodies: 3
+    respawnSeconds: 420
+    spawnMin: 35
+    spawnMax: 90
+    territory: 60
+    leftBehind: 200
+    packMin: 1
+    packMax: 1
+    loneChance: 0.2
+    packSpacing: 8
+    spawnWeight: 0
+    biomes:
+    - biome: Taiga
+      weight: 0.4
+      packMin: 1
+      packMax: 1
+      loneChance: 1
+    - biome: Temperate Woodland
+      weight: 0.2
+      packMin: 1
+      packMax: 1
+      loneChance: 1
+    - biome: Mountain Rock
+      weight: 0.2
+      packMin: 1
+      packMax: 1
+      loneChance: 1
+    herdLeader: {fileID: 0}
+    leaderChance: 0
+    spread: 1
+  anatomy:
+    regions:
+    - name: Head
+      kind: 1
+      health: 55
+      resistance: 1
+      vital: 1
+      fractureDamage: 0
+    - name: Torso
+      kind: 3
+      health: 65
+      resistance: 1
+      vital: 1
+      fractureDamage: 0
+    - name: Legs
+      kind: 4
+      health: 40
+      resistance: 1
+      vital: 0
+      fractureDamage: 14
+    blunt: 1
+    cut: 1
+    pierce: 1
+    wounds: 1
+    bleedDrain: 0.6
+    stabBleed: 0.5
+    cutBleed: 0.35
+    clotRate: 0.004
+    fracturedMobility: 0.35
+    bruisedMobilityLoss: 0.3
+    minimumSupportingLimbs: 3
+    restTime: 20
+    recoveryRate: 0.2
+  body:
+    hitboxes:
+    - bone: Pelvis
+      to: Tail1
+      radius: 0.11
+      region: 1
+      reach: 1
+      mass: 5
+      twist: 0
+      swing: 0
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Spine
+      to: Chest
+      radius: 0.125
+      region: 1
+      reach: 1
+      mass: 5.5
+      twist: 10
+      swing: 16
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Chest
+      to: Neck1
+      radius: 0.125
+      region: 1
+      reach: 1
+      mass: 5.5
+      twist: 10
+      swing: 20
+      bend: {x: 0, y: 0}
+      on: 
+    - bone: Neck1
+      to: Head
+      radius: 0.085
+      region: 1
+      reach: 1
+      mass: 1.6
+      twist: 20
+      swing: 35
+      bend: {x: -90, y: 10}
+      on: 
+    - bone: Head
+      to: HeadTip
+      radius: 0.075
+      region: 0
+      reach: 1
+      mass: 1.6
+      twist: 25
+      swing: 30
+      bend: {x: -60, y: 25}
+      on: 
+    - bone: UpperArm.L
+      to: Forearm.L
+      radius: 0.05
+      region: 2
+      reach: 1
+      mass: 0.9
+      twist: 15
+      swing: 25
+      bend: {x: -80, y: 60}
+      on: 
+    - bone: Forearm.L
+      to: Hand.L
+      radius: 0.036
+      region: 2
+      reach: 1
+      mass: 0.55
+      twist: 6
+      swing: 8
+      bend: {x: -30, y: 120}
+      on: 
+    - bone: Hand.L
+      to: Paw.L
+      radius: 0.03
+      region: 2
+      reach: 1
+      mass: 0.35
+      twist: 6
+      swing: 10
+      bend: {x: -150, y: 20}
+      on: 
+    - bone: Thigh.L
+      to: Shin.L
+      radius: 0.07
+      region: 2
+      reach: 1
+      mass: 1.5
+      twist: 15
+      swing: 25
+      bend: {x: -45, y: 85}
+      on: 
+    - bone: Shin.L
+      to: HindFoot.L
+      radius: 0.04
+      region: 2
+      reach: 1
+      mass: 0.7
+      twist: 6
+      swing: 8
+      bend: {x: -100, y: 35}
+      on: 
+    - bone: HindFoot.L
+      to: HindPaw.L
+      radius: 0.03
+      region: 2
+      reach: 1
+      mass: 0.4
+      twist: 6
+      swing: 10
+      bend: {x: -55, y: 95}
+      on: 
+    - bone: UpperArm.R
+      to: Forearm.R
+      radius: 0.05
+      region: 2
+      reach: 1
+      mass: 0.9
+      twist: 15
+      swing: 25
+      bend: {x: -80, y: 60}
+      on: 
+    - bone: Forearm.R
+      to: Hand.R
+      radius: 0.036
+      region: 2
+      reach: 1
+      mass: 0.55
+      twist: 6
+      swing: 8
+      bend: {x: -30, y: 120}
+      on: 
+    - bone: Hand.R
+      to: Paw.R
+      radius: 0.03
+      region: 2
+      reach: 1
+      mass: 0.35
+      twist: 6
+      swing: 10
+      bend: {x: -150, y: 20}
+      on: 
+    - bone: Thigh.R
+      to: Shin.R
+      radius: 0.07
+      region: 2
+      reach: 1
+      mass: 1.5
+      twist: 15
+      swing: 25
+      bend: {x: -45, y: 85}
+      on: 
+    - bone: Shin.R
+      to: HindFoot.R
+      radius: 0.04
+      region: 2
+      reach: 1
+      mass: 0.7
+      twist: 6
+      swing: 8
+      bend: {x: -100, y: 35}
+      on: 
+    - bone: HindFoot.R
+      to: HindPaw.R
+      radius: 0.03
+      region: 2
+      reach: 1
+      mass: 0.4
+      twist: 6
+      swing: 10
+      bend: {x: -55, y: 95}
+      on: 
+    localHits: 1
+    hitRadius: 0.4
+    hitHeight: 0.45
+    ragdoll: 1
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
+    recoil: 14
+  movement:
+    walkSpeed: 0.72
+    runSpeed: 6.6
+    crawlSpeed: 0.16
+    turnSpeed: 320
+    injuredBelow: 0.75
+    canRunAbove: 0.4
+    crippledBelow: 0.15
+    injuredSpeedFloor: 0.35
+    castHeight: 0.4
+    castRadius: 0.15
+    castDistance: 1
+    slopeLength: 0.55
+    arcTurns: 1
+  animation:
+    walkClipSpeed: 0.72
+    runClipSpeed: 3.6
+    injuredWalkClipSpeed: 0
+    injuredRunClipSpeed: 0
+    crawlClipSpeed: 0
+    hitClipDamage: 12
+  behaviour:
+    temperament: 1
+    behaviourOverride: {fileID: 0}
+    huntsWildlife: 0
+    sight: 32
+    hearing: 22
+    predatorRange: 14
+    rushRange: 6
+    viewAngle: 250
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
+    idle:
+      weight: 3
+      minimum: 4
+      maximum: 10
+    wander:
+      weight: 3
+      minimum: 5
+      maximum: 12
+    rest:
+      weight: 0
+      minimum: 1.5
+      maximum: 5
+    eat:
+      weight: 0.6
+      minimum: 5
+      maximum: 10
+    drink:
+      weight: 0.3
+      minimum: 3
+      maximum: 6
+    wanderTurn: 100
+    drinkSearch: 40
+    crouching: 4
+    still: 8
+    walking: 14
+    sprinting: 24
+    alertRange: 1.8
+    fleesPredators: 1
+    hunted: 0
+    aggroRadius: 0
+    giveUpRadius: 28
+    biteReach: 1.7
+    biteDamage: 10
+    biteCooldown: 2
+    legBiteChance: 0
+    legBiteDamage: 14
+    fleeMinimum: 3
+    fleeMaximum: 6
+    fleeScatter: 45
+  yield:
+    item: 23
+    amount: 3
+    gatherTime: 1.1
+    radius: 0.4
+  wool:
+    grows: 0
+    fullYield: 4
+    regrowDays: 3
+    minimumShear: 0.35
+    shearSeconds: 6
+    spawnMin: 0.55
+    spawnMax: 1
+    colours:
+    - {r: 1, g: 1, b: 1, a: 1}
+  voice:
+    calls: []
+    alarm: {fileID: 0}
+    callMin: 10
+    callMax: 30
+    volume: 0.7
+    pitchMin: 0.94
+    pitchMax: 1.06
+    maxDistance: 30
+  carcass:
+    hauled: 0
+    wholeModel: 
+    skinnedModel: 
+    peltModel: 
+    chunkModel: Items/RawMeat_PS1
+    wholeTexture: 
+    peltTexture: 
+    hook: 
+    weight: 2
+    edibleWhole: 0
+    skinSeconds: 4
+    cutSeconds: 1.2
+    chunkMeat: 0.35
+    organMeat: 0.35
+    nutrition: 0.6
+    pluckedModel: 
+    pluckedTexture: 
+    feathers: 0
+    pluckSeconds: 5
+    meatTexture: 
+    shornModel: 
+    shornTexture: 
+    wool: 0
+    antlers: 0
+    meatName: 
+    parts: []
+    pieces: []

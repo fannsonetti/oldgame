@@ -21,7 +21,7 @@ namespace Primal.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static void Make(string name, System.Action<AnimalSpecies> defaults, System.Func<string, Dictionary<string, AnimationClip>, AnimatorController> control = null)
+        internal static void Make(string name, System.Action<AnimalSpecies> defaults, System.Func<string, Dictionary<string, AnimationClip>, AnimatorController> control = null)
         {
             string dir = $"Assets/Art/Wildlife/{name}/";
             var species = AnimalAssetBuilder.Species(name, defaults);
@@ -96,20 +96,20 @@ namespace Primal.EditorTools
 
         // ---------- first values. Sizes are the models' (Modeling/Animals/Wildlife/*/NOTES.md); clip speeds are animate.py's ----------
 
-        static AnimalSpecies.Region Region(string name, AnimalRegionKind kind, float health, bool vital = true, float fracture = 0) =>
+        internal static AnimalSpecies.Region Region(string name, AnimalRegionKind kind, float health, bool vital = true, float fracture = 0) =>
             new AnimalSpecies.Region { name = name, kind = kind, health = health, vital = vital, fractureDamage = fracture };
-        static AnimalSpecies.Hitbox Box(string bone, string to, float radius, int region, float mass, float twist, float swing) =>
+        internal static AnimalSpecies.Hitbox Box(string bone, string to, float radius, int region, float mass, float twist, float swing) =>
             new AnimalSpecies.Hitbox { bone = bone, to = to, radius = radius, region = region, mass = mass, twist = twist, swing = swing };
         /// <summary>A leg bone: back and forward are how far its lower end may fold from how it stands.</summary>
-        static AnimalSpecies.Hitbox Leg(string bone, string to, float radius, int region, float mass, float back, float forward, float twist, float swing)
+        internal static AnimalSpecies.Hitbox Leg(string bone, string to, float radius, int region, float mass, float back, float forward, float twist, float swing)
         {
             var box = Box(bone, to, radius, region, mass, twist, swing); box.bend = new Vector2(back, forward); return box;
         }
-        static AnimalSpecies.BiomeRule Biome(string name, float weight, int min = 1, int max = 1, float lone = 1) =>
+        internal static AnimalSpecies.BiomeRule Biome(string name, float weight, int min = 1, int max = 1, float lone = 1) =>
             new AnimalSpecies.BiomeRule { biome = name, weight = weight, packMin = min, packMax = max, loneChance = lone };
-        static AnimalSpecies.PopulationConfig Nowhere(params AnimalSpecies.BiomeRule[] proposed) => new AnimalSpecies.PopulationConfig
+        internal static AnimalSpecies.PopulationConfig Nowhere(params AnimalSpecies.BiomeRule[] proposed) => new AnimalSpecies.PopulationConfig
             { count = 0, maximumBodies = 3, respawnSeconds = 420, spawnMin = 35, spawnMax = 90, territory = 60, leftBehind = 200, spread = true, spawnWeight = 0, biomes = proposed };
-        static IEnumerable<AnimalSpecies.Hitbox> Sides(System.Func<string, int, IEnumerable<AnimalSpecies.Hitbox>> side) => side(".L", 0).Concat(side(".R", 1));
+        internal static IEnumerable<AnimalSpecies.Hitbox> Sides(System.Func<string, int, IEnumerable<AnimalSpecies.Hitbox>> side) => side(".L", 0).Concat(side(".R", 1));
 
         static void Fox(AnimalSpecies s)
         {
