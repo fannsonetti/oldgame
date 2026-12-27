@@ -31,9 +31,15 @@ namespace Primal.Gameplay
         }
 
         /// <summary>Pieces up to this thick (metres) show the 32 px end picture (kind_end_small); thicker ones the 64 px one (kind_end).
-        /// The whole picture always covers the end, so this keeps its pixels about the same size on thin and thick logs alike; it is
+        /// The picture always covers the end (see Rings), so this keeps its pixels about the same size on thin and thick logs alike; it is
         /// the most a person can carry (TimberRules.MaxCarryThickness), so every carried log has the small one.</summary>
         public const float SmallEnd = .7f;
+
+        /// <summary>How much tighter the rings are drawn than the end picture's own trunk: a cut end shows the middle 1 / Rings of
+        /// the wide picture (<see cref="WideEnd"/>), whose rings run on past the trunk's, so the whole end is still covered.</summary>
+        public const float Rings = 1.5f;
+        /// <summary>How many trunk widths a wide picture covers when drawn with <see cref="Rings"/>.</summary>
+        public const float WideSpan = 2 / Rings;
 
         static readonly Dictionary<string, Material[]> sets = new Dictionary<string, Material[]>();
         /// <summary>Split grain and end grain for a felled piece of this species <paramref name="across"/> metres thick, in the generic
@@ -43,13 +49,14 @@ namespace Primal.Gameplay
             if (!Known(kind)) return null;
             bool small = across <= SmallEnd; string key = kind + (small ? " small" : "");
             if (sets.TryGetValue(key, out var set) && set[0] && set[1]) return set;
-            var side = Resources.Load<Texture2D>("Vegetation/Wood/" + kind + "_side"); var end = Resources.Load<Texture2D>("Vegetation/Wood/" + kind + (small ? "_end_small" : "_end"));
+            var side = Resources.Load<Texture2D>("Vegetation/Wood/" + kind + "_side"); var wide = WideEnd(kind, across); var end = wide ? wide : Resources.Load<Texture2D>("Vegetation/Wood/" + kind + (small ? "_end_small" : "_end"));
             if (!side || !end) return null;
+            float k = wide ? 1 / WideSpan : 1; // the end's 0..1 across the trunk, onto the middle of the wide picture
             // felled surfaces run one unit of v a metre, and one unit of u per 2*pi*BarkTileRadius of girth (TrunkShape.BarkTiles)
             set = new[]
             {
                 new Material(like) { name = kind + " split grain", mainTexture = side, mainTextureScale = new Vector2(2 * Mathf.PI * TrunkShape.BarkTileRadius / Tile, 1 / Tile), color = Unsapped },
-                new Material(like) { name = kind + (small ? " end grain 32" : " end grain 64"), mainTexture = end, mainTextureScale = Vector2.one, mainTextureOffset = Vector2.zero, color = Unsapped },
+                new Material(like) { name = kind + (small ? " end grain 32" : " end grain 64"), mainTexture = end, mainTextureScale = Vector2.one * k, mainTextureOffset = Vector2.one * (.5f - k / 2), color = Unsapped },
             };
             return sets[key] = set;
         }
@@ -110,7 +117,7 @@ namespace Primal.Gameplay
         /// <summary>
         /// The end picture carried on past the trunk's edge, for a notch that cuts through the root flare too: twice as wide, its middle
         /// half exactly the picture a top shows (kind_end_wide, 128 px, round the 64 px kind_end; kind_end_small_wide, 64 px, round the
-        /// 32 px one), so the rings stay where they are on the trunk and run on over the roots. Laid twice the trunk's width across;
+        /// 32 px one), so the rings stay where they are on the trunk and run on over the roots. Laid WideSpan trunk widths across;
         /// null for any other species.
         /// </summary>
         public static Texture2D WideEnd(string kind, float across)

@@ -216,6 +216,7 @@ Shader "Primal/PS1 Lit"
             float4 _NotchZ; // trunk across z, w = 1 for a stone axe's cut
             float4 _NotchT; // toward the struck side, w = farthest reach of the roots (m)
             float _NotchIn[16], _NotchOut[16]; // per direction round the axis: the trunk's narrowest radius, the roots' reach (m)
+            float4 _NotchCap; // y = 1 on a stump's root flare: everything more than x (m) up the axis from _NotchO is gone (Timber.CapRoots)
 
             float NotchTable(float th, bool outer)
             {
@@ -238,6 +239,7 @@ Shader "Primal/PS1 Lit"
             }
             bool NotchRemoved(float3 p)
             {
+                if (_NotchCap.y > .5) return dot(p - _NotchO.xyz, _NotchU.xyz) > _NotchCap.x;
                 float f, reach, dy; float3 n; NotchAt(p, f, reach, dy, n);
                 return abs(dy) < _NotchO.w && f > 0 && reach < 0;
             }
@@ -277,7 +279,11 @@ Shader "Primal/PS1 Lit"
             fixed4 NotchFace(v2f i, float3 p, float3 n)
             {
                 float3 d = p - _NotchO.xyz;
-                float2 uv = float2(dot(d, _NotchX.xyz), dot(d, _NotchZ.xyz)) * _NotchX.w + .5; // TrunkShape.EndUv: straight down the trunk
+                float2 uv = float2(dot(d, _NotchX.xyz), dot(d, _NotchZ.xyz)) * _NotchX.w; // TrunkShape.EndUv: straight down the trunk
+                // a root reaching past the picture: its outermost rings again, back and forth, rather than its edge pixels drawn out
+                float L = length(uv), edge = .46, band = .1, over = L - edge;
+                if (over > 0) uv *= (edge - (band - abs(fmod(over, 2 * band) - band))) / L;
+                uv += .5;
                 float3 tex = tex2D(_NotchTex, uv).rgb;
                 float3 sky = UNITY_LIGHTMODEL_AMBIENT.rgb;
                 float3 lit = lerp(sky, lerp(_PS1_AmbientGround.rgb, sky, n.y * .5 + .5), _PS1_AmbientGround.a);
@@ -305,6 +311,15 @@ Shader "Primal/PS1 Lit"
                 #ifdef PRIMAL_NOTCH
                 depthOut = i.pos.z;
                 if (face > 0) { if (NotchRemoved(i.world)) discard; }
+                else if (_NotchCap.y > .5)
+                {
+                    // a stump's roots cut off flat: their inside, seen where the wood above is gone, shows the cut face where the
+                    // eye ray crosses it. It keeps the back face's depth, so a root in front still hides it.
+                    float3 u = _NotchU.xyz, eye = _WorldSpaceCameraPos, ray = i.world - eye;
+                    float top = dot(_NotchO.xyz, u) + _NotchCap.x, below = dot(i.world, u) - top; if (below > 0) discard;
+                    float a1 = dot(ray, u), t = abs(a1) > 1e-5 ? (top - dot(eye, u)) / a1 : 1;
+                    return NotchFace(i, t > 0 && t < 1 ? eye + ray * t : i.world, u);
+                }
                 else
                 {
                     float3 hit, n; if (!NotchCap(i.world, hit, n)) discard;
