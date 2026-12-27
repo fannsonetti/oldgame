@@ -38,6 +38,9 @@ Shader "Primal/PS1 Lit"
         _RevealPlane ("World reveal plane (zero disables)", Vector) = (0,0,0,0)
         _Desaturate ("Greyed out (absent survivor)", Range(0,1)) = 0
         _Cooking ("Meat: vertex alpha picks the cooking column", Float) = 0
+        _Shine ("Ore: glints in the light of a torch or fire", Float) = 0
+        _ShineOre ("Ore: colour of the metal, which shines", Color) = (1,1,1,1)
+        _ShineStone ("Ore: colour of the rock round it, which does not", Color) = (0,0,0,1)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [HideInInspector] _NotchTex ("Notch: end picture on its cut faces", 2D) = "white" {}
     }
@@ -60,7 +63,7 @@ Shader "Primal/PS1 Lit"
             #include "AutoLight.cginc"
             #include "PS1Common.cginc"
 
-            sampler2D _MainTex; float4 _MainTex_ST;
+            sampler2D _MainTex; float4 _MainTex_ST, _MainTex_TexelSize;
             sampler2D _EmissionMask; float _MaskedEmission;
             sampler2D _AppearancePalette; float4 _AppearancePalette_TexelSize;
             float _IndexedAppearance, _PaletteChoice, _MushroomVisibility;
@@ -81,6 +84,7 @@ Shader "Primal/PS1 Lit"
             // cracks painted round the blows on a struck boulder (StoneDamage): object-space centre + reach, normal + severity
             sampler2D _CrackTex; float _CrackCount;
             float4 _CrackAt[4], _CrackN[4];
+            float _Shine; float4 _ShineOre, _ShineStone;
             sampler2D _BruiseTex, _BloodTex, _RegionTex;
             float _HideHead, _HideFeet;
             float4 _Bruise1, _Bruise2, _Blood1, _Blood2;
@@ -305,6 +309,32 @@ Shader "Primal/PS1 Lit"
             #define PS1_FRAG_ARGS v2f i
             #endif
 
+            // 1 on the metal of a deposit's picture, 0 on the rock: whichever of the two colours is nearer
+            float OreShare(float3 tex)
+            {
+                float3 ore = sqrt(_ShineOre.rgb), stone = sqrt(_ShineStone.rgb), way = ore - stone;
+                return smoothstep(-.12, .18, dot(sqrt(tex) - (ore + stone) * .5, way) / max(dot(way, way), 1e-4));
+            }
+            // Fire and lamps on bare metal: a sheen on the facets turned to the light, and texels that flash as the light or the eye moves
+            float3 OreShine(float3 tex, float2 uv, float3 p)
+            {
+                float3 toEye = normalize(_WorldSpaceCameraPos - p), n = normalize(cross(ddy(p), ddx(p)));
+                n *= dot(n, toEye) < 0 ? -1 : 1;
+                float2 cell = floor(uv * _MainTex_TexelSize.zw * .5);
+                float3 grain = float3(BandageNoise(float3(cell, 5)), BandageNoise(float3(cell, 11)), BandageNoise(float3(cell, 17))) - .5;
+                float3 speck = normalize(n + grain * 1.3), sum = 0;
+                for (int k = 0; k < 4; k++)
+                {
+                    float3 toL = float3(unity_4LightPosX0[k], unity_4LightPosY0[k], unity_4LightPosZ0[k]) - p;
+                    float d2 = max(dot(toL, toL), 1e-4), r2 = 25.0 / max(unity_4LightAtten0[k], 1e-4), fade = saturate(1 - d2 / r2);
+                    toL *= rsqrt(d2);
+                    float3 mid = normalize(toL + toEye);
+                    float sheen = pow(saturate(dot(n, mid)), 12), flash = pow(saturate(dot(speck, mid)), 160);
+                    sum += unity_LightColor[k].rgb * (fade * fade / (1 + d2 * 3.0 / r2) * saturate(dot(n, toL) * 3 + .3)) * (tex * (.25 + 1.2 * sheen) + .015 * sheen + lerp(tex, 1, .45) * flash * 5);
+                }
+                return sum * _Shine;
+            }
+
             fixed4 frag (PS1_FRAG_ARGS) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -381,6 +411,7 @@ Shader "Primal/PS1 Lit"
                     int part = i.rest.w > 2.5 ? (int)(i.rest.w + .5) - 3 : (int)floor(tex2D(_RegionTex, uv).r * 255 / 40 + .5) - 1;
                     tex.rgb = Bandage(tex.rgb, i.rest.xyz, part);
                 }
+                float ore = _Shine > 0 && i.cook.y > 0 ? OreShare(tex.rgb) : 0;
                 float cracked = 0; // a flag, not a sum: where two cracks meet it stays one shade
                 for (int k = 0; k < (int)_CrackCount; k++)
                 {
@@ -398,6 +429,7 @@ Shader "Primal/PS1 Lit"
                 tex.rgb *= 1 - .6 * cracked;
                 clip(tex.a - _Cutoff);
                 float3 col = tex.rgb * (i.light.rgb + i.sun.rgb * SHADOW_ATTENUATION(i));
+                if (ore > 0) col += OreShine(tex.rgb, uv, i.world) * ore;
                 if (_Cloth < .5 && _MushroomSkin.z > 0)
                     col += tex.rgb * float3(.09, .58, .12) * (_MushroomSkin.z * _MushroomSkin.z * 1.8);
                 if (_MushroomStone.x > 0 && _Cloth < .5)
