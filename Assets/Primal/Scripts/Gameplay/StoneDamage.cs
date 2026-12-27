@@ -161,7 +161,9 @@ namespace Primal.Gameplay
         }
 
         /// <summary>The spent boulder comes apart into wedges that tumble, lie a moment and sink into the ground.</summary>
-        public static IEnumerator Shatter(GameObject rock, Transform parent, CampsiteEnvironment environment)
+        /// <param name="floor">Height of the floor where that is not the land's surface: in a cave.</param>
+        /// <param name="inside">What the broken faces show, for a rock whose own texture does not tile. The picture covers 5 m, as on cave walls.</param>
+        public static IEnumerator Shatter(GameObject rock, Transform parent, CampsiteEnvironment environment, float? floor = null, Material inside = null)
         {
             const int count = 9;
             var mesh = rock.GetComponent<MeshFilter>().sharedMesh;
@@ -195,14 +197,15 @@ namespace Primal.Gameplay
                 var pivot = Vector3.Lerp(middle / group.Count, b.center, .35f);
                 var at = space.TransformPoint(pivot);
                 var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var colors = new List<Color>();
+                var skin = new List<int>(); var broken = inside ? new List<int>() : skin;
                 void Add(Vector3 p, Vector2 map, Color colour) { verts.Add(space.TransformPoint(p) - at); uvs.Add(map); colors.Add(colour); }
                 void Face(int i, int j, int k)
                 {
-                    foreach (int n in new[] { i, j, k }) Add(v[n], n < uv.Length ? uv[n] : Vector2.zero, n < c.Length ? c[n] : Color.white);
+                    foreach (int n in new[] { i, j, k }) { skin.Add(verts.Count); Add(v[n], n < uv.Length ? uv[n] : Vector2.zero, n < c.Length ? c[n] : Color.white); }
                 }
                 void Wall(int i, int j)
                 {
-                    foreach (var p in new[] { v[i], v[j], b.center }) Add(p, new Vector2(p.x + p.z, p.y), fresh);
+                    foreach (var p in new[] { v[i], v[j], b.center }) { broken.Add(verts.Count); Add(p, new Vector2(p.x + p.z, p.y) * (inside ? .2f : 1), fresh); }
                 }
                 foreach (int i in group)
                 {
@@ -210,12 +213,11 @@ namespace Primal.Gameplay
                     Wall(t[i + 1], t[i]); Wall(t[i + 2], t[i + 1]); Wall(t[i], t[i + 2]);
                 }
                 var piece = new Mesh { name = "Stone shard" };
-                var tris = new int[verts.Count]; for (int i = 0; i < tris.Length; i++) tris[i] = i;
-                piece.SetVertices(verts); piece.SetUVs(0, uvs); piece.SetColors(colors); piece.SetTriangles(tris, 0);
+                piece.SetVertices(verts); piece.SetUVs(0, uvs); piece.SetColors(colors); piece.subMeshCount = inside ? 2 : 1; piece.SetTriangles(skin, 0); if (inside) piece.SetTriangles(broken, 1);
                 piece.RecalculateNormals(); piece.RecalculateBounds();
                 var go = new GameObject("Stone shard", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(parent, false); go.transform.position = at;
-                go.GetComponent<MeshFilter>().sharedMesh = piece; go.GetComponent<MeshRenderer>().sharedMaterial = material;
+                go.GetComponent<MeshFilter>().sharedMesh = piece; go.GetComponent<MeshRenderer>().sharedMaterials = inside ? new[] { material, inside } : new[] { material };
                 shards.Add(go.transform);
                 var away = (at - heart).normalized;
                 velocity.Add(away * Random.Range(2.2f, 4.2f) + Vector3.up * Random.Range(1.5f, 3.5f));
@@ -234,10 +236,10 @@ namespace Primal.Gameplay
                     if (age > lie) { shard.position += Vector3.down * dt * .6f; continue; }
                     velocity[i] += Physics.gravity * dt;
                     var p = shard.position + velocity[i] * dt;
-                    float floor = environment.GroundHeight(p.x, p.z) + lift[i];
-                    if (p.y < floor)
+                    float low = (floor ?? environment.GroundHeight(p.x, p.z)) + lift[i];
+                    if (p.y < low)
                     {
-                        p.y = floor;
+                        p.y = low;
                         var bounce = velocity[i]; velocity[i] = new Vector3(bounce.x * .55f, -bounce.y * .25f, bounce.z * .55f);
                         spin[i] *= .5f;
                     }

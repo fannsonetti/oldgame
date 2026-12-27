@@ -21,7 +21,9 @@ namespace Primal.Gameplay
         Compass, Bola, SmallCropPlot, WoodenShield, WoodenRamp, WoodenLadder, CementingPaste, WoodenRaft, 
         FeedingTrough, LesserAntidote, LargeStorageBox, RefiningForge, MetalPick, MetalHatchet, TranquilizerArrow, WallTorch, 
         Scissors, Parachute, Crossbow, StoneFoundation, StoneWall, StoneDoorframe, StoneDoor, StoneWindow, 
-        StoneCeiling, StonePillar, StoneStairs, BearTrap, LargeBearTrap, MetalSickle } // saved as numbers: append only
+        StoneCeiling, StonePillar, StoneStairs, BearTrap, LargeBearTrap, MetalSickle,
+        Coal, CopperOre, GoldOre, IronOre, LeadOre, NickelOre, Obsidian, PlatinumOre, Quartz, SilverOre, Sulfur, TinOre, TitaniumOre, ZincOre,
+        GreyStone, Sandstone, Basalt, Limestone, CoalShale, Tuff } // saved as numbers: append only
 
     /// <summary>Where a wearable item goes. Order matches the equipment slots after the pack: append only (saved by slot).</summary>
     public enum Wear { None, Head, Torso, Hands, Legs, Feet, Waist, Back, Neck }
@@ -172,9 +174,36 @@ namespace Primal.Gameplay
             new Info { name = "Lit torch",    maxStack = 1, tint = new Color(1f, .56f, .16f), kind = "Tool", about = "Gives light and a little warmth while held. It goes out in the pack, in deep water or on the ground." },
             new Info { name = "Antler",       maxStack = 10, tint = new Color(.66f, .54f, .38f), kind = "Material", about = "A stag's branching antler, tougher than bone. A long tine makes a good pick." },
         };
+        /// <summary>What veins in caves are made of, in order from Coal: the ores, then the stones they sit in.</summary>
+        static readonly Info[] mined =
+        {
+            new Info { name = "Coal",         maxStack = 30, tint = new Color(.13f, .13f, .14f), kind = "Material", about = "Black, light and brittle. It leaves soot on the fingers." },
+            new Info { name = "Copper ore",   maxStack = 30, tint = new Color(.30f, .56f, .46f), kind = "Material", about = "Heavy rock crusted with green, with reddish metal showing where it broke." },
+            new Info { name = "Gold ore",     maxStack = 30, tint = new Color(.84f, .66f, .22f), kind = "Material", about = "Rock threaded with soft yellow metal that never dulls." },
+            new Info { name = "Iron ore",     maxStack = 30, tint = new Color(.58f, .28f, .18f), kind = "Material", about = "Dense, rust-red rock that marks whatever it rubs against." },
+            new Info { name = "Lead ore",     maxStack = 30, tint = new Color(.42f, .44f, .50f), kind = "Material", about = "Dull grey cubes, far heavier than they look." },
+            new Info { name = "Nickel ore",   maxStack = 30, tint = new Color(.62f, .60f, .46f), kind = "Material", about = "A pale, brassy rock, hard to break up." },
+            new Info { name = "Obsidian",     maxStack = 30, tint = new Color(.12f, .11f, .15f), kind = "Material", about = "Black volcanic glass. A broken edge is keener than flint." },
+            new Info { name = "Platinum ore", maxStack = 30, tint = new Color(.76f, .77f, .78f), kind = "Material", about = "Dark rock with heavy white grains. Rarely found." },
+            new Info { name = "Quartz",       maxStack = 30, tint = new Color(.86f, .84f, .82f), kind = "Material", about = "Clear, hard crystal that sparks when struck." },
+            new Info { name = "Silver ore",   maxStack = 30, tint = new Color(.70f, .71f, .74f), kind = "Material", about = "Rock veined with bright metal that blackens in the air." },
+            new Info { name = "Sulfur",       maxStack = 30, tint = new Color(.84f, .76f, .24f), kind = "Material", about = "Yellow and crumbly. It burns with a choking smell." },
+            new Info { name = "Tin ore",      maxStack = 30, tint = new Color(.46f, .40f, .36f), kind = "Material", about = "Dark, glossy crystals set in stone." },
+            new Info { name = "Titanium ore", maxStack = 30, tint = new Color(.36f, .36f, .40f), kind = "Material", about = "Black, gleaming rock that shrugs off most blows." },
+            new Info { name = "Zinc ore",     maxStack = 30, tint = new Color(.54f, .46f, .38f), kind = "Material", about = "Brown, resinous crystals with a faint shine." },
+            new Info { name = "Grey stone",   maxStack = 30, tint = new Color(.46f, .46f, .45f), kind = "Material", about = "A blunt lump of common cave rock." },
+            new Info { name = "Sandstone",    maxStack = 30, tint = new Color(.74f, .54f, .34f), kind = "Material", about = "Layered, gritty stone that wears away under the thumb." },
+            new Info { name = "Basalt",       maxStack = 30, tint = new Color(.26f, .26f, .28f), kind = "Material", about = "Dark, heavy stone that once ran as fire." },
+            new Info { name = "Limestone",    maxStack = 30, tint = new Color(.78f, .74f, .64f), kind = "Material", about = "Pale, soft stone, easily shaped." },
+            new Info { name = "Coal shale",   maxStack = 30, tint = new Color(.20f, .20f, .22f), kind = "Material", about = "Thin black plates that split along their layers." },
+            new Info { name = "Tuff",         maxStack = 30, tint = new Color(.52f, .46f, .42f), kind = "Material", about = "Light, pitted stone made of old ash." },
+        };
+        /// <summary>An ore or a cave stone.</summary>
+        public static bool IsMined(ItemId id) => id >= ItemId.Coal && id - ItemId.Coal < mined.Length;
         public static Info Get(ItemId id)
         {
             if (DummyItems.Is(id)) return DummyItems.Get(id);
+            if (IsMined(id)) return mined[id - ItemId.Coal];
             if (id >= ItemId.Wheat) return farming[id - ItemId.Wheat];
             var forage = ForageArt.Get(id);
             if (forage == null) return table[(int)id];
@@ -195,7 +224,7 @@ namespace Primal.Gameplay
         public static bool IsTorch(ItemId id) => id == ItemId.Torch || id == ItemId.LitTorch;
         /// <summary>What a drawn weapon shoots; None for anything that is not aimed and drawn.</summary>
         public static ItemId Ammo(ItemId weapon) => weapon == ItemId.Bow ? ItemId.Arrow : weapon == ItemId.Slingshot ? ItemId.Stone : ItemId.None;
-        public static bool Known(ItemId id) => DummyItems.Is(id) || ((uint)id < table.Length || ForageArt.Get(id) != null || id >= ItemId.Wheat && id - ItemId.Wheat < farming.Length) && id != ItemId.FlintFlake && id != ItemId.HeavyAssaultPauldrons && id != ItemId.WoodShoulders;
+        public static bool Known(ItemId id) => DummyItems.Is(id) || IsMined(id) || ((uint)id < table.Length || ForageArt.Get(id) != null || id >= ItemId.Wheat && id - ItemId.Wheat < farming.Length) && id != ItemId.FlintFlake && id != ItemId.HeavyAssaultPauldrons && id != ItemId.WoodShoulders;
         /// <summary>Wear points a tool, weapon or garment takes before it breaks: crafting, blows, sharpening and absorbed hits all spend it. 0: never wears.</summary>
         public static int CraftDurability(ItemId id)
         {

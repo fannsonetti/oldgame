@@ -789,7 +789,7 @@ namespace Primal.Gameplay
                         var yard = FindObjectOfType<TimberYard>();
                         if (yard) heldModel.GetComponent<MeshRenderer>().sharedMaterials = yard.CarryMaterialsFor(CarriedLogData);
                     }
-                    if(Held==ItemId.Stone){var shrunk=mesh.vertices;for(int i=0;i<shrunk.Length;i++)shrunk[i]*=.65f;mesh.vertices=shrunk;mesh.RecalculateBounds();} // wider than the hand at world size
+                    if(Held==ItemId.Stone||Items.IsMined(Held)){var shrunk=mesh.vertices;for(int i=0;i<shrunk.Length;i++)shrunk[i]*=.65f;mesh.vertices=shrunk;mesh.RecalculateBounds();} // wider than the hand at world size
                     FitGrip(Held,mesh.bounds);
                     SetCameraVisibility(cameraVisibility);
                     if(Held==ItemId.LitTorch)TorchFire.Attach(heldModel.transform,mesh.bounds.max.y);

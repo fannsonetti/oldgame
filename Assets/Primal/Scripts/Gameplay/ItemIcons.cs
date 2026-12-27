@@ -24,6 +24,9 @@ namespace Primal.Gameplay
         static string Berry(ItemId id) => id == ItemId.Berries ? "Red" : id == ItemId.BerriesBlue ? "Blue" : id == ItemId.BerriesBlack ? "Black" : id == ItemId.BerriesWhite ? "White" : null;
         /// <summary>Loose resources that use the camp set's own atlas.</summary>
         static bool OnCampAtlas(ItemId id) => id == ItemId.Fiber || id == ItemId.Thatch;
+        /// <summary>The ores have their models with the deposits, the cave stones with the other items. Each has its own texture.</summary>
+        static string MinedPath(ItemId id, bool texture) => id >= ItemId.GreyStone ? "Items/" + id + (texture ? "" : "_PS1")
+            : "NewWorldArt/Deposits/Items/" + (texture ? "item_" + id.ToString().ToLowerInvariant() : id + "_PS1");
         /// <summary>Food is built from its own data; a bare id shows a typical one.</summary>
         internal static bool IsFood(ItemId id) => id == ItemId.Carcass || id == ItemId.Pelt || id == ItemId.DriedMeat;
         public static ItemStack Typical(ItemId id) => new ItemStack { item = id, count = 1, food = Inventory.DefaultFood(id) };
@@ -54,6 +57,7 @@ namespace Primal.Gameplay
             m.SetFloat("_ActorDetail", 1); m.SetFloat("_Cull", 0); // steady like the character; thin fibre strands show both faces
             if (ClothingArt.IsClothing(id)) { m.mainTexture = ClothingArt.ItemTexture(id); return held[id] = m; }
             if (ArtifactModels.Is(id)) { m.mainTexture = ArtifactModels.Texture(id); return held[id] = m; }
+            if (Items.IsMined(id)) { m.mainTexture = Resources.Load<Texture2D>(MinedPath(id, true)); return held[id] = m; }
             m.mainTexture = OnCampAtlas(id) ? Resources.Load<Texture2D>("Camp/camp_tex") : Modelled(id) ? ItemsTexture : IsTool(id) ? WeaponTexture : null;
             var forage = ForageArt.Get(id);
             if (forage != null)
@@ -107,6 +111,7 @@ namespace Primal.Gameplay
                 return mesh;
             }
             if (ArtifactModels.Is(id)) return ArtifactModels.Build(id);
+            if (Items.IsMined(id)) return Load(MinedPath(id, false));
             if (IsTool(id)) return Load("Weapons/" + id + "_PS1");
             if (Berry(id) != null) return Load("Items/Berries" + Berry(id) + "_PS1");
             if (Items.IsTorch(id)) return Load("Items/Torch_PS1");

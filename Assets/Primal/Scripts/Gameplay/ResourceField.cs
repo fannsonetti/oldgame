@@ -52,6 +52,12 @@ namespace Primal.Gameplay
             internal float rustle; internal Quaternion rest;
             /// <summary>The named or unnamed landmark this is (a notable tree, a rock formation), or null for ordinary resources.</summary>
             public LandmarkWorld.Entry landmark;
+            /// <summary>The ore of a cave deposit, or null. It breaks as a boulder does, but its place is the cave's business. So is that of what fell from it.</summary>
+            public string ore;
+            /// <summary>The cave's stone, shown on the broken faces of a deposit.</summary>
+            public Material inside;
+            /// <summary>What a cave deposit leaves when it breaks.</summary>
+            public ItemStack[] drops;
             /// <summary>A broken boulder throws out one piece per this many points of damage.</summary>
             public int pieceEvery = 3;
             /// <summary>The part of a boulder blow not yet a whole point of damage.</summary>
@@ -255,6 +261,13 @@ namespace Primal.Gameplay
             return new Source { position = position, radius = radius, visual = visual, item = ItemId.Stone, remaining = amount, yield = amount, verb = "Break", label = "Boulder", regrows = true };
         }
 
+        /// <summary>An ore deposit in a cave: a boulder in every way but what it is called, what comes out of it, and that it never grows back. The position is on the cave's floor.</summary>
+        public Source OreSource(Vector3 position, float radius, string ore, GameObject visual, Material inside, ItemStack[] drops)
+        {
+            var s = RockSource(position, radius, visual); s.ore = ore; s.inside = inside; s.drops = drops; s.label = ore + " deposit"; s.regrows = false;
+            return s;
+        }
+
         public bool InitBush(Source s)
         {
             if (s.id >= 100000000 && bushes.TryGetValue(s.id, out var saved) &&
@@ -378,6 +391,7 @@ namespace Primal.Gameplay
         /// </summary>
         void DropStone(Source s, Vector3 from, Vector3 hit, ItemId tool, int before)
         {
+            if (s.ore != null) { if (s.remaining <= 0) Spill(s, from); return; }
             if (!environment) return;
             int every = Mathf.Max(1, s.pieceEvery), last = (s.yield - s.remaining) / every + (s.remaining <= 0 ? 3 : 0);
             for (int n = before / every + 1; n <= last; n++) Knock(s, from, hit, tool, n);
@@ -398,6 +412,67 @@ namespace Primal.Gameplay
             go.transform.localScale *= Mathf.Lerp(.6f, 1.4f, (float)rng.NextDouble()) * (tool == ItemId.StoneAxe ? 1.25f : 1); // no two alike
             var piece = PickupSource(item, at, go); piece.id = nextStonePiece--; sources.Add(piece);
             StartCoroutine(Leap(piece, hit, at, (float)rng.NextDouble() * 360));
+        }
+
+        const int PileSize = 3;
+        const float MinedScale = 1.6f; // a little over life size, to be seen on a dark floor
+        static readonly Dictionary<ItemId, Mesh> minedMeshes = new Dictionary<ItemId, Mesh>();
+
+        /// <summary>A broken deposit throws out all it held, in piles of up to three. They land on the cave's floor in a fan on the side the blow came from.</summary>
+        void Spill(Source s, Vector3 from)
+        {
+            if (s.drops == null) return;
+            var piles = new List<ItemStack>();
+            var left = System.Array.ConvertAll(s.drops, d => d.count);
+            for (bool more = true; more;)
+            {
+                more = false;
+                for (int k = 0; k < left.Length; k++) // ore and stone by turns
+                {
+                    if (left[k] <= 0) continue;
+                    int count = Mathf.Min(PileSize, left[k]); left[k] -= count; more = true;
+                    piles.Add(new ItemStack { item = s.drops[k].item, count = count });
+                }
+            }
+            var outward = from - s.position; outward.y = 0;
+            outward = outward.sqrMagnitude > .001f ? outward.normalized : Vector3.forward;
+            var start = s.position + Vector3.up * .4f;
+            for (int i = 0; i < piles.Count; i++)
+            {
+                var rng = new System.Random(s.id * 31 + i); // same on every machine
+                float across = piles.Count > 1 ? i / (piles.Count - 1f) * 2 - 1 : 0;
+                var direction = Quaternion.Euler(0, across * 75, 0) * outward;
+                float far = s.radius * .5f + .3f + i % 2 * .45f + (float)rng.NextDouble() * .2f;
+                if (Physics.Raycast(start, direction, out var wall, far + .3f, 1, QueryTriggerInteraction.Ignore)) far = Mathf.Max(0, wall.distance - .3f);
+                var at = start + direction * far;
+                at.y = Physics.Raycast(at, Vector3.down, out var ground, 2, 1, QueryTriggerInteraction.Ignore) ? ground.point.y : s.position.y;
+                var piece = PickupSource(piles[i].item, at, MinedPile(piles[i], rng)); piece.stack = piles[i]; piece.ore = s.ore; piece.id = nextStonePiece--;
+                piece.label = Items.Name(piles[i]) + (piles[i].count > 1 ? " ×" + piles[i].count : "");
+                sources.Add(piece);
+                StartCoroutine(Leap(piece, start, at, (float)rng.NextDouble() * 360));
+            }
+        }
+
+        /// <summary>As many pieces as are in the stack, lying together.</summary>
+        GameObject MinedPile(ItemStack stack, System.Random rng)
+        {
+            if (!minedMeshes.TryGetValue(stack.item, out var mesh) || !mesh) minedMeshes[stack.item] = mesh = ItemModels.Build(stack.item, rng);
+            var pile = new GameObject("Mined " + stack.item);
+            pile.transform.SetParent(transform, false);
+            float apart = stack.count > 1 ? Mathf.Max(mesh.bounds.extents.x, mesh.bounds.extents.z) * MinedScale * 1.15f : 0;
+            for (int i = 0; i < stack.count; i++)
+            {
+                var part = new GameObject(stack.item.ToString(), typeof(MeshFilter), typeof(MeshRenderer));
+                part.GetComponent<MeshFilter>().sharedMesh = mesh;
+                part.GetComponent<MeshRenderer>().sharedMaterial = ItemModels.HeldMaterial(stack);
+                var turn = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
+                part.transform.SetParent(pile.transform, false);
+                part.transform.localRotation = turn;
+                part.transform.localScale = Vector3.one * MinedScale;
+                var middle = new Vector3(mesh.bounds.center.x, mesh.bounds.min.y, mesh.bounds.center.z); // models have different origins: rest it on the floor
+                part.transform.localPosition = Quaternion.Euler(0, i * 360f / stack.count, 0) * Vector3.forward * apart - turn * middle * MinedScale;
+            }
+            return pile;
         }
 
         IEnumerator Leap(Source piece, Vector3 from, Vector3 to, float yaw)
@@ -446,7 +521,7 @@ namespace Primal.Gameplay
         {
             foreach (var s in sources)
             {
-                if (s.timber || s.landmark != null || WorldScatter.Owns(s)) continue; float up = by(s.position); if (up != 0) Rest(s, s.position.y + up);
+                if (s.timber || s.landmark != null || s.ore != null || WorldScatter.Owns(s)) continue; float up = by(s.position); if (up != 0) Rest(s, s.position.y + up);
             }
         }
 
@@ -472,7 +547,7 @@ namespace Primal.Gameplay
             camp = default; bool moved = env && World.Current.Recopy(env.position, out camp);
             foreach (var s in sources)
             {
-                if (s.timber || WorldScatter.Owns(s)) continue; // the timber yard moves its own below; the scatter's go with their chunks
+                if (s.timber || s.ore != null || WorldScatter.Owns(s)) continue; // the timber yard moves its own below; the scatter's go with their chunks, ores with their cave
                 Recopied m;
                 if (loose.TryGetValue(s.id, out var l)) { if (!World.Current.Recopy(s.position, out m)) continue; l.at = m.Point(l.at); l.yaw = m.Yaw(l.yaw); }
                 else if (moved) m = camp; else continue;
@@ -580,16 +655,17 @@ namespace Primal.Gameplay
             if (boulder) { s.carry += BoulderPower(tool, keen); taken = (int)s.carry; s.carry -= taken; }
             s.remaining = Mathf.Max(0, s.remaining - taken);
             RefreshRock(s, hit);
-            if (boulder && environment && s.visual)
+            if (boulder && (environment || s.ore != null) && s.visual)
             {
                 var at = hit != default ? hit : Centre(s, out _);
                 BuildingFx.Stone(at, s.remaining <= 0);
-                if (s.remaining <= 0) StartCoroutine(StoneDamage.Shatter(s.visual, transform, environment));
+                if (s.remaining <= 0) StartCoroutine(StoneDamage.Shatter(s.visual, transform, environment, s.ore != null ? s.position.y : (float?)null, s.inside));
                 else if (s.visual.TryGetComponent(out StoneDamage dents)) dents.Jolt(at); // a blunt first blow may not have dented it yet
             }
             if (s.remaining > 0) return;
             if (s.regrows) { s.regrowAt = s.landmark != null ? float.PositiveInfinity : GrowthSeconds + regrowSeconds; /* landmarks grow back on their own terms (LandmarkWorld) */ if (s.visual) { if (s.rustle > 0) s.visual.transform.localRotation = s.rest; s.rustle = 0; s.visual.SetActive(false); } return; }
             sources.Remove(s);
+            if (s.ore != null && s.visual) s.visual.SetActive(false); // out of the way of what spills from it this frame
             if (s.visual && s.visual.name == "Bush") StartCoroutine(Wither(s.visual));
             else if (s.visual) Destroy(s.visual);
         }
