@@ -31,6 +31,7 @@ MonoBehaviour:
     biomes: []
     herdLeader: {fileID: 0}
     leaderChance: 0
+    spread: 0
   anatomy:
     regions:
     - name: Head
@@ -74,6 +75,8 @@ MonoBehaviour:
       mass: 15.599999
       twist: 0
       swing: 0
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Spine
       to: Chest
       radius: 0.27299997
@@ -82,6 +85,8 @@ MonoBehaviour:
       mass: 18.199999
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Chest
       to: Neck
       radius: 0.247
@@ -90,6 +95,8 @@ MonoBehaviour:
       mass: 15.599999
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Neck
       to: Head
       radius: 0.1105
@@ -98,6 +105,8 @@ MonoBehaviour:
       mass: 3.8999999
       twist: 20
       swing: 35
+      bend: {x: -90, y: 10}
+      on: 
     - bone: Head
       to: HeadTip
       radius: 0.103999995
@@ -106,75 +115,95 @@ MonoBehaviour:
       mass: 3.8999999
       twist: 25
       swing: 30
+      bend: {x: -60, y: 25}
+      on: 
     - bone: UpperArm.L
       to: Forearm.L
       radius: 0.091
       region: 2
       reach: 1
       mass: 3.25
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Forearm.L
       to: Cannon.L
       radius: 0.0585
       region: 2
       reach: 1
       mass: 1.3
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 145}
+      on: 
     - bone: Thigh.L
       to: Shin.L
       radius: 0.103999995
       region: 2
       reach: 1
       mass: 3.8999999
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -40, y: 95}
+      on: 
     - bone: Shin.L
       to: HindCannon.L
       radius: 0.065
       region: 2
       reach: 1
       mass: 1.5600001
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -100, y: 25}
+      on: 
     - bone: UpperArm.R
       to: Forearm.R
       radius: 0.091
       region: 2
       reach: 1
       mass: 3.25
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Forearm.R
       to: Cannon.R
       radius: 0.0585
       region: 2
       reach: 1
       mass: 1.3
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 145}
+      on: 
     - bone: Thigh.R
       to: Shin.R
       radius: 0.103999995
       region: 2
       reach: 1
       mass: 3.8999999
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -40, y: 95}
+      on: 
     - bone: Shin.R
       to: HindCannon.R
       radius: 0.065
       region: 2
       reach: 1
       mass: 1.5600001
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -100, y: 25}
+      on: 
     localHits: 1
     hitRadius: 0.5
     hitHeight: 0.55
     ragdoll: 1
-    ragdollAfter: 0.41666666
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
     recoil: 14
   movement:
     walkSpeed: 0.6
@@ -199,8 +228,23 @@ MonoBehaviour:
     hitClipDamage: 12
   behaviour:
     temperament: 0
-    rushRange: 2.75
+    behaviourOverride: {fileID: 0}
+    huntsWildlife: 0
+    sight: 22
+    hearing: 12
     predatorRange: 9
+    rushRange: 2.75
+    viewAngle: 215
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
     idle:
       weight: 2
       minimum: 3
@@ -299,6 +343,7 @@ MonoBehaviour:
     shornModel: Items/SheepRamShorn_PS1
     shornTexture: Items/SheepRamShornFur
     wool: 4
+    antlers: 0
     meatName: Mutton
     parts:
     - name: Loin

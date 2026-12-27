@@ -64,7 +64,38 @@ namespace Primal.EditorTools
             return species;
         }
 
-        static GameObject Prefab(string name, string dir, string texture, AnimalSpecies.AnimationConfig speeds)
+        /// <summary>
+        /// Makes a body die as a ragdoll and nothing else: limp at once, solid out to its skin, legs that fold only the way they bend, a neck and tail
+        /// that drop. Leg limits (degrees back, forward from how it stands) are what the clips use, lying down included.
+        /// </summary>
+        internal static void Limp(string name, AnimalSpecies.BodyConfig body)
+        {
+            body.ragdoll = body.solidSkin = true; body.ragdollAfter = 0;
+            Vector2 Bend(string bone) => name == "Chicken" ? bone switch { "Thigh" => new Vector2(-20, 110), "Shin" => new Vector2(-90, 55), "Tarsus" => new Vector2(-80, 60), _ => Vector2.zero }
+                : name == "Rabbit" ? bone switch { "Thigh" => new Vector2(-65, 65), "Shin" => new Vector2(-40, 100), "Foot" => new Vector2(-95, 20), "UpperArm" => new Vector2(-90, 90), "Forearm" => new Vector2(-80, 90), _ => Vector2.zero }
+                : bone switch { "UpperArm" => new Vector2(-65, 65), "Forearm" => new Vector2(-30, 145), "Cannon" => new Vector2(-140, 15), "Thigh" => new Vector2(-40, 95), "Shin" => new Vector2(-100, 25), "HindCannon" => new Vector2(-30, 100), _ => Vector2.zero };
+            foreach (var box in body.hitboxes)
+            {
+                string bone = box.bone.Split('.')[0]; box.bend = Bend(bone);
+                if (box.bend != Vector2.zero) { bool upper = bone == "UpperArm" || bone == "Thigh"; box.twist = upper ? 15 : 6; box.swing = upper ? 25 : 10; }
+                else if (bone == "Head") box.swing = 60;
+                else if (bone == "Wing") box.swing = 85;
+            }
+            Neck(body);
+        }
+
+        /// <summary>A neck hangs down as far as it likes, but tips back only a little: without this a running animal's head is flung up as its chest drops.</summary>
+        internal static void Neck(AnimalSpecies.BodyConfig body)
+        {
+            bool bird = System.Array.Exists(body.hitboxes, b => b.bone.StartsWith("Tarsus"));
+            foreach (var box in body.hitboxes)
+                if (box.bone.StartsWith("Neck")) { box.bend = new Vector2(-90, 10); box.twist = 20; box.swing = 35; }
+                else if (box.bone == "Head" && !bird) { box.bend = new Vector2(-60, 25); box.twist = 25; box.swing = 30; }   // a bird's folds right up along its neck
+        }
+
+        /// <summary>control: builds the controller instead of <see cref="Controller"/>, for a body the shared states do not suit.</summary>
+        internal static GameObject Prefab(string name, string dir, string texture, AnimalSpecies.AnimationConfig speeds,
+            System.Func<string, Dictionary<string, AnimationClip>, AnimatorController> control = null)
         {
             string fbx = dir + name + ".fbx";
             AssetDatabase.ImportAsset(fbx, ImportAssetOptions.ForceUpdate);
@@ -73,7 +104,7 @@ namespace Primal.EditorTools
             if (!mat) { mat = new Material(Shader.Find("Primal/PS1 Lit")); AssetDatabase.CreateAsset(mat, dir + name + "_MAT.mat"); }
             mat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + texture);
             EditorUtility.SetDirty(mat);
-            var controller = Controller(dir + name + ".controller", clips, speeds);
+            var controller = control != null ? control(dir + name + ".controller", clips) : Controller(dir + name + ".controller", clips, speeds);
             // an unanimated root + the FBX turned about: Blender front (-Y) imports as -Z, the game expects the nose on +Z
             var root = new GameObject(name);
             try
@@ -214,7 +245,8 @@ namespace Primal.EditorTools
                 boxes.Add(Box("Thigh" + side, "Shin" + side, .025f, .08f, 10, 45)); boxes.Add(Box("Shin" + side, "Tarsus" + side, .016f, .05f, 5, 45));
                 boxes.Add(Box("Tarsus" + side, "Toe" + side, .01f, .03f, 5, 35));
             }
-            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), localHits = false, hitRadius = .25f, hitHeight = .25f, ragdoll = true, ragdollAfter = 9 / 24f };
+            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), localHits = false, hitRadius = .25f, hitHeight = .25f };
+            Limp(s.displayName, s.body);
             s.movement = new AnimalSpecies.MovementConfig { walkSpeed = .375f, runSpeed = 3.2f, turnSpeed = 480, castHeight = .25f, castRadius = .1f, castDistance = .56f };
             s.animation = new AnimalSpecies.AnimationConfig { walkClipSpeed = .375f, runClipSpeed = 2.5f };
             s.behaviour = new AnimalSpecies.BehaviourConfig
@@ -281,7 +313,8 @@ namespace Primal.EditorTools
                 boxes.Add(Box("UpperArm" + side, "Forearm" + side, .085f, 2, 3, 10, 40)); boxes.Add(Box("Forearm" + side, "Paw" + side, .06f, 2, 1.5f, 5, 40));
                 boxes.Add(Box("Thigh" + side, "Shin" + side, .095f, 2, 3.5f, 10, 40)); boxes.Add(Box("Shin" + side, "Foot" + side, .065f, 2, 1.5f, 5, 40));
             }
-            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), ragdoll = true, hitRadius = .5f, hitHeight = .6f, recoil = 14 };
+            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), hitRadius = .5f, hitHeight = .6f, recoil = 14 };
+            Limp(s.displayName, s.body);
             s.movement = new AnimalSpecies.MovementConfig { walkSpeed = .7f, runSpeed = 5.4f, crawlSpeed = .2f, turnSpeed = 240, injuredSpeedFloor = .35f, castHeight = .55f, castRadius = .25f, castDistance = 1.3f, slopeLength = 1.2f, arcTurns = true };
             s.animation = new AnimalSpecies.AnimationConfig { walkClipSpeed = .7f, runClipSpeed = 3, injuredWalkClipSpeed = .5f, injuredRunClipSpeed = 2, crawlClipSpeed = .2f, hitClipDamage = 15 };
             s.behaviour = new AnimalSpecies.BehaviourConfig

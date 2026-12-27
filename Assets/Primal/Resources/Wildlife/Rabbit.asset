@@ -29,6 +29,9 @@ MonoBehaviour:
     packSpacing: 8
     spawnWeight: 1
     biomes: []
+    herdLeader: {fileID: 0}
+    leaderChance: 0
+    spread: 0
   anatomy:
     regions:
     - name: Body
@@ -60,6 +63,8 @@ MonoBehaviour:
       mass: 0.5
       twist: 0
       swing: 0
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Spine
       to: Chest
       radius: 0.075
@@ -68,6 +73,8 @@ MonoBehaviour:
       mass: 0.4
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Chest
       to: Neck
       radius: 0.06
@@ -76,6 +83,8 @@ MonoBehaviour:
       mass: 0.35
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Head
       to: Nose
       radius: 0.042
@@ -83,92 +92,116 @@ MonoBehaviour:
       reach: 1
       mass: 0.2
       twist: 25
-      swing: 35
+      swing: 30
+      bend: {x: -60, y: 25}
+      on: 
     - bone: Thigh.L
       to: Shin.L
       radius: 0.035
       region: 0
       reach: 1
       mass: 0.15
-      twist: 10
-      swing: 45
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Shin.L
       to: Foot.L
       radius: 0.022
       region: 0
       reach: 1
       mass: 0.1
-      twist: 5
-      swing: 45
+      twist: 6
+      swing: 10
+      bend: {x: -40, y: 100}
+      on: 
     - bone: Foot.L
       to: Toe.L
       radius: 0.016
       region: 0
       reach: 1
       mass: 0.08
-      twist: 5
-      swing: 35
+      twist: 6
+      swing: 10
+      bend: {x: -95, y: 20}
+      on: 
     - bone: UpperArm.L
       to: Forearm.L
       radius: 0.022
       region: 0
       reach: 1
       mass: 0.08
-      twist: 10
-      swing: 45
+      twist: 15
+      swing: 25
+      bend: {x: -90, y: 90}
+      on: 
     - bone: Forearm.L
       to: Paw.L
       radius: 0.012
       region: 0
       reach: 1
       mass: 0.06
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -80, y: 90}
+      on: 
     - bone: Thigh.R
       to: Shin.R
       radius: 0.035
       region: 0
       reach: 1
       mass: 0.15
-      twist: 10
-      swing: 45
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Shin.R
       to: Foot.R
       radius: 0.022
       region: 0
       reach: 1
       mass: 0.1
-      twist: 5
-      swing: 45
+      twist: 6
+      swing: 10
+      bend: {x: -40, y: 100}
+      on: 
     - bone: Foot.R
       to: Toe.R
       radius: 0.016
       region: 0
       reach: 1
       mass: 0.08
-      twist: 5
-      swing: 35
+      twist: 6
+      swing: 10
+      bend: {x: -95, y: 20}
+      on: 
     - bone: UpperArm.R
       to: Forearm.R
       radius: 0.022
       region: 0
       reach: 1
       mass: 0.08
-      twist: 10
-      swing: 45
+      twist: 15
+      swing: 25
+      bend: {x: -90, y: 90}
+      on: 
     - bone: Forearm.R
       to: Paw.R
       radius: 0.012
       region: 0
       reach: 1
       mass: 0.06
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -80, y: 90}
+      on: 
     localHits: 0
     hitRadius: 0.25
     hitHeight: 0.15
     ragdoll: 1
-    ragdollAfter: 0.375
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
     recoil: 14
   movement:
     walkSpeed: 0.7
@@ -193,6 +226,23 @@ MonoBehaviour:
     hitClipDamage: 0
   behaviour:
     temperament: 1
+    behaviourOverride: {fileID: 0}
+    huntsWildlife: 0
+    sight: 22
+    hearing: 12
+    predatorRange: 12
+    rushRange: 4
+    viewAngle: 215
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
     idle:
       weight: 1
       minimum: 1.5
@@ -237,6 +287,25 @@ MonoBehaviour:
     amount: 2
     gatherTime: 0.9
     radius: 0.3
+  wool:
+    grows: 0
+    fullYield: 4
+    regrowDays: 3
+    minimumShear: 0.35
+    shearSeconds: 6
+    spawnMin: 0.55
+    spawnMax: 1
+    colours:
+    - {r: 1, g: 1, b: 1, a: 1}
+  voice:
+    calls: []
+    alarm: {fileID: 0}
+    callMin: 10
+    callMax: 30
+    volume: 0.7
+    pitchMin: 0.94
+    pitchMax: 1.06
+    maxDistance: 30
   carcass:
     hauled: 0
     wholeModel: Items/RabbitWhole_PS1
@@ -257,7 +326,12 @@ MonoBehaviour:
     pluckedTexture: 
     feathers: 0
     pluckSeconds: 5
-    skinFat: 0
+    meatTexture: 
+    shornModel: 
+    shornTexture: 
+    wool: 0
+    antlers: 0
+    meatName: 
     parts:
     - name: Torso
       label: Torso

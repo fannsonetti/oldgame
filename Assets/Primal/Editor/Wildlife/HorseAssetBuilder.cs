@@ -115,7 +115,8 @@ namespace Primal.EditorTools
                 boxes.Add(Box("Thigh" + side, "Shin" + side, .13f, 5 + i, 12, 8, 35)); boxes.Add(Box("Shin" + side, "HindCannon" + side, .07f, 5 + i, 5, 5, 40));
                 boxes.Add(Box("HindCannon" + side, "HindPastern" + side, .04f, 5 + i, 2.5f, 5, 40));
             }
-            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), ragdoll = true, ragdollAfter = .4f, hitRadius = .8f, hitHeight = 1.05f, recoil = 8 };
+            s.body = new AnimalSpecies.BodyConfig { hitboxes = boxes.ToArray(), hitRadius = .8f, hitHeight = 1.05f, recoil = 8 };
+            AnimalAssetBuilder.Limp(s.displayName, s.body);
             s.movement = new AnimalSpecies.MovementConfig { walkSpeed = 1.5f, runSpeed = 10, crawlSpeed = .25f, turnSpeed = 150, injuredSpeedFloor = .3f,
                 injuredBelow = .97f, canRunAbove = .85f, // mobility averages the four legs: one broken (.84) or ruined (.75) ends the gallop
                 castHeight = .9f, castRadius = .32f, castDistance = 2, slopeLength = 1.6f, arcTurns = true };

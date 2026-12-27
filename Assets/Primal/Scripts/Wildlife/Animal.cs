@@ -45,7 +45,7 @@ namespace Primal.Gameplay
 
         sealed class Part
         {
-            public Rigidbody body; public Collider collider; public AnimalSpecies.Hitbox config; public Transform bone;
+            public Rigidbody body; public Collider collider; public AnimalSpecies.Hitbox config; public Transform bone; public Part parent;
             public Vector3 position, velocity, angular, recoil, recoilVelocity; public Quaternion rotation;
         }
         readonly List<Part> parts = new List<Part>();
@@ -77,6 +77,10 @@ namespace Primal.Gameplay
 
         /// <summary>Where the carcass lies: the first ragdoll part once collapsed.</summary>
         public Vector3 Centre => Ragdolled && parts.Count > 0 ? parts[0].body.worldCenterOfMass : transform.position;
+        /// <summary>A body with a solid skin slides for a moment before it grips: one that dies running skids out, it does not trip over itself into a somersault.</summary>
+        const float SlackDrag = .3f, SlideTime = 1.2f; bool sliding;
+        /// <summary>Hangs loose from the trunk: a leg, the neck, the head, a tail or a wing.</summary>
+        bool Slack(Part part) => skins != null && part.parent != null && (part.config.bend != Vector2.zero || part.config.swing >= 25);
         public Rigidbody PartBody(int hitbox) => hitbox >= 0 && hitbox < parts.Count ? parts[hitbox].body : null;
         public Collider PartCollider(int hitbox) => hitbox >= 0 && hitbox < parts.Count ? parts[hitbox].collider : null;
 
@@ -92,6 +96,15 @@ namespace Primal.Gameplay
             var bones = new Dictionary<string, Transform>();
             foreach (var t in GetComponentsInChildren<Transform>()) bones[t.name] = t;
             for (int i = 0; i < kind.body.hitboxes.Length; i++) AddPart(i, kind.body.hitboxes[i], bones);
+            if (kind.body.solidSkin && kind.body.ragdoll && parts.Count > 0)
+            {
+                coat = GetComponentInChildren<AnimalCoat>();
+                if (coat && coat.coats.Length > 0) { fleeces = System.Array.ConvertAll(coat.coats, Skins); skins = fleeces[fleeces.Length - 1]; }
+                else skins = Skins(GetComponentInChildren<SkinnedMeshRenderer>());
+            }
+            if (skins != null)
+                foreach (var t in parts[0].bone.GetComponentsInChildren<Transform>())
+                    if (!t.GetComponentInChildren<Rigidbody>() && !t.GetComponent<Collider>()) { ends.Add(t); neutral.Add(t.localRotation); }
         }
 
         // Built in the spawn pose, which is the neutral pose the joint limits are measured from.
@@ -117,19 +130,103 @@ namespace Primal.Gameplay
                 box.part = kind == AnimalRegionKind.Head ? BodyPart.Head : kind == AnimalRegionKind.Mobility || kind == AnimalRegionKind.Limb ? BodyPart.LeftLeg : BodyPart.Torso;
             }
             else capsule.enabled = false;   // ragdoll only: solid once it dies
-            foreach (var other in parts) Physics.IgnoreCollision(capsule, other.collider); // ponytail: no self-collision; legs may overlap in a heap
-            for (var up = bone.parent; up && up != transform.parent; up = up.parent)
+            Part holder = null;
+            if (!string.IsNullOrEmpty(config.on)) holder = parts.Find(p => p.config.bone == config.on);
+            else for (var up = bone.parent; up && up != transform.parent && holder == null; up = up.parent) holder = parts.Find(p => p.bone == up);
+            // legs may overlap in a heap; a body that lies over itself only lets through the parts next to each other
+            foreach (var other in parts)
+                if (!species.body.selfCollision || other == holder || holder != null && (other == holder.parent || other.parent == holder)) Physics.IgnoreCollision(capsule, other.collider);
+            if (holder != null)
             {
-                var parent = up.GetComponent<Rigidbody>(); if (!parent) continue;
+                var parent = holder.body;
                 var joint = bone.gameObject.AddComponent<CharacterJoint>(); joint.connectedBody = parent;
                 joint.enableProjection = true; joint.projectionDistance = .03f; joint.projectionAngle = 10;
                 joint.axis = bone.InverseTransformDirection(segment.normalized);
                 joint.swingAxis = bone.InverseTransformDirection(Vector3.ProjectOnPlane(transform.right, segment.normalized).normalized);
-                joint.lowTwistLimit = new SoftJointLimit { limit = -config.twist }; joint.highTwistLimit = new SoftJointLimit { limit = config.twist };
-                joint.swing1Limit = new SoftJointLimit { limit = config.swing }; joint.swing2Limit = new SoftJointLimit { limit = config.swing };
-                break;
+                if (config.bend != Vector2.zero)
+                {
+                    // a hinge across the body, with a little play sideways and about the leg
+                    joint.enablePreprocessing = false; body.solverIterations = 40; body.solverVelocityIterations = 12;   // thin bones under a heavy trunk
+                    joint.axis = bone.InverseTransformDirection(transform.right); joint.swingAxis = bone.InverseTransformDirection(Vector3.ProjectOnPlane(segment, transform.right).normalized);
+                    joint.lowTwistLimit = new SoftJointLimit { limit = config.bend.x }; joint.highTwistLimit = new SoftJointLimit { limit = config.bend.y };
+                    joint.swing1Limit = new SoftJointLimit { limit = config.twist }; joint.swing2Limit = new SoftJointLimit { limit = config.swing };
+                }
+                else
+                {
+                    joint.lowTwistLimit = new SoftJointLimit { limit = -config.twist }; joint.highTwistLimit = new SoftJointLimit { limit = config.twist };
+                    joint.swing1Limit = new SoftJointLimit { limit = config.swing }; joint.swing2Limit = new SoftJointLimit { limit = config.swing };
+                }
             }
-            parts.Add(new Part { body = body, collider = capsule, config = config, bone = bone });
+            parts.Add(new Part { body = body, collider = capsule, config = config, bone = bone, parent = holder });
+        }
+
+        /// <summary>Bones with no part of their own nor below them (paws, ears, feathers), and how they hang when nothing moves them, as their part's skin has them.</summary>
+        readonly List<Transform> ends = new List<Transform>(); readonly List<Quaternion> neutral = new List<Quaternion>();
+        const float RelaxTime = .25f;
+        Mesh[] skins; Mesh[][] fleeces;   // one per coat of a sheep: it lies on the wool it has
+        static readonly Dictionary<Mesh, Mesh[]> skinsOf = new Dictionary<Mesh, Mesh[]>();
+        /// <summary>Per part, the skin it carries (its own bone's and that of the bones below it with no part), in the bone's space. Made once per model.</summary>
+        Mesh[] Skins(SkinnedMeshRenderer skin)
+        {
+            if (!skin || !skin.sharedMesh || !skin.sharedMesh.isReadable) { Debug.LogError($"[Primal] {species.displayName}: its mesh must be readable for a solid skin", this); return null; }
+            var mesh = skin.sharedMesh;
+            if (skinsOf.TryGetValue(mesh, out var made) && made.Length == parts.Count && made[0]) return made;
+            made = new Mesh[parts.Count];
+            var vertices = mesh.vertices; var weights = mesh.boneWeights; var bind = mesh.bindposes; var bones = skin.bones;
+            var holder = new int[bones.Length]; var points = new HashSet<Vector3>[parts.Count];
+            for (int i = 0; i < parts.Count; i++) points[i] = new HashSet<Vector3>();
+            for (int i = 0; i < bones.Length; i++)
+            {
+                holder[i] = -1;
+                for (var up = bones[i]; up && up != transform && holder[i] < 0; up = up.parent) holder[i] = parts.FindIndex(p => p.bone == up);
+            }
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                int bone = weights[i].boneIndex0, part = holder[bone]; if (part < 0) continue;
+                points[part].Add(parts[part].bone.InverseTransformPoint(bones[bone].TransformPoint(bind[bone].MultiplyPoint3x4(vertices[i]))));
+            }
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (points[i].Count < 4) continue;
+                var at = new Vector3[points[i].Count]; points[i].CopyTo(at);
+                var triangles = new int[(at.Length - 2) * 3];   // only the points matter: the collider is their hull
+                for (int k = 0; k < at.Length - 2; k++) { triangles[k * 3] = 0; triangles[k * 3 + 1] = k + 1; triangles[k * 3 + 2] = k + 2; }
+                made[i] = new Mesh { name = species.displayName + " " + parts[i].config.bone, vertices = at, triangles = triangles, hideFlags = HideFlags.DontSave };
+            }
+            return skinsOf[mesh] = made;
+        }
+
+        /// <summary>The ground is a sheet with nothing under it: a thin part flung through it is brought back up to the trunk's side.</summary>
+        void Surface()
+        {
+            var trunk = parts[0].body.worldCenterOfMass;
+            if (!World.Current.GroundAt(trunk.x, trunk.z, out float under) || trunk.y < under) return;   // indoors or below ground: nothing to go by
+            for (int i = 1; i < parts.Count; i++)
+            {
+                var body = parts[i].body; var at = body.worldCenterOfMass;
+                if (!World.Current.GroundAt(at.x, at.z, out float ground) || at.y > ground - .02f) continue;
+                var v = body.velocity; v.y = Mathf.Max(v.y, Mathf.Min(3, (ground - at.y) / .1f + .3f)); body.velocity = v;
+            }
+        }
+
+        /// <summary>Makes the falling body solid out to its skin. Its weight sits in the middle of each hitbox: horns weigh little.</summary>
+        void Harden()
+        {
+            var solid = new List<Collider>(); sliding = true;
+            if (fleeces != null) skins = fleeces[Mathf.Max(0, System.Array.FindIndex(coat.coats, c => c && c.enabled))] ?? skins;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                parts[i].collider.sharedMaterial = Sliding;
+                if (parts[i].config.bend != Vector2.zero && parts[i].config.swing < 30) parts[i].body.mass *= 6;   // legs: too light for the trunk on them, their joints would be forced past their limits
+                if (!skins[i]) continue;
+                var body = parts[i].body;
+                var go = new GameObject(parts[i].config.bone + " Skin") { layer = 2 }; go.transform.SetParent(parts[i].bone, false);
+                var hull = go.AddComponent<MeshCollider>(); hull.convex = true; hull.sharedMaterial = Sliding; hull.sharedMesh = skins[i];
+                foreach (var other in parts) Physics.IgnoreCollision(hull, other.collider);
+                foreach (var other in solid) Physics.IgnoreCollision(hull, other);
+                solid.Add(hull);
+                body.ResetInertiaTensor(); body.centerOfMass = parts[i].collider.transform.localPosition;
+            }
         }
 
         Collider passing;
@@ -158,6 +255,9 @@ namespace Primal.Gameplay
             part.recoilVelocity = Vector3.ClampMagnitude(part.recoilVelocity + part.bone.InverseTransformDirection(torque) * (10 / part.body.mass), 5);
         }
 
+        static PhysicMaterial slide;
+        static PhysicMaterial Sliding => slide ? slide : slide = new PhysicMaterial("Sliding body")
+        { dynamicFriction = .2f, staticFriction = .2f, bounciness = 0, frictionCombine = PhysicMaterialCombine.Minimum, bounceCombine = PhysicMaterialCombine.Minimum };
         /// <summary>Dead flesh grips and does not bounce, so a body comes to rest on a slope instead of sliding off it.</summary>
         static PhysicMaterial limp;
         static PhysicMaterial Limp => limp ? limp : limp = new PhysicMaterial("Limp body")
@@ -181,16 +281,24 @@ namespace Primal.Gameplay
             if (Ragdolled || parts.Count == 0) return;
             Ragdolled = true; collapseAt = -1; if (animator) animator.enabled = false;
             Physics.SyncTransforms();
+            if (skins != null) Harden();
+            // which way it topples: with the blow, else to a side of its own
+            float across = Vector3.Dot(impulse, transform.right); float lean = Mathf.Abs(across) > .01f ? Mathf.Sign(across) : (id & 1) == 0 ? 1 : -1;
             foreach (var part in parts)
             {
                 part.collider.enabled = true;
                 part.body.isKinematic = false; part.body.useGravity = true;
-                part.body.drag = .15f; part.body.angularDrag = LimpAngularDrag;   // slack flesh soaks up the tumble: it slumps, it does not roll on down a slope
+                part.body.drag = .15f; part.body.angularDrag = Slack(part) ? SlackDrag : LimpAngularDrag;   // slack flesh soaks up the tumble: it slumps, it does not roll on down a slope
                 part.body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 part.body.interpolation = RigidbodyInterpolation.Interpolate;
                 // a small limb has almost no rotational inertia and the solver spins it up: give every part at least a 5 cm-radius worth
-                part.body.inertiaTensor = Vector3.Max(part.body.inertiaTensor, Vector3.one * (part.body.mass * .0025f));
-                part.body.velocity = part.velocity; part.body.angularVelocity = part.angular; part.body.WakeUp();
+                // (a solid skin weighs its own, down to 2 cm: 5 would have a fox's legs fold in slow motion)
+                part.body.inertiaTensor = Vector3.Max(part.body.inertiaTensor, Vector3.one * (part.body.mass * (skins != null ? .0004f : .0025f)));
+                // a thin hinged part is whipped past its limits by the shock of landing: it turns as if four times as heavy, which does not slow the fall
+                if (skins != null && part.config.bend != Vector2.zero) part.body.inertiaTensor *= 4;
+                part.body.velocity = part.velocity; part.body.angularVelocity = part.angular;
+                if (skins != null) Unrein(part, lean);
+                part.body.WakeUp();
             }
             if (hitbox >= 0 && hitbox < parts.Count && impulse != Vector3.zero) parts[hitbox].body.AddForceAtPosition(impulse, point, ForceMode.Impulse);
             else if (impulse != Vector3.zero)
@@ -203,6 +311,20 @@ namespace Primal.Gameplay
             }
         }
 
+        const float Topple = 1.2f;   // rad/s: enough that it does not come down square and sit on its folded legs
+        /// <summary>
+        /// Nothing holds a dead body up: it keeps its way, but not the rise of the stride it died in (that would throw a running animal's head up as its
+        /// chest drops), and it leans to one side.
+        /// </summary>
+        void Unrein(Part part, float lean)
+        {
+            var body = part.body; var v = body.velocity; v.y = Mathf.Min(v.y, 0);
+            if (part.config.bend == Vector2.zero || part.config.swing >= 30)   // the trunk, neck and head; legs swing on
+            { float rise = -Vector3.Dot(body.angularVelocity, transform.right); if (rise > 0) body.angularVelocity += transform.right * rise; }
+            var spin = transform.forward * (-lean * Topple);
+            body.angularVelocity += spin; body.velocity = v + Vector3.Cross(spin, body.worldCenterOfMass - transform.position);
+        }
+
         void LateUpdate()
         {
             float dt = Time.deltaTime;
@@ -212,12 +334,17 @@ namespace Primal.Gameplay
                 if (Settled) return;
                 collapsedFor += dt;
                 // it tumbles freely as it goes down; only a body still rocking after a few seconds is damped harder
-                float stiff = Mathf.SmoothStep(0, 1, (collapsedFor - 3) / 3);
+                float stiff = skins != null ? Mathf.SmoothStep(0, 1, (collapsedFor - SlideTime) / 1.5f) : Mathf.SmoothStep(0, 1, (collapsedFor - 3) / 3);
+                float slack = Mathf.Lerp(SlackDrag, LimpAngularDrag, (collapsedFor - .7f) / .6f);
+                if (sliding && collapsedFor > SlideTime) { sliding = false; foreach (var c in GetComponentsInChildren<Collider>()) if (c.sharedMaterial == Sliding) c.sharedMaterial = Limp; }
+                if (collapsedFor < RelaxTime * 2) for (int i = 0; i < ends.Count; i++) ends[i].localRotation = Quaternion.Slerp(ends[i].localRotation, neutral[i], collapsedFor >= RelaxTime ? 1 : dt / (RelaxTime - collapsedFor + dt));
+                if (skins != null) Surface();
                 bool calm = true;
                 foreach (var part in parts)
                 {
-                    part.body.drag = Mathf.Lerp(.15f, 3, stiff); part.body.angularDrag = Mathf.Lerp(LimpAngularDrag, 14, stiff);
-                    calm &= part.body.velocity.sqrMagnitude < FoodBody.SettleSpeed * FoodBody.SettleSpeed && part.body.angularVelocity.sqrMagnitude < FoodBody.SettleSpin * FoodBody.SettleSpin;
+                    part.body.drag = Mathf.Lerp(.15f, 3, stiff); part.body.angularDrag = Mathf.Lerp(Slack(part) ? slack : LimpAngularDrag, Slack(part) ? 30 : 14, stiff);
+                    float still = !Slack(part) ? collapsedFor < 3 ? 1 : 3 : collapsedFor < 2.5f ? 4 : 1000;   // a leg pinned under the trunk never quite stops: once the trunk lies still, it is over
+                    calm &= part.body.velocity.magnitude < FoodBody.SettleSpeed * still && part.body.angularVelocity.magnitude < FoodBody.SettleSpin * still;
                 }
                 calmFor = calm ? calmFor + dt : 0;
                 if (collapsedFor < FoodBody.Timeout && !(calmFor >= FoodBody.SettleTime && collapsedFor > .8f)) return;

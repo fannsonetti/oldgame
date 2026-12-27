@@ -104,6 +104,8 @@ MonoBehaviour:
       mass: 65
       twist: 0
       swing: 0
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Spine
       to: Chest
       radius: 0.31
@@ -112,6 +114,8 @@ MonoBehaviour:
       mass: 65
       twist: 8
       swing: 10
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Chest
       to: Neck1
       radius: 0.31
@@ -120,131 +124,165 @@ MonoBehaviour:
       mass: 65
       twist: 8
       swing: 10
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Neck1
       to: Neck2
       radius: 0.15
       region: 1
       reach: 1
       mass: 16
-      twist: 15
-      swing: 30
+      twist: 20
+      swing: 35
+      bend: {x: -90, y: 10}
+      on: 
     - bone: Neck2
       to: Head
       radius: 0.12
       region: 1
       reach: 1
       mass: 12
-      twist: 15
-      swing: 30
+      twist: 20
+      swing: 35
+      bend: {x: -90, y: 10}
+      on: 
     - bone: Head
       to: HeadTip
       radius: 0.11
       region: 0
       reach: 1
       mass: 14
-      twist: 20
+      twist: 25
       swing: 30
+      bend: {x: -60, y: 25}
+      on: 
     - bone: UpperArm.L
       to: Forearm.L
       radius: 0.09
       region: 3
       reach: 1
       mass: 8
-      twist: 8
-      swing: 35
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Forearm.L
       to: Cannon.L
       radius: 0.06
       region: 3
       reach: 1
       mass: 4
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 145}
+      on: 
     - bone: Cannon.L
       to: Pastern.L
       radius: 0.04
       region: 3
       reach: 1
       mass: 2
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -140, y: 15}
+      on: 
     - bone: Thigh.L
       to: Shin.L
       radius: 0.13
       region: 5
       reach: 1
       mass: 12
-      twist: 8
-      swing: 35
+      twist: 15
+      swing: 25
+      bend: {x: -40, y: 95}
+      on: 
     - bone: Shin.L
       to: HindCannon.L
       radius: 0.07
       region: 5
       reach: 1
       mass: 5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -100, y: 25}
+      on: 
     - bone: HindCannon.L
       to: HindPastern.L
       radius: 0.04
       region: 5
       reach: 1
       mass: 2.5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 100}
+      on: 
     - bone: UpperArm.R
       to: Forearm.R
       radius: 0.09
       region: 4
       reach: 1
       mass: 8
-      twist: 8
-      swing: 35
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Forearm.R
       to: Cannon.R
       radius: 0.06
       region: 4
       reach: 1
       mass: 4
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 145}
+      on: 
     - bone: Cannon.R
       to: Pastern.R
       radius: 0.04
       region: 4
       reach: 1
       mass: 2
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -140, y: 15}
+      on: 
     - bone: Thigh.R
       to: Shin.R
       radius: 0.13
       region: 6
       reach: 1
       mass: 12
-      twist: 8
-      swing: 35
+      twist: 15
+      swing: 25
+      bend: {x: -40, y: 95}
+      on: 
     - bone: Shin.R
       to: HindCannon.R
       radius: 0.07
       region: 6
       reach: 1
       mass: 5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -100, y: 25}
+      on: 
     - bone: HindCannon.R
       to: HindPastern.R
       radius: 0.04
       region: 6
       reach: 1
       mass: 2.5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 100}
+      on: 
     localHits: 1
     hitRadius: 0.8
     hitHeight: 1.05
     ragdoll: 1
-    ragdollAfter: 0.4
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
     recoil: 8
   movement:
     walkSpeed: 1.5
@@ -373,6 +411,7 @@ MonoBehaviour:
     shornModel: 
     shornTexture: 
     wool: 0
+    antlers: 0
     meatName: Horse
     parts:
     - name: Loin

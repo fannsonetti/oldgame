@@ -119,6 +119,10 @@ namespace Primal.Gameplay
             [Header("Ragdoll")]
             [Min(.1f)] public float mass = 3;
             public float twist = 20, swing = 35;
+            [Tooltip("A hinge: how far a leg's lower end may fold back (negative) and forward (positive), or a neck hang down and tip back, from how it stands, in degrees. Swing is then sideways only. 0, 0: not a hinge.")]
+            public Vector2 bend;
+            [Tooltip("The bone whose part it hangs from. Empty: the nearest one above it in the skeleton.")]
+            public string on;
         }
 
         [Serializable] public class BodyConfig
@@ -133,6 +137,10 @@ namespace Primal.Gameplay
             public bool ragdoll;
             [Tooltip("Seconds of the Death clip that play before the ragdoll takes over, carrying the clip's motion on. 0: at once.")]
             [Min(0)] public float ragdollAfter;
+            [Tooltip("The limp body's parts rest on each other: for a body that lies over itself (a snake).")]
+            public bool selfCollision;
+            [Tooltip("The limp body is solid out to its skin (horns, hooves, feathers, tail), not just its hitboxes.")]
+            public bool solidSkin;
             public bool LocalHits => localHits && hitboxes.Length > 0;
             [Tooltip("Degrees a struck bone may jolt.")]
             public float recoil = 14;

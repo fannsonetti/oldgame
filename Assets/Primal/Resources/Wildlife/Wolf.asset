@@ -49,6 +49,9 @@ MonoBehaviour:
       packMin: 2
       packMax: 6
       loneChance: 0
+    herdLeader: {fileID: 0}
+    leaderChance: 0
+    spread: 0
   anatomy:
     regions:
     - name: Head
@@ -92,6 +95,8 @@ MonoBehaviour:
       mass: 10
       twist: 0
       swing: 0
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Spine
       to: Chest
       radius: 0.21
@@ -100,6 +105,8 @@ MonoBehaviour:
       mass: 9
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Chest
       to: Neck
       radius: 0.22
@@ -108,6 +115,8 @@ MonoBehaviour:
       mass: 12
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Neck
       to: Head
       radius: 0.13
@@ -116,6 +125,8 @@ MonoBehaviour:
       mass: 4
       twist: 20
       swing: 35
+      bend: {x: -90, y: 10}
+      on: 
     - bone: Head
       to: Jaw
       radius: 0.12
@@ -124,75 +135,95 @@ MonoBehaviour:
       mass: 4
       twist: 25
       swing: 30
+      bend: {x: -60, y: 25}
+      on: 
     - bone: UpperArm.L
       to: Forearm.L
       radius: 0.085
       region: 2
       reach: 1
       mass: 3
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Forearm.L
       to: Paw.L
       radius: 0.06
       region: 2
       reach: 1
       mass: 1.5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 145}
+      on: 
     - bone: Thigh.L
       to: Shin.L
       radius: 0.095
       region: 2
       reach: 1
       mass: 3.5
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -40, y: 95}
+      on: 
     - bone: Shin.L
       to: Foot.L
       radius: 0.065
       region: 2
       reach: 1
       mass: 1.5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -100, y: 25}
+      on: 
     - bone: UpperArm.R
       to: Forearm.R
       radius: 0.085
       region: 2
       reach: 1
       mass: 3
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -65, y: 65}
+      on: 
     - bone: Forearm.R
       to: Paw.R
       radius: 0.06
       region: 2
       reach: 1
       mass: 1.5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -30, y: 145}
+      on: 
     - bone: Thigh.R
       to: Shin.R
       radius: 0.095
       region: 2
       reach: 1
       mass: 3.5
-      twist: 10
-      swing: 40
+      twist: 15
+      swing: 25
+      bend: {x: -40, y: 95}
+      on: 
     - bone: Shin.R
       to: Foot.R
       radius: 0.065
       region: 2
       reach: 1
       mass: 1.5
-      twist: 5
-      swing: 40
+      twist: 6
+      swing: 10
+      bend: {x: -100, y: 25}
+      on: 
     localHits: 1
     hitRadius: 0.5
     hitHeight: 0.6
     ragdoll: 1
-    ragdollAfter: 0.5416667
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
     recoil: 14
   movement:
     walkSpeed: 0.7
@@ -217,7 +248,23 @@ MonoBehaviour:
     hitClipDamage: 15
   behaviour:
     temperament: 5
+    behaviourOverride: {fileID: 0}
     huntsWildlife: 1
+    sight: 22
+    hearing: 12
+    predatorRange: 12
+    rushRange: 4
+    viewAngle: 215
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
     idle:
       weight: 2
       minimum: 3
@@ -245,13 +292,9 @@ MonoBehaviour:
     walking: 14
     sprinting: 22
     alertRange: 1.6
+    fleesPredators: 0
+    hunted: 0
     aggroRadius: 14
-    pursuitSeconds: 16
-    endurance: 10
-    leash: 48
-    memorySeconds: 5
-    recovery: 9
-    stalkSeconds: 1.4
     giveUpRadius: 28
     biteReach: 1.7
     biteDamage: 10
@@ -266,6 +309,25 @@ MonoBehaviour:
     amount: 5
     gatherTime: 1.2
     radius: 0.5
+  wool:
+    grows: 0
+    fullYield: 4
+    regrowDays: 3
+    minimumShear: 0.35
+    shearSeconds: 6
+    spawnMin: 0.55
+    spawnMax: 1
+    colours:
+    - {r: 1, g: 1, b: 1, a: 1}
+  voice:
+    calls: []
+    alarm: {fileID: 0}
+    callMin: 10
+    callMax: 30
+    volume: 0.7
+    pitchMin: 0.94
+    pitchMax: 1.06
+    maxDistance: 30
   carcass:
     hauled: 1
     wholeModel: Items/WolfWhole_PS1
@@ -282,6 +344,16 @@ MonoBehaviour:
     chunkMeat: 0.35
     organMeat: 0.4
     nutrition: 0.55
+    pluckedModel: 
+    pluckedTexture: 
+    feathers: 0
+    pluckSeconds: 5
+    meatTexture: 
+    shornModel: 
+    shornTexture: 
+    wool: 0
+    antlers: 0
+    meatName: 
     parts:
     - name: Loin
       label: Loin
@@ -374,3 +446,4 @@ MonoBehaviour:
       swing: 45
       twist: 12
       secured: 0
+    pieces: []

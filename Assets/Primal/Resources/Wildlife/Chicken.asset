@@ -68,6 +68,8 @@ MonoBehaviour:
       mass: 0.9765625
       twist: 0
       swing: 0
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Spine
       to: Neck1
       radius: 0.0875
@@ -76,6 +78,8 @@ MonoBehaviour:
       mass: 0.87890625
       twist: 10
       swing: 15
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Neck1
       to: Neck2
       radius: 0.03125
@@ -84,14 +88,18 @@ MonoBehaviour:
       mass: 0.1171875
       twist: 20
       swing: 35
+      bend: {x: -90, y: 10}
+      on: 
     - bone: Neck2
       to: Head
       radius: 0.0275
       region: 0
       reach: 1
       mass: 0.1171875
-      twist: 25
-      swing: 40
+      twist: 20
+      swing: 35
+      bend: {x: -90, y: 10}
+      on: 
     - bone: Wing.L
       to: WingTip.L
       radius: 0.037499998
@@ -99,31 +107,39 @@ MonoBehaviour:
       reach: 1
       mass: 0.1171875
       twist: 10
-      swing: 25
+      swing: 85
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Thigh.L
       to: Shin.L
       radius: 0.03125
       region: 0
       reach: 1
       mass: 0.15625
-      twist: 10
-      swing: 45
+      twist: 15
+      swing: 25
+      bend: {x: -20, y: 110}
+      on: 
     - bone: Shin.L
       to: Tarsus.L
       radius: 0.020000001
       region: 0
       reach: 1
       mass: 0.09765625
-      twist: 5
-      swing: 45
+      twist: 6
+      swing: 10
+      bend: {x: -90, y: 55}
+      on: 
     - bone: Tarsus.L
       to: Toe.L
       radius: 0.012499999
       region: 0
       reach: 1
       mass: 0.05859375
-      twist: 5
-      swing: 35
+      twist: 6
+      swing: 10
+      bend: {x: -80, y: 60}
+      on: 
     - bone: Wing.R
       to: WingTip.R
       radius: 0.037499998
@@ -131,36 +147,46 @@ MonoBehaviour:
       reach: 1
       mass: 0.1171875
       twist: 10
-      swing: 25
+      swing: 85
+      bend: {x: 0, y: 0}
+      on: 
     - bone: Thigh.R
       to: Shin.R
       radius: 0.03125
       region: 0
       reach: 1
       mass: 0.15625
-      twist: 10
-      swing: 45
+      twist: 15
+      swing: 25
+      bend: {x: -20, y: 110}
+      on: 
     - bone: Shin.R
       to: Tarsus.R
       radius: 0.020000001
       region: 0
       reach: 1
       mass: 0.09765625
-      twist: 5
-      swing: 45
+      twist: 6
+      swing: 10
+      bend: {x: -90, y: 55}
+      on: 
     - bone: Tarsus.R
       to: Toe.R
       radius: 0.012499999
       region: 0
       reach: 1
       mass: 0.05859375
-      twist: 5
-      swing: 35
+      twist: 6
+      swing: 10
+      bend: {x: -80, y: 60}
+      on: 
     localHits: 0
     hitRadius: 0.25
     hitHeight: 0.25
     ragdoll: 1
-    ragdollAfter: 0.375
+    ragdollAfter: 0
+    selfCollision: 0
+    solidSkin: 1
     recoil: 14
   movement:
     walkSpeed: 0.375
@@ -185,6 +211,23 @@ MonoBehaviour:
     hitClipDamage: 0
   behaviour:
     temperament: 0
+    behaviourOverride: {fileID: 0}
+    huntsWildlife: 0
+    sight: 22
+    hearing: 12
+    predatorRange: 12
+    rushRange: 3
+    viewAngle: 215
+    stalkSeconds: 1.4
+    memorySeconds: 5
+    pursuitSeconds: 16
+    endurance: 10
+    recovery: 9
+    aggressionDecay: 0.17
+    retreatHealth: 0.28
+    leash: 48
+    flank: 4
+    callRange: 18
     idle:
       weight: 1
       minimum: 2
@@ -214,7 +257,6 @@ MonoBehaviour:
     alertRange: 1.6
     fleesPredators: 1
     hunted: 1
-    rushRange: 3
     aggroRadius: 0
     giveUpRadius: 28
     biteReach: 1.7
@@ -273,6 +315,7 @@ MonoBehaviour:
     shornModel: 
     shornTexture: 
     wool: 0
+    antlers: 0
     meatName: 
     parts:
     - name: Carcass
