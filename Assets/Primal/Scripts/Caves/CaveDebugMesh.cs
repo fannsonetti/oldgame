@@ -16,6 +16,7 @@ namespace Primal.Caves
         static readonly Color Entrance = new Color(0.3f, 1f, 0.3f);
         static readonly Color Unlinked = Color.red;
         static readonly Color DeadEnd = new Color(0.45f, 0.45f, 0.45f);
+        static readonly Color[] Spots = { new Color(0.45f, 0.8f, 0.45f), new Color(0.35f, 0.6f, 1f), new Color(1f, 0.5f, 0.15f) };
         static readonly Color[] Widths = { new Color(1f, 0.6f, 0.1f), new Color(0.35f, 0.6f, 1f), new Color(0.65f, 1f, 0.8f) };
 
         /// <summary>Every module's outline and pillars.</summary>
@@ -47,6 +48,16 @@ namespace Primal.Caves
                     draw.Line(s.Position, s.Floor, s.Position + CaveVec2.FromHeading(s.Heading) * (entrance ? 3.0 : 1.0), s.Floor, 0.16, colour);
                 }
             return draw.ToMesh("Cave sockets");
+        }
+
+        /// <summary>Every place ore can be, as large as the largest deposit it has room for. Green is small, blue medium, orange large.</summary>
+        public static Mesh OreSpots(CaveLayout layout, float above)
+        {
+            var draw = new Drawing(above);
+            foreach (var m in layout.Modules)
+                foreach (var s in m.Def.OreSpots)
+                    draw.Disc(m.ToWorld(CaveOres.Middle(s, s.Largest)), m.Floor[0], CaveOres.ReachOf(s.Largest), Spots[(int)s.Largest]);
+            return draw.ToMesh("Cave ore spots");
         }
 
         /// <summary>The cave as a graph: a line from the middle of each module through its sockets. The passage that closes each loop is magenta.</summary>

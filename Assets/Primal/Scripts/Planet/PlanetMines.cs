@@ -62,6 +62,10 @@ namespace Primal.Planet
         /// <summary>Blocks held unpacked, for measurements.</summary>
         public int Loaded { get { int n = 0; foreach (var t in tiles.Values) if (t.blocks != null) n += t.blocks.Count; return n; } }
 
+        /// <summary>Hollows the seed made, such as caves: how far a canonical lattice point lies outside them, as for a dig. They are asked
+        /// about but never saved, shown or filled here. Null where there are none.</summary>
+        public Func<int, int, int, sbyte> Hollow;
+
         // ------------------------------------------------------------------ the lattice
         static int Mod(int v, int n) { v %= n; return v < 0 ? v + n : v; }
         static int Div(int v, int n) => v >= 0 ? v / n : (v + 1) / n - 1;
@@ -89,6 +93,26 @@ namespace Primal.Planet
             return read != null ? read[Cellular(x, y, z)] : (sbyte)Untouched;
         }
 
+        /// <summary>As <see cref="Dug(int, int, int, bool)"/>, with the seed's own hollows.</summary>
+        int Space(int x, int y, int z, bool earlier = false)
+        {
+            int dug = Dug(x, y, z, earlier); if (Hollow == null) return dug; Fold(ref x, ref z); return Math.Min(dug, Hollow(x, y, z));
+        }
+
+        /// <summary>Metres a place lies outside everything players dug, up to 1.27; negative inside.</summary>
+        internal float Dug(double x, double y, double z) => Between(x, y, z, false, false);
+
+        float Between(double x, double y, double z, bool earlier, bool hollows)
+        {
+            double gx = x * 2, gy = y * 2, gz = z * 2; int i = (int)Math.Floor(gx), j = (int)Math.Floor(gy), k = (int)Math.Floor(gz); float u = (float)(gx - i), v = (float)(gy - j), w = (float)(gz - k), dug = 0;
+            for (int n = 0; n < 8; n++)
+            {
+                float share = ((n & 1) != 0 ? u : 1 - u) * ((n & 2) != 0 ? v : 1 - v) * ((n & 4) != 0 ? w : 1 - w); if (share <= 0) continue;
+                int a = i + (n & 1), b = j + (n >> 1 & 1), c = k + (n >> 2); dug += share * (hollows ? Space(a, b, c, earlier) : Dug(a, b, c, earlier));
+            }
+            return dug / Unit;
+        }
+
         /// <summary>The surface at a point of the half-metre lattice: straight between the metres, as the terrain draws it.</summary>
         internal float Top(int x, int z)
         {
@@ -104,19 +128,11 @@ namespace Primal.Planet
 
         /// <summary>Metres a place lies inside rock, by its nearer bound; negative in the open air or in a hollow.</summary>
         public float Solid(double x, double y, double z, bool earlier = false) => Solid(x, y, z, Top(x, z), earlier);
-        float Solid(double x, double y, double z, float top, bool earlier)
-        {
-            double gx = x * 2, gy = y * 2, gz = z * 2; int i = (int)Math.Floor(gx), j = (int)Math.Floor(gy), k = (int)Math.Floor(gz); float u = (float)(gx - i), v = (float)(gy - j), w = (float)(gz - k), dug = 0;
-            for (int n = 0; n < 8; n++)
-            {
-                float share = ((n & 1) != 0 ? u : 1 - u) * ((n & 2) != 0 ? v : 1 - v) * ((n & 4) != 0 ? w : 1 - w); if (share > 0) dug += share * Dug(i + (n & 1), j + (n >> 1 & 1), k + (n >> 2), earlier);
-            }
-            return Mathf.Min(top - (float)y, dug / Unit);
-        }
+        float Solid(double x, double y, double z, float top, bool earlier) => Mathf.Min(top - (float)y, Between(x, y, z, earlier, true));
 
         bool Touched(double x, double z)
         {
-            if (tiles.Count == 0) return false; int i = (int)Math.Floor(x * 2), k = (int)Math.Floor(z * 2); Fold(ref i, ref k); return tiles.ContainsKey(k / Block / PerTile * around + i / Block / PerTile);
+            if (Hollow != null) return true; if (tiles.Count == 0) return false; int i = (int)Math.Floor(x * 2), k = (int)Math.Floor(z * 2); Fold(ref i, ref k); return tiles.ContainsKey(k / Block / PerTile * around + i / Block / PerTile);
         }
 
         /// <summary>The floor under a place: the first rock below it, or above it if it lies in rock. <paramref name="earlier"/> answers for the time before the last change.</summary>
@@ -153,7 +169,9 @@ namespace Primal.Planet
                 for (int j = Low(c.MidY - r); j <= High(c.MidY + r); j++)
                 {
                     double dx = i * .5 - c.MidX, dy = j * .5 - c.MidY, dz = k * .5 - c.MidZ; if (dx * dx + dy * dy + dz * dz > r * r) continue;
-                    int dug = Dug(i, j, k); bool under = top > j * .5f; if (under && dug > 0) rock = true; else if (!c.Fill || under) open = true; if (rock && open) return true;
+                    int dug = Dug(i, j, k), space = c.Fill ? dug : Space(i, j, k); bool under = top > j * .5f;
+                    // a shell between a dig and a cave can be too thin to hold a point of its own; the first one inside the cave then stands for it
+                    if (under && dug > 0 && space > -Cell * Unit) rock = true; if (under ? space <= 0 : !c.Fill) open = true; if (rock && open) return true;
                 }
             }
             return c.Fill && open;

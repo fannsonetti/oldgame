@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Primal.Gameplay;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -27,7 +28,11 @@ namespace Primal.Caves
         [Header("View")]
         [Tooltip("Rock walls, or flat walls coloured by kind of module.")]
         public Walls walls = Walls.Rock;
-        public Material rock;
+        [Tooltip("What the rock is made of. Changes the materials only, never the mesh.")]
+        public CaveStone stone = CaveStone.GreyStone;
+        public bool showOres = true;
+        [Tooltip("Every place ore can be, used or not. Green has room for a small deposit, blue for a medium one, orange for a large one.")]
+        public bool showOreSpots;
         public bool showCeiling;
         public bool showBoundaries = true;
         public bool showSockets = true;
@@ -38,12 +43,19 @@ namespace Primal.Caves
 
         /// <summary>Just over the floor, so the drawings line up with the rooms from every angle. They are drawn over everything.</summary>
         const float DrawingHeight = 0.05f;
+        const float MineReach = 3f;
+        static readonly Rect Panel = new Rect(12, 12, 330, 507);
 
         static readonly Color[] KindColours =
         {
             new Color(0.45f, 0.40f, 0.33f), new Color(0.62f, 0.54f, 0.38f), new Color(0.36f, 0.45f, 0.55f), new Color(0.48f, 0.30f, 0.28f),
         };
 
+        static readonly string[] StoneNames = { "Grey stone", "Sandstone", "Basalt", "Limestone", "Coal shale", "Tuff" };
+
+        readonly List<MeshRenderer> rocks = new List<MeshRenderer>();
+        readonly List<GameObject> ores = new List<GameObject>();
+        ResourceField field;
         readonly List<Object> built = new List<Object>();
         Transform root;
         bool dirty;
@@ -61,6 +73,19 @@ namespace Primal.Caves
         void Update()
         {
             if (dirty) Regenerate();
+            if (Application.isPlaying && Input.GetMouseButtonDown(0))
+            {
+                var mouse = Input.mousePosition;
+                if (Camera.main != null && !Panel.Contains(new Vector2(mouse.x, Screen.height - mouse.y))) Mine(Camera.main.ScreenPointToRay(mouse));
+            }
+        }
+
+        /// <summary>One blow with a stone axe on the ore in view, if it is close enough, through the game's own <see cref="ResourceField"/>.</summary>
+        public bool Mine(Ray view)
+        {
+            if (field == null || !Physics.Raycast(view, out var hit, MineReach)) return false;
+            var ore = field.sources.Find(s => s.visual == hit.collider.gameObject);
+            return ore != null && field.Use(ore, view.origin, out _, ItemId.StoneAxe, hit.point);
         }
 
         [ContextMenu("Regenerate")]
@@ -76,6 +101,38 @@ namespace Primal.Caves
             root = new GameObject("Generated cave") { hideFlags = HideFlags.DontSave }.transform;
             root.SetParent(transform, false);
             if (Result.Ok) Build(Result.Layout);
+        }
+
+        /// <summary>Gives the cave that is already there another stone.</summary>
+        public void SetStone(CaveStone to)
+        {
+            stone = to;
+            var materials = CaveStones.Of(stone);
+            foreach (var r in rocks) r.sharedMaterials = materials;
+            PlaceOres();
+        }
+
+        /// <summary>The ores that belong in the cave's stone.</summary>
+        void PlaceOres()
+        {
+            foreach (var ore in ores) if (ore != null) Remove(ore);
+            ores.Clear();
+            if (field != null) field.sources.Clear();
+            if (!showOres || walls != Walls.Rock || Result == null || !Result.Ok) return;
+            // Only while playing: in the editor the ores are to look at.
+            if (Application.isPlaying && field == null) field = Child("Ore field").AddComponent<ResourceField>();
+            foreach (var ore in CaveOres.Place(Result.Layout, seed, caveIndex, stone))
+            {
+                var go = CaveOres.Create(ore, root);
+                if (go == null) continue;
+                go.hideFlags = HideFlags.DontSave;
+                ores.Add(go);
+                if (field == null) continue;
+                var part = go.GetComponentInChildren<MeshRenderer>();
+                var source = field.OreSource(go.transform.position, (part.bounds.extents.x + part.bounds.extents.z) * 0.5f, CaveOres.Metal(ore.Kind), part.gameObject, CaveStones.Of(stone)[0], CaveOres.Drops(ore, stone));
+                source.id = ores.Count;
+                field.sources.Add(source);
+            }
         }
 
         [ContextMenu("Next Seed")]
@@ -110,7 +167,8 @@ namespace Primal.Caves
             var materials = new Material[KindColours.Length];
             for (int i = 0; i < materials.Length; i++) materials[i] = Keep(new Material(Shader.Find("Standard")) { color = KindColours[i] });
 
-            bool rocky = walls == Walls.Rock && rock != null;
+            bool rocky = walls == Walls.Rock;
+            var stones = CaveStones.Of(stone);
             foreach (var module in layout.Modules)
             {
                 var go = Child(module.Index + " " + module.Def.Id);
@@ -121,12 +179,13 @@ namespace Primal.Caves
                     var shape = CaveRock.Build(layout, module.Index, showCeiling);
                     shown = shape.ToMesh();
                     solid = showCeiling ? shown : CaveRock.Build(layout, module.Index).ToMesh();
-                    r.sharedMaterial = rock;
+                    r.sharedMaterials = stones;
+                    rocks.Add(r);
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     var shade = Child(go.name + " shadow");
                     shade.AddComponent<MeshFilter>().sharedMesh = Keep(shape.ToShadowMesh());
                     var s = shade.AddComponent<MeshRenderer>();
-                    s.sharedMaterial = rock;
+                    s.sharedMaterial = stones[0];
                     s.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
                 }
                 else
@@ -140,12 +199,15 @@ namespace Primal.Caves
                 go.AddComponent<MeshCollider>().sharedMesh = Keep(solid);
             }
 
+            PlaceOres();
+
             // Drawn over everything, so the structure shows through the ceiling as well.
             var ink = Keep(new Material(Shader.Find("Hidden/Internal-Colored")) { renderQueue = 4000 });
             ink.SetInt("_ZTest", (int)CompareFunction.Always);
             ink.SetInt("_ZWrite", 0);
             ink.SetInt("_Cull", (int)CullMode.Off);
             if (showBoundaries) Draw(CaveDebugMesh.Boundaries(layout, DrawingHeight), ink, 0);
+            if (showOreSpots) Draw(CaveDebugMesh.OreSpots(layout, DrawingHeight), ink, 0);
             if (showConnections) Draw(CaveDebugMesh.Connections(layout, DrawingHeight), ink, 1);
             if (showSockets) Draw(CaveDebugMesh.Sockets(layout, DrawingHeight), ink, 2);
         }
@@ -179,7 +241,10 @@ namespace Primal.Caves
             if (root != null) Remove(root.gameObject);
             foreach (var item in built) if (item != null) Remove(item);
             built.Clear();
+            rocks.Clear();
+            ores.Clear();
             root = null;
+            field = null;
         }
 
         static void Remove(Object item)
@@ -191,7 +256,7 @@ namespace Primal.Caves
         void OnGUI()
         {
             if (!Application.isPlaying) return;
-            GUILayout.BeginArea(new Rect(12, 12, 330, 395), GUI.skin.box);
+            GUILayout.BeginArea(Panel, GUI.skin.box);
             GUILayout.BeginHorizontal();
             GUILayout.Label("Seed", GUILayout.Width(40));
             seedText = GUILayout.TextField(seedText ?? "", GUILayout.Width(100));
@@ -212,12 +277,20 @@ namespace Primal.Caves
             }
             var shown = (Walls)GUILayout.Toolbar((int)walls, new[] { "Rock", "Blockout" });
             if (shown != walls) { walls = shown; dirty = true; }
+            if (walls == Walls.Rock)
+            {
+                var other = (CaveStone)GUILayout.SelectionGrid((int)stone, StoneNames, 3);
+                if (other != stone) SetStone(other);
+            }
+            Toggle(ref showOres, "Ores");
+            Toggle(ref showOreSpots, "Ore spots (green small, blue medium, orange large)");
             Toggle(ref showCeiling, "Ceiling");
             Toggle(ref showBoundaries, "Module boundaries");
             Toggle(ref showSockets, "Sockets");
             Toggle(ref showConnections, "Connections (loop closers in magenta)");
             GUILayout.Label(report);
             GUILayout.Label("Right mouse: look   WASD, Q, E: fly   Shift: faster   F: torch");
+            GUILayout.Label("Left mouse, close to an ore: a blow with a stone axe");
             GUILayout.EndArea();
         }
 

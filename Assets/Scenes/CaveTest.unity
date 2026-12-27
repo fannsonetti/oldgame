@@ -163,7 +163,8 @@ MonoBehaviour:
     MaxLinearRun: 3
     MaxSlope: 24
   walls: 0
-  rock: {fileID: 2100000, guid: 0f1404272bd6ee145810c31084a99f62, type: 2}
+  stone: 0
+  showOres: 1
   showCeiling: 0
   showBoundaries: 1
   showSockets: 1

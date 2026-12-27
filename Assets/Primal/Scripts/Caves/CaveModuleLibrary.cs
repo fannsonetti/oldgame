@@ -54,6 +54,7 @@ namespace Primal.Caves
         void Add(CaveModuleDef def)
         {
             var problems = CaveOutline.Problems(def);
+            problems.AddRange(CaveOres.Problems(def));
             if (problems.Count > 0) throw new InvalidOperationException("Cave module " + def.Id + " is invalid: " + string.Join("; ", problems));
             All.Add(def);
             Kind(def.Kind).Add(def);

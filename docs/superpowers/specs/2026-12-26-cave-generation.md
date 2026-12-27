@@ -28,7 +28,7 @@ Rooms are in `CaveRoomShapes`, passages in `CaveModuleLibrary`. A module is a wa
 
 ## Rock walls
 
-`CaveRock` builds the rock of a placed module: walls, roof, floor and pillars, facing into the cave. The same mesh is the collider. The material is the game's *Cave interior*.
+`CaveRock` builds the rock of a placed module: walls, roof, floor and pillars, facing into the cave. The same mesh is the collider.
 
 - **Joints.** Every opening is a `CaveArch`. Its shape depends only on the width, so any two modules of one width fit. At a joint both modules read the arch from the same socket and get the very same points, so there is no gap, not even a rounding one. That matters here: the PS1 shader snaps corners to a grid, and corners that differ at all would open and close as the camera moves.
 - **Passages** are swept from arch to arch along smooth curves through the module's corners, so a flexed passage gets flexed rock.
@@ -41,6 +41,68 @@ Rooms are in `CaveRoomShapes`, passages in `CaveModuleLibrary`. A module is a wa
 
 A new module needs no wall work: write its outline and the rock follows.
 
+## Stone types
+
+A cave can be any of the six stones that the ore deposits sit in. The mesh is the same for all of them and has no colour of its own. Only the materials change: `CaveStones.Of(stone)` gives the two for `CaveRock.ToMesh`, one for the sides and one for floors and roofs.
+
+| Stone | Ores that sit in it |
+| --- | --- |
+| Grey stone | copper, iron, tin, nickel, silver, zinc, titanium, quartz, `Gold_GreyStone`, `Lead_GreyStone` |
+| Sandstone | gold, `Copper_Sandstone` |
+| Basalt | platinum, sulfur, `Iron_Basalt`, `Nickel_Basalt`, `Silver_Basalt`, `Titanium_Basalt` |
+| Limestone | lead, `Zinc_Limestone` |
+| Coal shale | coal |
+| Tuff | obsidian |
+
+- Read from the deposit textures in `Resources/NewWorldArt/Deposits`, in all three sizes. The names coal shale and tuff are ours: the art does not name those two stones. Salt and rock salt show no clear host rock, and neither do the big clumps of pure ore (`Cluster_*`). The owner does not want the clumps in caves.
+- Sandstone, limestone and coal shale have layers. They run level through the whole cave. Those stones have a second texture without layers for floors and roofs.
+- Textures are in `Assets/Art/Textures/CaveStones`, 256 pixels for 5 m, and tile. `Tools/make_cave_stones.py` paints them. Materials are in `Assets/Primal/Resources/Caves`.
+- To add a stone: add it to the script and to `CaveStone`, and make a material with the same name (plus one ending in `Level` if it has layers).
+- The generator does not choose a stone yet.
+
+## Ores
+
+`CaveOres.Place(layout, seed, caveIndex, stone)` gives the deposits of a cave, and `CaveOres.Create` puts one in the scene. The layout and its fingerprint do not change.
+
+- Only ores from the table above are used, so a deposit always matches the rock round it. A cave has two or more kinds where its stone has that many, common metals more often, and each room has one kind.
+- **Ore stands only on ore spots.** Each room in `CaveRoomShapes` lists its own with `Ore(x, y, largest)`: a point on the wall and the largest deposit that may be there. Large spots are in the deep ends and corners. The seed picks which spots of a room are used. *Ore spots* on the test bench draws them all.
+- **`CaveOres.Problems` checks the spots of every room when the library loads**, with the largest deposit on every one of them at once. All openings must still be joined by a way about 1.1 m wide, each deposit must be reachable from its front, and spots must keep off openings, pillars and each other. A room without spots is rejected.
+- Every dead end and every chamber has ore, half the junctions have some, and passages have none. How much depends on the room's floor (`Amounts` in `CaveOres`):
+
+| Room | Floor | Deposits | Small | Medium | Large |
+| --- | --- | --- | --- | --- | --- |
+| Small: dead ends, junctions, the alcove | under 50 m2 | 1 to 2 | 65 % | 30 % | 5 % |
+| Medium | 50 to 80 m2 | 1 to 3 | 50 % | 35 % | 15 % |
+| Big | over 80 m2 | 3 to 5 | 40 % | 35 % | 25 % |
+
+- How common each ore is, as a share of all deposits in caves of its stone (measured over 900 caves each). About half are small, a third medium and a sixth large, whatever the metal:
+
+| Stone | Shares |
+| --- | --- |
+| Grey stone | iron 33.6 %, copper 22.9 %, quartz 11.4 %, tin 11.0 %, zinc 7.7 %, lead 6.6 %, nickel 3.2 %, silver 1.6 %, titanium 1.4 %, gold 0.6 % |
+| Sandstone | copper 76.0 %, gold 24.0 % |
+| Basalt | iron 46.5 %, sulfur 29.0 %, nickel 11.3 %, silver 5.8 %, titanium 5.5 %, platinum 2.0 % |
+| Limestone | lead 50.1 %, zinc 49.9 % |
+| Coal shale | coal 100 % |
+| Tuff | obsidian 100 % |
+
+- A deposit that would reach through the wall into the next module takes another spot, or is one size smaller. So is one with no spot of its size left. Five rooms have no spot for a large one: the narrow and the wide dead end, and the long, the pillar and the wide cross junction.
+- The places and sizes come from the seed and the layout alone. Another stone puts other ores in the same places. Size does not depend on the metal.
+- The existing deposit models in `Resources/NewWorldArt/Deposits` are used as they are, with their own textures. `CaveOres.Create` puts the game's shader on them and gives them a mesh collider when a cave is built. They are imported with Read/Write on, because a dent is made in a copy of the mesh. Set that on new models too; the walk test reports one without it. `Reach` and `Back` in `CaveOres` are measured from the models, so check them when a model gets bigger.
+- **Mining.** `ResourceField.OreSource` makes a deposit a boulder like any other: the same tools (hand axe, and stone axe for twice as much), the same blows for its size, and the same `StoneDamage` for dents, cracks and the break. Unlike boulders, a broken deposit never grows back: its source is removed for good, as a picked-up item's is. A cave is built from its seed with every deposit whole, so whatever puts caves in the world has to save the broken ones and leave them out (the test scene does not, and starts whole each time). Two more things differ from a boulder: the pieces land on the cave's floor and not on the land above, and the broken faces show the cave's stone.
+- **Drops.** A broken deposit gives its ore and the cave's own stone, all of it at the last blow (`CaveOres.Drops`, `ResourceField.Spill`). The amounts are fixed by its size:
+
+  | Pieces | Small | Medium | Large |
+  | --- | --- | --- | --- |
+  | Common ore (coal, copper, iron, lead, nickel, obsidian, quartz, sulfur, tin, zinc) | 2 | 5 | 10 |
+  | Precious ore (gold, silver, platinum, titanium) | 1 | 3 | 6 |
+  | The cave's stone | 3 | 6 | 12 |
+
+  They land on the cave floor in piles of up to three, on the side the blow came from, and are picked up as any loose item is. The 14 ores and six stones are items of their own (`Items.IsMined`), made from the item models that were already there. Nothing is crafted from them yet. As with boulder pieces, piles left lying are not saved.
+- Whoever builds a cave in the game adds each deposit to the session's `ResourceField` as `CaveTestBench.PlaceOres` does, with ids that are the same on every machine. Until then part-mined deposits are neither saved nor shared.
+- **Shine.** The metal glints in the light of a torch, campfire or lamp; the rock round it does not, and without fire nothing shines. It is `_Shine` in `PS1Lit.shader`, off everywhere else. The shader tells metal from rock by colour: `MetalColour` and `RockColour` in `CaveOres`. Give a new ore a colour there.
+- Salt and rock salt are not used, because they have no clear host rock.
+
 ## Two rules that make loops work
 
 - **A ring is solved whole.** Placing one room of a loop and then searching for a way back failed most of the time, because the first room usually faced the wrong way.
@@ -48,10 +110,10 @@ A new module needs no wall work: write its outline and the rock follows.
 
 ## Testing
 
-- `Assets/Scenes/CaveTest.unity`: change the seed, cave number and size on *Cave Test Bench*, or in the panel while playing. Sizes are Small, Medium, Large and Custom. *Walls* switches between rock and blockout, and F turns the camera's torch on and off while playing. The view shows module boundaries (cyan), sockets (by width; red is unlinked, green is the entrance) and connections (white; the passage that closes each loop in magenta, dead ends as grey dots).
+- `Assets/Scenes/CaveTest.unity`: change the seed, cave number and size on *Cave Test Bench*, or in the panel while playing. Sizes are Small, Medium, Large and Custom. *Walls* switches between rock and blockout, *Stone* changes what the rock is made of and which ores are in it, *Ores* shows or hides them, a left click close to an ore while playing is one blow with a stone axe, and F turns the camera's torch on and off while playing. The view shows module boundaries (cyan), sockets (by width; red is unlinked, green is the entrance) and connections (white; the passage that closes each loop in magenta, dead ends as grey dots).
 - `PRIMAL / Caves / Seed Sweep`: 500 seeds per size. Also generates every cave twice to compare, and looks for shared ground on a lattice that does not use the generator's own overlap test. Report in `Logs/cave_seed_sweep.txt`.
 - `PRIMAL / Caves / Rock Fit Check`: joins all the rock of a cave where corners have exactly the same coordinates, with no tolerance. The result must be one closed surface with a single hole, the entrance, and no rock may pass through other rock. Report in `Logs/cave_fit_check.txt`.
-- `PRIMAL / Caves / Walk Test`: moves a player-sized capsule through every opening, checks that every wall is solid, bakes a navigation mesh and paths from the entrance to every opening of every module, and walks a character controller with the player's settings from the entrance to every room and back. Report in `Logs/cave_walk_test.txt`.
+- `PRIMAL / Caves / Walk Test`: moves a player-sized capsule through every opening, checks that every wall is solid, bakes a navigation mesh and paths from the entrance to every opening of every module, and walks a character controller with the player's settings from the entrance to every room and back. The cave's ores are in place, and paths have to go round them as if they were a fifth wider than they are. Report in `Logs/cave_walk_test.txt`.
 
 ### Results, 2026-12-26
 
@@ -59,6 +121,10 @@ A new module needs no wall work: write its outline and the rock follows.
 - Lowest floor: Small about 6 m below the entrance on average, Medium 10 m, Large 13 m. The deepest was 25.8 m down, the highest 7.2 m up.
 - Rock fit check, seeds 1 to 100 in each size: 300 caves, 14,766 joints, no gaps, no doubled edges, no slivers, no rock through rock. As a control, a build with a deliberately mismatched arch failed.
 - Walk test on the rock, seeds 1 to 40 in each size: 11,966 openings, 41,995 walls, 11,966 paths and 1,652 walks to a room and back, no problems. This ran in a separate Unity 2022.3.62f3 project with copies of the cave scripts. As a control, a cave with 60 degree slopes failed on the blockout walls, and the walker was stopped by a wall.
+- The same walk test with ores in place, all six stones in turn: no problems, and every deposit stands on the floor. Again with the largest deposit on every ore spot of every room at once: no problems.
+- Mining, in play mode in a copy of the project: all 174 deposits of one medium cave in the six stones were reached from their front, dented by a hand axe, and broken with a stone axe. Bare hands, club and antler pick did nothing, all pieces landed on the floor and went away, and a deposit came back whole. 12 to 24 points of damage each. A blow took about 4 ms on average, the slowest 67 ms. Not tried with a player's own swing, because no cave is in the game yet.
+- Drops, in the same test on 2026-12-27: all 174 deposits gave exactly the amounts in the table. Every pile lay on the floor inside its own room, could be picked up, and went into an inventory. All 20 items have a name, model, texture and icon.
+- Ores, seeds 1 to 300 in each size: about 14 deposits in a small cave, 27 in a medium and 49 in a large one, of which 2, 5 and 9 are large. A small room has a large deposit in 4 % of cases, a medium one in 29 %, a big one in 67 %. 11 % of small caves and 1 % of medium ones have none. Every deposit is on an ore spot, every dead end and chamber has some, the result is identical when repeated, and none reaches into another module.
 - Scraping a walker along every wall of 7 large caves at a shallow angle: 11 stops in 24,390 tries. In 10 the head meets the low roof beside an opening. Steering a little away frees it. This was a one-off test and is not in the project.
 - Rock: about 9,000 triangles in a small cave, 19,000 in a medium and 35,000 in a large one, in 0.05 to 0.2 s.
 - Time to generate: Small 0.01 s, Medium about 0.5 s, Large about 0.9 s on average. The slowest was 6.2 s. Large caves took 3.5 attempts on average.

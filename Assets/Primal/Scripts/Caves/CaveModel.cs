@@ -49,6 +49,17 @@ namespace Primal.Caves
         public CaveWidth Width;
     }
 
+    /// <summary>A place on a module's wall where an ore deposit can stand, in the module's local space.</summary>
+    public struct CaveOreSpot
+    {
+        /// <summary>Where the wall is.</summary>
+        public CaveVec2 Wall;
+        /// <summary>The heading away from the wall, into the room.</summary>
+        public double Facing;
+        /// <summary>The largest deposit there is room for.</summary>
+        public CaveOreSize Largest;
+    }
+
     /// <summary>
     /// Predefined module template. Its walls are a closed loop (either winding), and it is authored in its own
     /// local space. Blockout geometry is extruded from the outline up to <see cref="Height"/>.
@@ -63,6 +74,8 @@ namespace Primal.Caves
         public CaveSocket[] Sockets = Array.Empty<CaveSocket>();
         public CaveVec2[] PillarCentres = Array.Empty<CaveVec2>();
         public double[] PillarRadii = Array.Empty<double>();
+        /// <summary>The only places ore can be in this module. See <see cref="CaveOres"/>.</summary>
+        public CaveOreSpot[] OreSpots = Array.Empty<CaveOreSpot>();
         /// <summary>The centreline a passage was built from. Null for rooms, and for passages that cannot flex.</summary>
         public CaveCorridor Corridor;
         /// <summary>How far this copy was flexed to close a loop: length factor and extra bend in degrees.</summary>

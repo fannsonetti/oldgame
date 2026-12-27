@@ -10,7 +10,7 @@ namespace Primal.Caves
     /// plan. The unevenness fades out towards every opening, where the surface ends exactly on the opening's
     /// <see cref="CaveArch"/>.
     /// </summary>
-    public sealed class CaveRock
+    public sealed partial class CaveRock
     {
         /// <summary>Farthest the rock may stand outside the module's outline. Less than half the clearance between modules.</summary>
         public const double MaxOutward = 0.24;
@@ -22,7 +22,7 @@ namespace Primal.Caves
         const double Keep = 0.42;       // loose points stay this far from walls and pillars
         const double LowRoof = 2.1;     // lowest roof away from the openings
 
-        static readonly Color WallTint = new Color(0.94f, 0.91f, 0.87f), FloorTint = new Color(0.86f, 0.76f, 0.64f);
+        const float WallShade = 1f, FloorShade = 0.9f; // no colour here: that is the stone's
 
         public readonly List<Vector3> Points = new List<Vector3>();
         public readonly List<Vector3> Normals = new List<Vector3>();
@@ -445,15 +445,16 @@ namespace Primal.Caves
 
         void Point(CaveRockPoint p, Vector3 normal, bool ground)
         {
-            const float scale = 1f / 2.5f; // one texture every 2.5 m
-            float x = Mathf.Abs(normal.x), y = Mathf.Abs(normal.y), z = Mathf.Abs(normal.z);
+            const float scale = 1f / 5f; // one texture every 5 m
             Points.Add(p.At);
             Normals.Add(normal);
-            Uvs.Add((y >= x && y >= z ? new Vector2(p.At.x, p.At.z) : x >= z ? new Vector2(p.At.z, p.At.y) : new Vector2(p.At.x, p.At.y)) * scale);
-            var c = (ground ? FloorTint : WallTint) * p.Shade;
-            c.a = 1f;
-            Colours.Add(c);
+            Uvs.Add((IsLevel(normal) ? new Vector2(p.At.x, p.At.z) : Mathf.Abs(normal.x) >= Mathf.Abs(normal.z) ? new Vector2(p.At.z, p.At.y) : new Vector2(p.At.x, p.At.y)) * scale);
+            float shade = (ground ? FloorShade : WallShade) * p.Shade;
+            Colours.Add(new Color(shade, shade, shade, 1f));
         }
+
+        /// <summary>Faces up or down more than sideways.</summary>
+        static bool IsLevel(Vector3 normal) => Mathf.Abs(normal.y) >= Mathf.Max(Mathf.Abs(normal.x), Mathf.Abs(normal.z));
 
         /// <summary>Smooth noise from -1 to 1. It belongs to the place, so a cave always gets the same rock.</summary>
         static double Noise(CaveVec2 at, double height, double size)
@@ -479,17 +480,20 @@ namespace Primal.Caves
             }
         }
 
+        /// <summary>Two parts, to go with <see cref="CaveStones.Of"/>: the sides, then the floors and roofs.</summary>
         public Mesh ToMesh()
         {
             var mesh = new Mesh { name = "Cave rock " + module.Def.Id };
-            var triangles = new int[Points.Count];
-            for (int i = 0; i < triangles.Length; i++) triangles[i] = i;
+            List<int> sides = new List<int>(), level = new List<int>();
+            for (int i = 0; i < Points.Count; i++) (IsLevel(Normals[i]) ? level : sides).Add(i);
             if (Points.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(Points);
             mesh.SetNormals(Normals);
             mesh.SetUVs(0, Uvs);
             mesh.SetColors(Colours);
-            mesh.SetTriangles(triangles, 0);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(sides, 0);
+            mesh.SetTriangles(level, 1);
             mesh.RecalculateBounds();
             return mesh;
         }

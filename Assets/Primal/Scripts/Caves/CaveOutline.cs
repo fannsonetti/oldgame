@@ -13,6 +13,7 @@ namespace Primal.Caves
         readonly List<CaveSocket> sockets = new List<CaveSocket>();
         readonly List<CaveVec2> pillarCentres = new List<CaveVec2>();
         readonly List<double> pillarRadii = new List<double>();
+        readonly List<KeyValuePair<CaveVec2, CaveOreSize>> ores = new List<KeyValuePair<CaveVec2, CaveOreSize>>();
 
         /// <summary>A wall corner, in metres.</summary>
         public CaveOutline P(double x, double y)
@@ -43,6 +44,31 @@ namespace Primal.Caves
             return this;
         }
 
+        /// <summary>A place for ore, on the wall nearest to (x, y), and the largest deposit that may be there.</summary>
+        public CaveOutline Ore(double x, double y, CaveOreSize largest)
+        {
+            ores.Add(new KeyValuePair<CaveVec2, CaveOreSize>(new CaveVec2(x, y), largest));
+            return this;
+        }
+
+        /// <summary>Moves a point onto the nearest wall, facing into the room.</summary>
+        CaveOreSpot OnWall(CaveVec2 p, CaveOreSize largest)
+        {
+            var spot = new CaveOreSpot { Wall = p, Largest = largest };
+            double least = double.MaxValue;
+            for (int i = 0; i < points.Count; i++)
+            {
+                CaveVec2 a = points[i], along = points[(i + 1) % points.Count] - a;
+                double t = Math.Max(0.0, Math.Min(1.0, CaveVec2.Dot(p - a, along) / CaveVec2.Dot(along, along)));
+                double d = CaveVec2.Distance(p, a + along * t);
+                if (d >= least) continue;
+                least = d;
+                spot.Wall = a + along * t;
+                spot.Facing = CaveHeading.Normalise(Math.Atan2(-along.Y, along.X) * 180.0 / Math.PI); // the loop runs counter-clockwise
+            }
+            return spot;
+        }
+
         public CaveModuleDef Build(string id, CaveModuleKind kind, double height, double weight)
         {
             return new CaveModuleDef
@@ -55,6 +81,7 @@ namespace Primal.Caves
                 Sockets = sockets.ToArray(),
                 PillarCentres = pillarCentres.ToArray(),
                 PillarRadii = pillarRadii.ToArray(),
+                OreSpots = ores.ConvertAll(o => OnWall(o.Key, o.Value)).ToArray(),
             };
         }
 

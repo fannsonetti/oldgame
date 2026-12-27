@@ -115,6 +115,19 @@ namespace Primal.Caves.EditorTools
                     sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = mesh, transform = Matrix4x4.identity, area = 0 });
                     bounds.Encapsulate(mesh.bounds);
                 }
+                // With its ores, so that they are walked round as well. Every stone gets its turn.
+                foreach (var ore in CaveOres.Place(layout, cave.Seed, 0, (CaveStone)(cave.Seed % 6)))
+                {
+                    var hits = new RaycastHit[1];
+                    if (physics.Raycast(World(ore.At + CaveVec2.FromHeading(ore.Facing) * 0.4, (float)ore.Floor + 1f), Vector3.down, hits, 2f) == 0 || Mathf.Abs(hits[0].point.y - (float)ore.Floor) > 0.15f) problems.Add(name + ore.Model + " does not stand on the floor");
+                    var go = CaveOres.Create(ore, null);
+                    if (go == null) { problems.Add(name + "no model " + ore.Model); continue; }
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+                    var part = go.GetComponentInChildren<MeshFilter>();
+                    if (!part.sharedMesh.isReadable) problems.Add(name + ore.Model + " is not imported as readable, so it cannot be broken");
+                    // Paths see a deposit a fifth wider than it is: there has to be a way round it with room to spare. Area 1 is not walkable: round it, not over it.
+                    sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = part.sharedMesh, transform = part.transform.localToWorldMatrix * Matrix4x4.Scale(new Vector3(1.2f, 1f, 1.2f)), area = 1 });
+                }
                 Physics.SyncTransforms();
 
                 foreach (var m in layout.Modules)
@@ -155,7 +168,7 @@ namespace Primal.Caves.EditorTools
                 bounds.Expand(2f);
                 // Baked far from the origin, clear of any navigation mesh that is already loaded.
                 var away = new Vector3(0f, -5000f, 0f);
-                for (int i = 0; i < sources.Count; i++) { var s = sources[i]; s.transform = Matrix4x4.Translate(away); sources[i] = s; }
+                for (int i = 0; i < sources.Count; i++) { var s = sources[i]; s.transform = Matrix4x4.Translate(away) * s.transform; sources[i] = s; }
                 bounds.center += away;
                 var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
                 baked = NavMesh.AddNavMeshData(data);
